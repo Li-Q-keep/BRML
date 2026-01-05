@@ -1,0 +1,415 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Discrete Markov Models\titlefootnote}
+
+\date{}
+\begin{document}
+\frame{\titlepage}%{} \end{frame}
+
+
+\begin{frame}{Time-Series}
+
+A time-series is an ordered sequence:
+\[
+x_{a:b} = \cb{x_a,x_{a+1},\ldots, x_b}
+\]
+So that one can consider the `past' and `future' in the sequence.  The $x$ can be either discrete or continuous.
+
+\head{Biology}
+
+Gene sequences. Emphasis is on understanding sequences, filling in missing values, clustering sequences, detecting patterns. Hidden Markov Models are one of the key tools in this area.
+
+\head{Finance}
+
+Price movement prediction.
+
+\head{Planning}
+
+Forecasting -- eg how many newspaper to deliver to retailers.
+
+\end{frame}
+
+\begin{frame}{Markov  Models}
+
+For \timeseries data $v_1,\ldots,v_T$, we need a model $p(v_{1:T})$. For causal consistency, it is meaningful to consider the decomposition
+\bueq
+p(v_{1:T})= \prod_{t=1}^T p(v_t|v_{1:t-1})
+\eueq
+with the convention $p(v_t|v_{1:t-1})=p(v_1)$ for $t=1$.
+
+\begin{center}
+\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (v1) at (0,0) {$v_1$};
+\node[cont] (v2) at (2,0) {$v_2$};
+\node[cont] (v3) at (4,0) {$v_3$};
+\node[cont] (v4) at (6,0) {$v_4$};
+\draw(v1)--(v2);\draw(v2)--(v3);\draw(v3)--(v4);
+\draw(v1) to [bend right=-45] (v3); \draw(v2) to [bend right=-45] (v4);
+\draw(v1) to [bend right=-45] (v4);
+\end{tikzpicture}}
+\end{center}
+
+
+
+\head{Independence assumptions}
+It is often natural to assume that the influence of the immediate past is more relevant than the remote past and in Markov models only a limited number of previous observations are required to predict the future.
+\end{frame}
+
+\begin{frame}{Markov Chain}
+Only the recent past is relevant:
+\bueq
+p(v_t|v_1,\ldots,v_{t-1}) = p(v_t|v_{t-L},\ldots,v_{t-1})
+\eueq
+where $L\geq 1$ is the order of the Markov chain
+\bueq
+p(v_{1:T}) = p(v_1)p(v_2|v_1)p(v_3|v_2)\ldots p(v_T|v_{T-1})
+\eueq
+For a stationary Markov chain the transitions $p(v_t=s'|v_{t-1}=s)=f(s',s)$ are time-independent (`homogeneous'). Otherwise the chain is non-stationary (`inhomogeneous').
+
+\begin{figure}[t]
+\begin{center}
+\subfigure[]{\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (v1) at (0,0) {$v_1$};
+\node[cont] (v2) at (2,0) {$v_2$};
+\node[cont] (v3) at (4,0) {$v_3$};
+\node[cont] (v4) at (6,0) {$v_4$};
+\draw(v1)--(v2);\draw(v2)--(v3);\draw(v3)--(v4);
+\end{tikzpicture}}}
+\hspace{1cm}
+\subfigure[]{\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (v1) at (0,0) {$v_1$};
+\node[cont] (v2) at (2,0) {$v_2$};
+\node[cont] (v3) at (4,0) {$v_3$};
+\node[cont] (v4) at (6,0) {$v_4$};
+\draw(v1)--(v2);\draw(v2)--(v3);\draw(v3)--(v4);
+\draw(v1) to [bend right=-45] (v3); \draw(v2) to [bend right=-45] (v4);
+\end{tikzpicture}}}
+\end{center}
+\caption{\panel{a} First order Markov chain. \panel{b} Second order Markov chain.} \label{fig:dbn:markov}
+\end{figure}
+
+\end{frame}
+
+\begin{frame}{Fitting Markov models}
+
+\head{Single series}
+Fitting a first-order stationary Markov chain by \maxlik corresponds to setting the transitions by counting the number of observed transitions in the sequence:
+\beq
+p(v_\tau=i|v_{\tau-1}=j)\propto \sum_{t=2}^T \ind{v_t=i,v_{t-1}=j}
+\eeq
+
+\head{Multiple series}
+For a set of \timeseries, $v_{1:T_\dataind}^\dataind,\dataind=1,\ldots,\Dataind$, the transition is given by counting all transitions across time and \datapoints. The \maxlik setting for the initial first \timestep distribution is $p(v_1=i)\propto \sum_\dataind\ind{v_1^\dataind=i}$.
+
+\end{frame}
+
+
+
+\begin{frame}{Markov Chains}
+\begin{center}
+%\begin{minipage}[c]{0.35\textwidth}
+\begin{tikzpicture}[dgraph]
+\node[cont] (a) at (0,0) {$v_1$};
+\node[cont] (b) at (1.5,0) {$v_2$};
+\node[cont] (c) at (3,0) {$v_3$};
+\node[cont] (d) at (4.5,0) {$v_4$};
+\draw[<-](d) -- (c);\draw[<-](c) -- (b); \draw[<-](b)--(a);
+\end{tikzpicture}
+\end{center}
+\[
+p(v_1,\ldots,v_T)=\underbrace{p(v_1)}_{initial}\prod_{t=2}^T \underbrace{p(v_t|v_{t-1})}_{Transition}
+\]
+%\end{minipage}
+%\begin{minipage}[c]{0.6\textwidth}
+%\caption{A Markov chain is of the form $p(x_T)\prod_{t=1}^{T-1}p(x_t|x_{t+1})$ for some assignment of the variables to labels $x_t$. Variable Elimination
+`Marginal' inference can be carried out in $O(T)$.
+%\end{minipage}
+
+Can use a state-transition diagram to represent $p(v_t|v_{t-1})$
+\begin{center}
+\begin{tikzpicture}[dgraph]
+\node[state] (a) at (0,0) {$1$};
+\node[state] (u) at (1,0) {$2$};
+\node[state] (u1) at (1.5,1) {$3$};
+\node[state] (u2) at (0.5,1) {$4$};.
+\node[state] (u3) at (1.5,-1) {$5$};
+\node[state] (u4) at (0.5,-1) {$6$};
+\node[state] (b) at (2,0) {$7$};
+\node[state] (v) at (0,-2) {$8$};
+\node[state] (v1) at (2,-2) {$9$};
+\draw(a) -- (u);\draw(u) -- (b);
+\draw(u)--(u1); \draw(u)--(u2); \draw(u)--(u3); \draw(u)--(u4);
+\draw(a)--(v);\draw(v)--(v1);\draw(v1)--(b);
+%\draw(b)--(d);\draw(d)--(f);\draw(d)--(g);\draw(e)--(g);
+\end{tikzpicture}
+\end{center}
+
+\end{frame}
+
+\begin{frame}{Most probable and shortest paths}
+
+\begin{center}
+\begin{tikzpicture}[dgraph]
+\node[state] (a) at (0,0) {$1$};
+\node[state] (u) at (1,0) {$2$};
+\node[state] (u1) at (1.5,1) {$3$};
+\node[state] (u2) at (0.5,1) {$4$};.
+\node[state] (u3) at (1.5,-1) {$5$};
+\node[state] (u4) at (0.5,-1) {$6$};
+\node[state] (b) at (2,0) {$7$};
+\node[state] (v) at (0,-2) {$8$};
+\node[state] (v1) at (2,-2) {$9$};
+\draw(a) -- (u);\draw(u) -- (b);
+\draw(u)--(u1); \draw(u)--(u2); \draw(u)--(u3); \draw(u)--(u4);
+\draw(a)--(v);\draw(v)--(v1);\draw(v1)--(b);
+%\draw(b)--(d);\draw(d)--(f);\draw(d)--(g);\draw(e)--(g);
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+\item
+The shortest (unweighted) path from state 1 to state 7 is $1-2-7$.
+\item The most probable path from state 1 to state 7 is $1-8-9-7$ (assuming uniform transition probabilities). The latter path is longer but more probable since for the path $1-2-7$, the probability of exiting state 2 into state 7 is 1/5.
+\end{itemize}
+
+\end{frame}
+
+\newcommand{\pathprob}[3]{E\br{#1\rightarrow #2,#3}}
+\newcommand{\gtmess}[2]{\gamma_{#1\rightarrow #2}\br{s_{#2}}}
+\newcommand{\sgtmess}[3]{\gamma_{#1\rightarrow #2}\br{s_{#2}=#3}}
+
+\newcommand{\logpathprob}[3]{L\br{#1\rightarrow #2,#3}}
+\newcommand{\loggtmess}[2]{\lambda_{#1\rightarrow #2}\br{s_{#2}}}
+
+
+\begin{frame}{Most probable path: message passing}
+
+Want to find the most path from state $\st{a}$ to state $\st{b}$. First assume there exists a length $T$ path, $\st{a},s_2,\ldots,s_{T-1},\st{b}$ and define the maximal path probability:
+\begin{align*}
+\pathprob{\st{a}}{\st{b}}{T}&=\max_{s_2,\ldots,s_{T-1}}p(s_2|s_1=\st{a})p(s_3|s_2)p(s_4|s_3)\ldots p(s_T=\st{b}|s_{T-1})\\
+&=\max_{s_3,\ldots,s_{T-1}}\underbrace{\max_{s_2}p(s_2|s_1=\st{a})p(s_3|s_2)}_{\gtmess{2}{3}} p(s_4|s_3)\ldots p(s_T=\st{b}|s_{T-1})
+\end{align*}
+%
+To compute this efficiently we define messages
+\[
+\gtmess{t}{t+1} = \max_{s_{t}}\gtmess{t-1}{t}p(s_{t+1}|s_t), \hcm t\geq 2, \hcm \gtmess{1}{2}=p(s_2|s_1=\st{a})
+\]
+until the point
+\[
+\pathprob{\st{a}}{\st{b}}{T}=\max_{s_{T-1}}\gtmess{T-2}{T-1}p(s_T=\st{b}|s_{T-1}) =\sgtmess{T-1}{T}{\st{b}}
+\]
+%For which the optimal $s_{T-1}$ can be computed.
+\end{frame}
+%\begin{frame}{Most probable path: message passing}
+\begin{frame}{}
+Now  find the maximal path probability for timestep $T+1$. Since the messages up to time $T-1$ will be the same as before, we need only compute one additional message, $\gtmess{T-1}{T}$, from which
+\[
+\pathprob{\st{a}}{\st{b}}{T+1} = \max_{s_{T}}\gtmess{T-1}{T}p(s_{T+1}=\st{b}|s_T)= \sgtmess{T}{T+1}{\st{b}}
+\]
+Proceed until we reach $\pathprob{\st{a}}{\st{b}}{N}$ where $N$ is the number of nodes in the graph.  The optimal time $t^*$ is then given  by which of $\pathprob{\st{a}}{\st{b}}{2},\ldots, \pathprob{\st{a}}{\st{b}}{N}$ is maximal. Given $t^*$ one can begin to backtrack. Since
+\[
+\pathprob{\st{a}}{\st{b}}{t^*}=\max_{s_{t^*-1}}\gtmess{{t^*}-2}{{t^*}-1}p(s_{t^*}=\st{b}|s_{t^*-1})
+\]
+we know the optimal state
+\[
+\st{s}^*_{t^*-1}=\argmax{s_{t^*-1}}\gtmess{{t^*}-2}{{t^*}-1}p(s_{t^*}=\st{b}|s_{t^*-1})
+\]
+We can then continue to backtrack:
+\[
+\st{s}^*_{t^*-2}=\argmax{\st{s}_{t^*-2}}\gtmess{{t^*}-3}{{t^*}-2}p(\st{s}^*_{t^*-1}|s_{t^*-2})
+\]
+and so on. See {\tt mostprobablepath.m}.
+
+\end{frame}
+\begin{frame}{Most probable path: message passing}
+%\begin{itemize}
+%\item In the above derivation we do not use any properties of probability, except that $p$ must be non-negative (otherwise sign changes can flip a whole sequence `probability' and the local message recursion no longer applies). One can consider the algorithm as finding the optimal `product' path from $\st{a}$ to $\st{b}$.
+
+\head{Numerical issues}
+As it stands, the algorithm is numerically impractical since the messages are recursively multiplied by values usually less than 1 (at least for the case of probabilities). One will therefore quickly run into numerical underflow (or possibly overflow in the case of non-probabilities) with this method.  This can be remedied by working in $\log$ space, and defining a form of max-sum algorithm.
+
+\head{Shortest weighted path}
+
+Each edge has a weight $u(s_t|s_{t-1})$. A weighted path from $\st{a}$ to $\st{b}$ is the sum of the weights along the path.\\
+\vspace{0.15cm}
+To solve the shortest weighted path problem we set
+\[
+p(s_t|s_{t-1}) \propto \exp(-u(s_t|s_{t-1}))
+\]
+where $u(s_t|s_{t-1})$ is the edge weight and is infinite if there is no edge from $s_{t-1}$ to $s_t$.  This method is more general than Dijkstra's algorithm which requires weights to be positive. % See {\tt demoShortestPath.m}.
+
+%\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Equilibrium distribution}
+It is interesting to know how the marginal $p(x_t)$ evolves through time:
+\[
+p(x_t=i)=\sum_j \underbrace{p(x_t=i|x_{t-1}=j)}_{M_{ij}}p(x_{t-1}=j)
+\]
+The marginal $p(x_t=i)$ has the interpretation of the frequency that we visit state $i$ at time $t$, given we started from $p(x_1)$ and randomly drew samples from the transition $p(x_\tau|x_{\tau-1})$.
+ As we repeatedly sample a new state from the chain, the distribution at time $t$, for an initial distribution $\v{p}_1(i)$ is% =\delta\br{i,\st{x}_1}$, is
+\[
+\v{p}_t = \m{M}^{t-1}\v{p}_1
+\]
+If, for $t\rightarrow\infty$, $\v{p}_\infty$ is independent of the initial distribution $\v{p}_1$, then $\v{p}_\infty$ is called the equilibrium distribution of the chain.
+\[
+p_\infty(i) =  \sum_{j} {p(x_t=i|x_{t-1}=j)}p_{\infty}(j)
+\]
+In matrix notation this can be written as the vector equation
+\[
+\v{p}_\infty = \m{M}\v{p}_\infty
+\]
+so that the stationary distribution is proportional to the eigenvector with unit eigenvalue of the transition matrix.
+\end{frame}
+
+\begin{frame}{PageRank} Define the matrix
+\[
+A_{ij} = \left\{ \begin{array}{ll}
+                   1 & \text{ if website $j$ has a hyperlink to website $i$} \\
+                   0 & \text{ otherwise}
+                 \end{array}\right.
+\]
+From this we can define a Markov transition matrix with elements
+\[
+M_{ij} = \frac{A_{ij}}{\sum_{i'} A_{i'j}}
+\]
+\begin{itemize}
+\item
+If we jump from website to website, the equilibrium distribution component $p_\infty(i)$ is the relative number of times we will visit website $i$. This has a natural interpretation as the `importance' of website $i$.
+
+\item
+For each website $i$ a list of words associated with that website is collected. After doing this for all websites, one can make an `inverse' list of which websites contain word $w$. When a user searches for word $w$, the list of websites that contain word is then returned, ranked according to the importance of the site.
+\end{itemize}
+\end{frame}
+
+
+
+\begin{frame}{Gene Clustering}
+Consider the 20 fictitious gene sequences below presented in an arbitrarily chosen order. Each sequence consists of 20 symbols from the set $\cb{A,C,G,T}$. The task is to try to cluster these sequences into two groups, based on the {(perhaps biologically unrealistic)} assumption that gene sequences in the same cluster follow a stationary Markov chain.
+\bueq
+\begin{tiny}
+\begin{array}{cccc}
+\textsf{CATAGGCATTCTATGTGCTG} & \textsf{CCAGTTACGGACGCCGAAAG} & \textsf{TGGAACCTTAAAAAAAAAAA}  &  \textsf{GTCTCCTGCCCTCTCTGAAC}\\
+\textsf{GTGCCTGGACCTGAAAAGCC}  & \textsf{CGGCCGCGCCTCCGGGAACG} & \textsf{AAAGTGCTCTGAAAACTCAC} &   \textsf{ACATGAACTACATAGTATAA}\\
+\textsf{GTTGGTCAGCACACGGACTG}  & \textsf{CCTCCCCTCCCCTTTCCTGC} &  \textsf{CACTACGGCTACCTGGGCAA} &  \textsf{CGGTCCGTCCGAGGCACTC} \\
+\textsf{TAAGTGTCCTCTGCTCCTAA} &\textsf{CACCATCACCCTTGCTAAGG}  & \textsf{AAAGAACTCCCCTCCCTGCC} & \textsf{CAAATGCCTCACGCGTCTCA} \\
+\textsf{GCCAAGCAGGGTCTCAACTT}  &  \textsf{CATGGACTGCTCCACAAAGG} & \textsf{AAAAAAACGAAAAACCTAAG} &\textsf{GCGTAAAAAAAGTCCTGGGT}
+\label{eq:markov:seqs}
+\end{array}
+\end{tiny}
+\eueq
+\end{frame}
+
+\begin{frame}{Mixture of Markov models}
+
+\begin{figure}[t]
+\begin{center}
+{\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (h) at (3,2) {$h$};
+\node[cont] (v1) at (0,0) {$v_1$};
+\node[cont] (v2) at (2,0) {$v_2$};
+\node[cont] (v3) at (4,0) {$v_3$};
+\node[cont] (v4) at (6,0) {$v_4$};
+\draw(v1)--(v2);\draw(v2)--(v3);\draw(v3)--(v4);
+\draw(h)--(v1);
+\draw(h)--(v2);
+\draw(h)--(v3);
+\draw(h)--(v4);
+\end{tikzpicture}}}
+\end{center}
+\caption{Mixture of first order Markov chains. The discrete hidden variable $\dom{h}=\cb{1,\ldots,H}$ indexes the Markov chain {$\prod_t p(v_t|v_{t-1},h)$}. Such models can be useful as simple sequence clustering tools. }
+\label{fig:dbn:markov:mix}
+\end{figure}
+\end{frame}
+
+
+
+\begin{frame}{Mixture of Markov models}
+
+Given a set of sequences $\sett{V}=\cb{v_{1:T}^\dataind,\dataind=1,\ldots,\Dataind}$, how might we cluster them? To keep the notation less cluttered, we assume that all sequences are of the same length $T$ with the extension to differing lengths being straightforward. One simple approach is to fit a mixture of Markov models. Assuming the data is \iid, $p(\sett{V})=\prod_\dataind p(v_{1:T}^\dataind)$, we define a mixture model for a single sequence $v_{1:T}$. Here we assume each component model is first order Markov
+\bueq
+p(v_{1:T}) = \sum_{h=1}^H p(h)p(v_{1:T}|h) =  \sum_{h=1}^Hp(h)\prod_{t=1}^T p(v_t|v_{t-1},h)
+\eueq
+Clustering can then be achieved by finding
+the maximum likelihood  parameters $p(h)$, $p(v_t|v_{t-1},h)$ and subsequently assigning the clusters according to $p(h|v^\dataind_{1:T})$.
+\end{frame}
+
+\begin{frame}{EM algorithm}
+The EM algorithm, is particularly convenient for finding the maximum likelihood  solution in this case since the M-step can be performed simply. Under the \iid data assumption, the log likelihood is
+\bueq
+\log p(\sett{V}) = \sum_{\dataind=1}^\Dataind \log \sum_{h=1}^Hp(h)\prod_{t=1}^T p(v_t^\dataind|v^\dataind_{t-1},h)
+\eueq
+%For the M-step, our task is to maximise the energy
+%\begin{align*}
+%E &= \sum_{\dataind=1}^\Dataind \av{\log p(v_{1:T}^\dataind,h)}_{p^{old}(h|v_{1:T}^\dataind)}=\sum_{\dataind=1}^\Dataind \cb{\av{\log p(h)}_{p^{old}(h|v_{1:T}^\dataind)} + \sum_{t=1}^{T} \av{\log  p(v_t|v_{t-1},h)}_{p^{old}(h|v_{1:T}^\dataind)}}
+%\end{align*}
+%The contribution to the energy from the parameter $p(h)$ is
+%\bueq
+%\sum_{\dataind=1}^\Dataind \av{\log p(h)}_{p^{old}(h|v_{1:T}^\dataind)}
+%\label{eq:markov:ph:energy}
+%\eueq
+%By defining
+%\bueq
+%\hat{p}^{old}(h) \propto \sum_{\dataind=1}^\Dataind p^{old}(h|v_{1:T}^\dataind)
+%\eueq
+%one can view maximising \eqref{eq:markov:ph:energy} as equivalent to minimising
+%\bueq
+%\kl{\hat{p}^{old}(h)}{p(h)}
+%\eueq
+%so that the optimal choice from the M-step is to set $p^{new}=\hat{p}^{old}$, namely
+\bueq
+p^{new}(h) \propto  \sum_{\dataind=1}^\Dataind p^{old}(h|v_{1:T}^\dataind)
+\label{eq:mm:phnew}
+\eueq
+\end{frame}
+
+\begin{frame}{EM algorithm}
+Similarly, the M-step for $p(v_t|v_{t-1},h)$ is
+\bueq
+p^{new}(v_t = i|v_{t-1}=j,h=k) \propto \sum_{\dataind=1}^\Dataind p^{old}(h=k|v_{1:T}^\dataind)
+\sum_{t=2}^{T} \ind{v_t^\dataind=i}\ind{v_{t-1}^\dataind=j}
+\label{eq:mm:pvnew}
+\eueq
+The initial term $p(v_1|h)$ is updated using
+\bueq
+p^{new}(v_1 = i|h=k) \propto \sum_{\dataind=1}^\Dataind p^{old}(h=k|v_{1:T}^\dataind) \ind{v_1^\dataind=i}
+\label{eq:mm:p1new}
+\eueq
+{Finally, the E-step sets}
+\bueq
+p^{old}(h|v_{1:T}^\dataind) \propto p(h)p(v_{1:T}^\dataind|h) = p(h)\prod_{t=1}^T p(v_t^\dataind|v_{t-1}^\dataind,h)
+\label{eq:mm:pold}
+\eueq
+Given an initialisation, the EM algorithm then iterates the updates until convergence.  See {\tt mixMarkov.m}.
+\end{frame}
+
+\begin{frame}{Clustering Genes}
+After running EM, we can then assign each of the sequences by examining $p(h=1|v_{1:T}^\dataind)$. If this posterior probability is greater than 0.5, we assign it to {cluster 1}, otherwise to {cluster 2.} Using this procedure, we find the following clusters:
+\bueq
+\begin{tiny}
+\begin{array}{c c}
+\textsf{CATAGGCATTCTATGTGCTG} & \textsf{TGGAACCTTAAAAAAAAAAA}\\
+\textsf{CCAGTTACGGACGCCGAAAG} &\textsf{GTCTCCTGCCCTCTCTGAAC}\\
+\textsf{CGGCCGCGCCTCCGGGAACG} & \textsf{GTGCCTGGACCTGAAAAGCC}\\
+\textsf{ACATGAACTACATAGTATAA} & \textsf{AAAGTGCTCTGAAAACTCAC}\\
+\textsf{GTTGGTCAGCACACGGACTG}  & \textsf{CCTCCCCTCCCCTTTCCTGC}\\
+\textsf{CACTACGGCTACCTGGGCAA} & \textsf{TAAGTGTCCTCTGCTCCTAA}\\
+\textsf{CGGTCCGTCCGAGGCACTCG} & \textsf{AAAGAACTCCCCTCCCTGCC}\\
+\textsf{CACCATCACCCTTGCTAAGG} & \textsf{AAAAAAACGAAAAACCTAAG}\\
+\textsf{CAAATGCCTCACGCGTCTCA} & \textsf{GCGTAAAAAAAGTCCTGGGT}\\
+\textsf{GCCAAGCAGGGTCTCAACTT} &\\
+\textsf{CATGGACTGCTCCACAAAGG} &
+\label{eq:markov:seqs:post}
+\end{array}
+\end{tiny}
+\eueq
+where sequences in the first column are assigned to cluster 1, and sequences in the second column to cluster 2. See {\tt demoMixMarkov.m}
+\end{frame}
+
+
+\end{document} 

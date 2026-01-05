@@ -1,0 +1,674 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Deterministic Approximate Inference\titlefootnote}
+
+\date{}
+\begin{document}
+\frame{\titlepage}%{} \end{frame}
+
+
+\begin{frame}{Approximate Inference}
+
+In Machine Learning, Statistics, Physics, Chemistry, Control, we often encounter distributions
+\[
+p(x_1,\ldots,x_D)
+\]
+that are not of a form for which quantities of interest can be tractably computed.
+
+\head{Examples}
+\begin{itemize}
+\item
+Boltzmann Machine on $x_i\in\cb{0,1}$ (machine learning, physics):
+\[
+p(\v{x})\propto e^{\sum_{ij} x_i W_{ij} x_j}
+\]
+\item
+More generally, pretty much any Markov Random Field defined over a non-hypertree.
+\item
+Non-linear stochastic dynamical systems in time-series modelling, control theory.
+\item Prediction. Even basic models such as Bayesian Logistic Regression:
+\[
+p(\v{w}|\data)\propto p(\v{w})\prod_\dataind \sigma(c^\dataind\v{w}\trans\v{x}^\dataind)
+\]
+\end{itemize}
+
+
+\end{frame}
+
+\begin{frame}{Approximate Inference}
+
+\head{Monte Carlo}
+Powerful, but can be frustrating. Nothing much is known exactly.
+
+\head{Perturbation Theory}
+
+Consider $p$ as a perturbation around a tractable distribution $q$. This can work very well provided $p$ is truly `very close' to $q$. In general, though, and uncontrolled approximation. Laplace method is an example.
+
+\head{Consistency Methods}
+
+Pretend that $p$ is actually an instance of a distribution in a tractable family (eg a tree), and run the algorithm for the tractable family, but with parameters set from $p$. Cross your fingers and hope for the best. Can work spectacularly well (eg if $p$ is almost a tree). Major breakthroughs in error correction (LDPC, turbo codes).
+
+\head{Replica Methods}
+Extremely powerful, but of limited applicability in problems with inhomogeneity.
+
+\head{Bounding Methods}
+These are the so-called `variational' methods, typically based on convex analysis.
+
+\end{frame}
+
+\begin{frame}{Classical variational methods}
+
+\head{Solving Linear Systems}
+\[
+\m{A}\v{x}=\v{b}
+\]
+This if $\bigo{D^3}$ -- too expensive for large $D$. For symmetric $\m{A}$,
+\[
+\v{x} = \argmin{\v{x}} \frac{1}{2}\v{x}\trans \m{A}\v{x}-\v{x}\trans\v{b}
+\]
+Search in a restricted space of $\v{x}$ to find an approximate solution (eg sparse $\v{x}$).
+
+\head{Raleigh method}
+For symmetric $\m{A}$,
+\[
+\lambda_{min}\leq \frac{\v{x}\trans\m{A}\v{x}}{\v{x}\trans\v{x}}\leq \lambda_{max}
+\]
+Search in a restricted space of $\v{x}$ to find an approximate solution (eg sparse $\v{x}$).
+
+\end{frame}
+
+\begin{frame}{KL bounding}
+For a variational technique for distributions we need a measure of `distance' between distributions $q$ and $p$. There are many available, each leading to their own variational method. However, a particularly useful distance is the KL divergence.
+
+\head{Kullback Leibler divergence}
+\bmp{0.8\tw}
+Consider
+\bueq
+\log(x) \leq x-1
+\Leftrightarrow
+\frac{p(x)}{q(x)} - 1  \geq \log\frac{p(x)}{q(x)}
+\eueq
+Since $p(x),q(x)\geq 0$, we can multiply both sides by $q(x)$:
+\bueq
+p(x) - q(x)  \geq q(x)\log p(x) - q(x)\log q(x)
+\eueq
+%
+\emp
+\bmp{0.2\tw}
+\begin{center}
+\includegraphics[width=0.9\tw]{logbound}
+\end{center}
+\emp\newl
+Using $\int p(x) dx = 1, \int q(x) dx = 1$,
+%
+\bueq
+1 - 1 \geq \av{\log p(x) - \log q(x)}_{q(x)}
+\eueq
+Rearranging gives
+\bueq
+\av{\log q(x) -\log p(x)}_{q(x)} \equiv \kl{q}{p} \geq 0
+\eueq
+%
+$\kl{q}{p}=0$ if and only if $q(x)\equiv p(x)$.
+\end{frame}
+
+\begin{frame}{Why is the KL divergence appropriate?}
+Many problems of interest are of the form
+\[
+p(\sett{X})=\frac{1}{Z} \prod_i f_i(\sett{X}_i), \ocm Z = \int_{\sett{X}} \prod_i f_i(\sett{X}_i)
+\]
+where $\sett{X}_i$ is subset of the variables $\sett{X}$. It is the product that couples all the variables together to make the normalisation $Z$ intractable.
+
+\begin{align*}
+\kl{q}{p} &= \av{\log q(\sett{X})}_{q(\sett{X})} - \av{\log p(\sett{X})}_{q(\sett{X})} \geq 0\\
+&=\underbrace{\av{\log q(\sett{X})}_{q(\sett{X})}}_{\text{-ve entropy}} - \underbrace{\sum_i \av{\log f_i(\sett{X}_i)}_{q(\sett{X}_i)}}_{\text{energy}} + \log Z \geq 0
+\end{align*}
+Since $Z$ is independent of $q$, we can find the best $q$ within a chosen class by
+\[
+q_{opt}(\sett{X}) = {\argmin{q} \av{\log q(\sett{X})}_{q(\sett{X})} - \sum_i \av{\log f_i(\sett{X}_i)}_{q(\sett{X}_i)}}
+\]
+
+\end{frame}
+
+\begin{frame}{Why is the KL divergence appropriate?}
+\head{Tractability}
+\[
+q_{opt}(\sett{X}) = \argmin{q} \av{\log q(\sett{X})}_{q(\sett{X})} - \sum_i \av{\log f_i(\sett{X}_i)}_{q(\sett{X}_i)}
+\]
+We need to choose a class of $q$ such that:
+\begin{enumerate}
+\item The entropy term  $\av{\log q(\sett{X})}_{q(\sett{X})}$ is tractable. This class is large - \eg trees.
+
+\item Each energy term $\av{\log f_i(\sett{X}_i)}_{q(\sett{X}_i)}$ is tractable.  Each term only requires the average \wrt the subset $\sett{X}_i$, not the whole set $\sett{X}$. This is a great simplification.
+\end{enumerate}
+
+\head{Bounding $Z$}
+\[
+\log Z\geq -\av{\log q(\sett{X})}_{q(\sett{X})} + \sum_i \av{\log f_i(\sett{X}_i)}_{q(\sett{X}_i)}
+\]
+Finding the best $q$ is equivalent to finding the best lower bound on $Z$ within the chosen class.
+
+\end{frame}
+
+\begin{frame}{Bounding the marginal likelihood}
+In Bayesian modelling the likelihood of the model $\sett{M}$ with parameters $\theta$ generating data $\data$ is given by
+\[
+p(\data|\sett{M}) = \int_{\theta}\underbrace{p(\data|\theta,\sett{M})}_{\text{likelihood}}\underbrace{p(\theta|\sett{M})}_{\text{prior}}
+\]
+This quantity is fundamental in comparing models $\sett{M}_1$ and $\sett{M}_2$. However, in cases where $\theta$ is high-dimensional, the integral over $\theta$ is often difficult to perform.  The \KL divergence gives the bound
+\[
+\log p(\data|\sett{M})\geq -\av{\log q(\theta)}_{q(\theta)} + \av{\log p(\data|\theta,\sett{M})p(\theta|\sett{M}}_{q(\theta)}
+\]
+Choose a distribution family for $q(\theta)$ for which the bound is computationally tractable, and then maximise the bound with respect to any free parameters of $q(\theta)$. The resulting bound then can be used as a surrogate for the exact marginal likelihood in model comparison.
+\end{frame}
+
+
+\begin{frame}{Image denoising}
+\begin{figure}[t]
+\bmp{0.2\tw}
+\begin{center}
+\scalebox{0.4}{
+\begin{tikzpicture}
+\foreach \x in {1,...,5}
+\foreach \y in {1,...,5}
+{
+\node (xy\x\y) at (\x,\y) [circle,draw] {};
+\node (xypp\x\y) at (\x+0.5,\y+0.5) [circle,draw,fill=blue!20] {};
+};
+\foreach \y in {1,...,5}
+{
+\draw (xy1\y)--(xy2\y);
+\draw (xy2\y)--(xy3\y);
+\draw (xy3\y)--(xy4\y);
+\draw (xy4\y)--(xy5\y);
+\draw[dgraph] (xy1\y)--(xypp1\y);
+\draw[dgraph] (xy2\y)--(xypp2\y);
+\draw[dgraph] (xy3\y)--(xypp3\y);
+\draw[dgraph] (xy4\y)--(xypp4\y);
+\draw[dgraph] (xy5\y)--(xypp5\y);
+};
+\foreach \x in {1,...,5}
+{
+\draw (xy\x1)--(xy\x2);
+\draw (xy\x2)--(xy\x3);
+\draw (xy\x3)--(xy\x4);
+\draw (xy\x4)--(xy\x5);
+};
+\end{tikzpicture}}
+\end{center}
+\emp
+\bmp{0.8\tw}
+Consider a binary image $y$ generated by corrupting a clean image $x$; our interest it to recover the clean image given the corrupted image.
+\emp
+\end{figure}
+A noisy pixel generating process takes each clean pixel $x_i\in\pm 1$ and flips:
+\[
+p(y|x) = \prod_i p(y_i|x_i), \ocm p(y_i|x_i) \propto e^{\gamma y_ix_i}
+\]
+Clean images are reasonably smooth and can be described using a MRF:
+\[
+p(x) \propto e^{\sum_{i\sim j} w_{ij}x_ix_j}
+\]
+for settings of $w_{ij}>0$, for neighbouring $i$ and $j$, and $w_{ij}=0$ otherwise.
+\[
+p(x,y)= p(x)\prod_i p(y_i|x_i)=\frac{1}{Z}e^{\sum_{i\sim j} w_{ij}x_ix_j + \sum_i \gamma y_ix_i}
+\]
+The posterior is given by
+\[
+p(x|y)  =\frac{p(y|x)p(x)}{\sum_x p(y|x)p(x)}\propto e^{\sum_{i\sim j} w_{ij}x_ix_j + \sum_i \gamma y_ix_i}
+\]
+Interested in $p(x_i|y)$ and $Z$ -- useful in model comparison.
+\end{frame}
+
+%\begin{frame}{Approximating Binary MRFs}
+%
+%Binary variables $x_i\in\cb{+1,-1}$, $i=1,\ldots,\datadim$,
+%\[
+%p(x) = \frac{1}{Z(w,b)}e^{\sum_{i,j}w_{ij}x_ix_j + \sum_i b_i x_i}
+%\]
+%Here the partition function $Z(w,b)$ ensures normalisation,
+%\[
+%Z(w,b) = \sum_{x} e^{\sum_{i, j}w_{ij}x_ix_j + \sum_i b_i x_i}
+%\]
+%Since $x_i^2=1$, the terms $w_{ii}x_i^2$ are constant and without loss of generality we may set $w_{ii}$ to zero. A motivational example for this model is described below.
+%\end{frame}
+
+\begin{frame}{Kullback-Leibler based methods}
+\[
+p(x) = \frac{1}{Z(w,b)}e^{\sum_{i,j}w_{ij}x_ix_j + \sum_i b_i x_i}
+\]
+For the MRF we have
+\bueq
+\kl{q}{p} = \av{\log q}_{q} -\sum_{ij}w_{ij}\av{ x_i x_j}_{q} -\sum_i b_i \av{x_i}_{q}+ \log Z \geq 0
+\eueq
+Rewriting, this gives a bound on the log-partition function
+\bueq
+\log Z \geq \underbrace{-\av{\log q}_{q}}_{\text{entropy}} +\underbrace{\sum_{ij}w_{ij}\av{ x_i x_j}_{q}+\sum_i b_i\av{x_i}_q}_{\text{energy}}
+\eueq
+We assume a simpler tractable distribution $q$ for which these averages can be computed, along with the entropy of $q$. Minimising the KL divergence with respect to any free parameters of $q(x)$ is then equivalent to maximising the lower bound on the log partition function.
+
+\end{frame}
+\begin{frame}{Factorised approximation}
+
+A `naive' assumption is the fully factorised distribution
+\bueq
+q(x)=\prod_i q_i(x_i)
+\eueq
+In this case
+\bueq
+\log Z \geq -\sum_i \av{\log q_i}_{q_i} + \sum_{ij}w_{ij}\av{x_ix_j}_{q(x_i,x_j)} + \sum_{i}b_{i}\av{x_i}_{q(x_i)}
+\eueq
+For a factorised distribution $q(x)=\prod_i q(x_i)$, then  $\av{x_ix_j}=\av{x_i}\av{x_j}$, $i\neq j$.
+
+For a binary variable, one may use the convenient parametrization
+\[
+q_i(x_i=1) = \frac{e^{\vtheta_i}}{e^{\vtheta_i}+e^{-\vtheta_i}}
+\]
+so that
+\bueq
+\av{x_i}_{q_i}=+1\times q(x_i=1)-1\times q(x_i=-1) = \tanh(\vtheta_i)
+\eueq
+\[
+\log Z\geq \sum_i H(\vtheta_i) + \sum_{i\neq j}w_{ij}\tanh(\vtheta_i)\tanh(\vtheta_j) +\sum_{i}b_{i}\tanh(\vtheta_i)
+\]
+where
+\bueq
+H(\vtheta_i) = \log\br{e^\vtheta_i+e^{-\vtheta_i}} - \vtheta_i\tanh(\vtheta_i)
+\eueq
+\end{frame}
+\begin{frame}{Finding the optimal $q$}
+
+\begin{itemize}
+\item The bound is generally non-convex in $\vtheta$ and riddled with local optima. Finding the globally optimal $\vtheta$ is therefore typically a computationally hard problem.
+\item It seems that we have simply replaced a computationally hard problem of computing $\log Z$ by an equally hard optimisation problem.
+\item However, we use powerful optimisation techniques to find useful approximations that exploit smoothness in the bound.
+\item Differentiating and equating to zero,  the optimal solution satisfies:
+\[
+\vtheta_i = b_i+\sum_{i,j} w_{ij}\tanh(\vtheta_j), \hcm \forall i
+\]
+Updating any $\vtheta_i$ increases the bound.
+\item Given a converged solution $\vtheta$, we can approximate
+\bueq
+\av{x_i}_p \approx \av{x_i}_q = \tanh(\vtheta_i)
+\eueq
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Image Restoration}
+\begin{figure}[t]
+\begin{center}
+\subfigure[]{\includegraphics[width=0.3\tw]{MRFclean}}
+\subfigure[]{\includegraphics[width=0.3\tw]{MRFnoisy}}
+\subfigure[]{\includegraphics[width=0.3\tw]{MRFrestored}}
+\end{center}
+\caption{\panel{a} Clean image. \panel{b} Noisy image. \panel{c} Restored image.}
+\end{figure}
+\end{frame}
+
+\begin{frame}{General mean field equations}
+
+The KL divergence between a factorised approximation $q(x)=\prod_i q(x_i)$ and $p(x)$ is
+\[
+\kl{q(x)}{p(x)} = \sum_i \av{\log q(x_i)}_{q(x_i)} - \av{\log p(x)}_{\prod_i q(x_i)}
+\]
+Isolating the dependency of the above on a single factor $q(x_i)$ we have
+\bueq
+\av{\log q(x_i)}_{q(x_i)} - \av{\av{\log p(x)}_{\prod_{j\neq i} q(x_j)}}_{q(x_i)}
+\eueq
+The optimal $q(x_i)$ satisfies
+\[
+q(x_i) \propto \exp\br{\av{\log p(x)}_{\prod_{j\neq i} q(x_j)}}
+\]
+Asynchronous updating is guaranteed to decrease the KL divergence at each stage.
+\end{frame}
+
+\begin{frame}{Structured Variational Inference}
+
+We need the entropy and energy to be tractable. For the binary MRF case, we can consider richer $q$ distributions. A richer $q$ gives a better approximation and a tighter bound.
+
+\head{Classes of tractable $q$}
+\begin{figure}[b]
+\begin{center}
+\subfigure[]{
+\scalebox{0.5}{
+\begin{tikzpicture}
+\foreach \x in {1,...,5}
+\foreach \y in {1,...,5}
+{
+\node (xy\x\y) at (\x,\y) [circle,draw] {};
+};
+\end{tikzpicture}}}
+\ocm
+\subfigure[]{
+\scalebox{0.5}{
+\begin{tikzpicture}
+\foreach \x in {1,...,5}
+\foreach \y in {1,...,5}
+{
+\node (xy\x\y) at (\x,\y) [circle,draw] {};
+};
+\draw (xy15)--(xy25);
+\draw (xy35)--(xy45);
+\draw (xy45)--(xy55);
+\draw (xy14)--(xy24);
+\draw (xy24)--(xy34);
+\draw (xy34)--(xy44);
+\draw (xy13)--(xy23);
+\draw (xy23)--(xy33);
+\draw (xy33)--(xy43);
+\draw (xy43)--(xy53);
+\draw (xy12)--(xy22);
+\draw (xy22)--(xy32);
+\draw (xy32)--(xy42);
+\draw (xy11)--(xy21);
+\draw (xy41)--(xy51);
+%
+\draw (xy25)--(xy24);
+\draw (xy35)--(xy34);
+\draw (xy55)--(xy54);
+\draw (xy34)--(xy33);
+\draw (xy23)--(xy22);
+\draw (xy21)--(xy22);
+\draw (xy31)--(xy32);
+\draw (xy41)--(xy42);
+\draw (xy51)--(xy52);
+\end{tikzpicture}}}
+\ocm
+\subfigure[]{
+\scalebox{0.5}{
+\begin{tikzpicture}
+\foreach \x in {1,...,5}
+\foreach \y in {1,...,5}
+{
+\node (xy\x\y) at (\x,\y) [circle,draw] {};
+};
+\foreach \y in {1,...,5}
+{
+\draw (xy1\y)--(xy2\y);
+\draw (xy2\y)--(xy3\y);
+\draw (xy3\y)--(xy4\y);
+\draw (xy4\y)--(xy5\y);
+};
+\draw (xy51)--(xy52);
+\draw (xy12)--(xy13);
+\draw (xy53)--(xy54);
+\draw (xy14)--(xy15);
+%
+\draw (xy14)--(xy25);
+\draw (xy24)--(xy35);
+\draw (xy34)--(xy45);
+\draw (xy44)--(xy55);
+\draw (xy24)--(xy25);
+\draw (xy34)--(xy35);
+\draw (xy44)--(xy45);
+\draw (xy54)--(xy55);
+%
+\draw (xy12)--(xy23);
+\draw (xy22)--(xy33);
+\draw (xy32)--(xy43);
+\draw (xy42)--(xy53);
+\draw (xy22)--(xy23);
+\draw (xy32)--(xy33);
+\draw (xy42)--(xy43);
+\draw (xy52)--(xy53);
+%
+\end{tikzpicture}}}
+\end{center}
+\caption{\panel{a} Naive Mean Field approximation $q(x)=\prod_i q_i(x_i)$. \panel{b} A spanning tree approximation. \panel{c} A hypertree approximation.}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Robot arm: control via inference}
+\head{Jointed robot arm}
+\bmp{0.25\tw}
+\includegraphics[width=0.8\tw]{robortarm}
+\emp
+\bmp{0.75\tw}
+Consider the position $\v{v}_t = (x_t,y_t)\trans$ of an $n$-link robot arm in a two-dimensional place, where each link $i\in\cb{1,\ldots,n}$ in the arm is of unit length and angle $h_{i,t}$:
+\[
+x_t = \sum_{i=1}^n \cos h_{i,t}, \ocm y_t = \sum_{i=1}^n \sin h_{i,t}
+\]
+\emp
+\head{Control problem}
+\bmp{0.25\tw}
+\includegraphics[width=0.9\tw]{robotarmtrue}
+\emp
+\bmp{0.75\tw}
+Want to track a given sequence $\v{v}_{1:T}$ such that the joint angles $\v{h}_t$ do not change much from one time to the next.
+\emp
+\end{frame}
+\begin{frame}{Robot arm: control via inference}
+\begin{center}
+\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (v1) at (0,0) {$\v{v}_1$};
+\node[cont] (v2) at (2,0) {$\v{v}_2$};
+\node[cont] (v3) at (4,0) {$\v{v}_3$};
+\node[cont] (v4) at (6,0) {$\v{v}_4$};
+\node[cont] (h1) at (0,2) {$\v{h}_1$};
+\node[cont] (h2) at (2,2) {$\v{h}_2$};
+\node[cont] (h3) at (4,2) {$\v{h}_3$};
+\node[cont] (h4) at (6,2) {$\v{h}_4$};
+\draw(h1)--(v1);\draw(h2)--(v2);\draw(h3)--(v3);\draw(h4)--(v4);
+\draw(h1)--(h2);\draw(h2)--(h3);\draw(h3)--(h4);
+\end{tikzpicture}}
+\end{center}
+
+We can formulate as an inference problem in the model:
+\[
+p(\v{v}_{1:T},\v{h}_{1:T}) = p(\v{v}_1|\v{h}_1)p(\v{h}_1)\prod_{t=2}^T p(\v{v}_t|\v{h}_t)p(\v{h}_t|\v{h}_{t-1})
+\]
+where
+\[
+p(\v{v}_t|\v{h}_t) = \ndist{\v{v}_{t}}{\br{\sum_{i=1}^n \cos h_{i,t}, \sum_{i=1}^n \sin h_{i,t}}\trans}{\sigma^2\Id},
+\]
+\[ p(\v{h}_t|\v{h}_{t-1})=\ndist{\v{h}_t}{\v{h}_{t-1}}{\nu^2\Id}
+\]
+\end{frame}
+\begin{frame}{Robot arm: control via inference}
+We are interested in
+\[
+\arg\max_{\v{h}_{t}}p(\v{h}_{t}|\v{v}_{1:T})
+\]
+Due to the non-linear observation, this  cannot be computed exactly. A simple approximation is:
+\[
+p(\v{h}_{1:T}|\v{v}_{1:T})\approx \prod_{t=1}^T\prod_{i=1}^n q(h_{i,t})
+\]
+From the general form of the mean-field equations, we have
+\begin{align*}
+-2\log q(h_{i,t})&=\frac{1}{\nu^2}\br{h_{i,t}-\bar{h}_{i,t-1}}^2+
+\frac{1}{\nu^2}\br{h_{i,t}-\bar{h}_{i,t+1}}^2\nn\\
+&\ocm
++\frac{1}{\sigma^2}\br{\cos h_{i,t}-\alpha_{i,t}}^2
++\frac{1}{\sigma^2}\br{\sin h_{i,t}-\beta_{i,t}}^2+\const
+\end{align*}
+where
+\[
+\bar{h}_{i,t+1}\equiv \av{h_{i,t+1}}, \hcm \alpha_{i,t}\equiv x_t - \sum_{j\neq i}\av{\cos h_{j,t}}, \hcm \beta_{i,t}\equiv y_t - \sum_{j\neq i}\av{\sin h_{j,t}}
+\]
+and the above averages are with respect to the $q$ marginal distribution.
+\end{frame}
+\begin{frame}{Robot arm: control via inference}
+\begin{figure}[th!]
+\begin{center}
+\subfigure[]{\includegraphics[width=0.35\tw]{robotarmtrue}}
+\ocm\subfigure[]{\includegraphics[width=0.35\tw]{robotarmest}}\\
+\end{center}
+\caption{\panel{a} The desired trajectory of the end point of a robot arm. Green denotes time 1 and red time 100. \panel{b} The learned trajectory based on a fully factorised KL variational approximation. }
+\end{figure}
+\end{frame}
+
+
+\begin{frame}{Robot arm: control via inference}
+\begin{figure}[th!]
+\begin{center}
+{\includegraphics[width=0.9\tw]{robotarmpositions}}
+\end{center}
+\caption{The robot arm sections every 2nd timestep, from time 1 (top left) to time 100 (bottom right). The control problem of matching the trajectory using a smoothly changing angle set is solved using this simple approximation.}
+\end{figure}
+\end{frame}
+
+
+\begin{frame}{Bayesian Generalised Linear Models}
+
+For parameter $\v{w}$ and data $\data$, consider GLM posteriors  of the form
+\[
+p(\v{w}|\data) = \frac{1}{Z}\ndist{\v{w}}{\boldmu}{\boldSigma}\prod_i f_i(\v{w}\trans\v{x}_i), \hcm
+Z= \int \ndist{\v{w}}{\boldmu}{\boldSigma}\prod_i f_i(\v{w}\trans\v{x}_i)d\v{w}
+\]
+\head{Bayesian Logistic Regression}
+$\ndist{\v{w}}{\boldmu}{\boldSigma}$ represents a prior on the weight $\v{w}$, $f_i(\v{w}\trans\v{x}_i)=\sigma(c_i\v{w}\trans\v{x}_i)$.
+\head{Inverse Modelling/Compressed Sensing/Sparse Learning}
+\[
+\underbrace{\v{y}}_{\text{observed signal}}=\underbrace{\m{M}}_{\text{Transfer matrix}}\underbrace{\v{w}}_{\text{latent signal}} + \underbrace{\boldeta}_{\text{Gaussian noise}}
+\]
+\[
+p(\v{w}|\v{y})\propto p(\v{y}|\v{w})p(\v{w}) = e^{-\frac{1}{2\nu^2}\br{\v{y}-\m{M}\v{w}}^2}p(\v{w})
+\]
+Impose sparsity on the latent signal, with each prior $p(w_i)$ being super-Gaussian. Given $\v{y}$, the posterior is then of the GLM form.
+\head{Generality}
+Widespread applications. Intense current interest in fast, accurate approximate inference in large-scale models.
+\end{frame}
+
+\begin{frame}{Local Variational method}
+\[
+Z= \int \ndist{\v{w}}{\boldmu}{\boldSigma}f(\v{w}\trans\v{x})d\v{w}
+\]
+Bound the integrand:
+\bueq
+f(\v{w})\geq c(\xi) e^{-\frac{1}{2}\v{w}\trans \m{F}(\xi)\v{w}+\v{w}\trans\v{f}(\xi)}
+\eueq
+$\m{F}(\xi)$, $\v{f}(\xi)$, $c(\xi)$ depend on the specific function $f$; $\xi$ is a variational parameter that enables one to find the tightest bound.  Then
+\[
+Z\geq  \frac{c(\xi)}{\sqrt{\det{{2\pi\boldSigma}}}}\int e^{-\frac{1}{2}\br{\v{w}-\boldmu}\trans\boldSigma^{-1}\br{\v{w}-\boldmu}}e^{-\frac{1}{2}\v{w}\trans \m{F}(\xi)\v{w}+\v{w}\trans\v{f}(\xi)}d\v{w}\nn
+\]
+\[
+\log Z \geq \log c(\xi)-\frac{1}{2}\boldmu\trans\boldSigma^{-1}\boldmu+\frac{1}{2}\v{b}\trans\m{A}\v{b}
+-\frac{1}{2}\log\det{{\boldSigma}\m{A}}
+\]
+where
+\[
+\m{A} = \boldSigma^{-1} +  \m{F}(\xi), \hcm \v{b} = \boldSigma^{-1}\boldmu + \v{f}(\xi)
+\label{eq:a:b}
+\]
+Optimize \wrt $\xi$ to tighten the bound on $\log Z$.
+\end{frame}
+
+
+\begin{frame}{Local versus KL method}
+\head{The local method is popular}
+The local method has been extensively studied and applied to a large class of problems  from FMRI image analysis to prediction (Girolami, Seeger, Nickisch, Jaakkola, Jordan, Wipf).
+
+\head{However one can show (unpublished work)}
+\begin{itemize}
+\item The local method is provably weaker than fitting a Gaussian using the KL divergence.
+\item The KL divergence is a concave function of the KL Gaussian mean and covariance.
+\item The KL method is more generally applicable than the local method.
+\item The KL also scales to large systems ($>$50,000 variables).
+\end{itemize}
+My personal feeling is that local methods are not the way to go.
+\end{frame}
+
+\begin{frame}{Markov Decision Process}
+\begin{center}
+%\subfigure[]{
+\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node[cont,sobs](x1) at (0,0) {$x_1$};
+\node[cont,sobs](x2) at (2,0) {$x_2$};
+\node[cont,sobs](x3) at (4,0) {$x_3$};
+\node[cont,sobs](x4) at (6,0) {$x_4$};
+\node[utility](u2) at (2,-2) {$u_2$};
+\node[utility](u3) at (4,-2) {$u_3$};
+\node[utility](u4) at (6,-2) {$u_4$};
+\node[dec](d1) at (0,2) {$d_1$};
+\node[dec](d2) at (2,2) {$d_2$};
+\node[dec](d3) at (4,2) {$d_3$};
+\draw(x1)--(x2);\draw(x2)--(x3);\draw(x3)--(x4);
+\draw[dashed](x1)--(d1);
+\draw(d1)--(x2);
+\draw[dashed](x2)--(d2);
+\draw(d2)--(x3);
+\draw(x2)--(u2); \draw(x3)--(u3); \draw[dashed](x3)--(d3); \draw(x4)--(u4); \draw(d3)--(x4);
+\end{tikzpicture}}
+%}
+\end{center}
+For a time-independent deterministic deterministic policy $\pi$ the expected utility is
+\bueq
+U(\pi)=\sum_{t=1}^T \sum_{x_t}u_t(x_t)\sum_{x_{1:t-1}}\prod_{\tau=1}^t p(x_\tau|x_{\tau-1},d(x_{\tau-1}))
+\eueq
+Task is to find the policy $\pi$ ($d(x)$) that maximises $U$.
+\end{frame}
+\begin{frame}{Variational Markov Decision Processes}
+\head{Trans-dimensional utility weighted path distribution}
+Define
+\bueq
+\hat{p}(x_{1:t},t)=\frac{u_t(x_t)}{Z(d)}\prod_{\tau=1}^t p(x_\tau|x_{\tau-1},d(x_{\tau-1}))
+\eueq
+The normalisation constant $Z(d)$ of this distribution is
+\bueq
+\sum_{t=1}^T \sum_{x_{1:t}} {u_t(x_t)}\prod_{\tau=1}^t p(x_\tau|x_{\tau-1},d(x_{\tau-1}))
+=U(\pi)
+\eueq
+\head{Variational inference}
+Since the \KL method relates to approximating normalisation constants, we can apply the variational method here to obtain an algorithm for learning $\pi$.
+\end{frame}
+
+\begin{frame}{Variational Markov Decision Processes}
+
+\bueq
+\kl{q(x_{1:t},t)}{\hat{p}(x_{1:t},t)}\geq 0
+\eueq
+this gives the lower bound
+\begin{align*}
+\log U(\pi)&\geq -H(q)+\av{\log u_t(x_t)\prod_{\tau=1}^t p(x_\tau|x_{\tau-1},d(x_{\tau-1}))}_{q(x_{1:t},t)}\\
+& = -H(q)+\underbrace{\sum_{t=1}^T \sum_{\tau=1}^t \av{\log p(x_\tau|x_{\tau-1},d(x_{\tau-1}))}_{q(x_\tau,x_{\tau-1},t)}}_{E(d)}
+\end{align*}
+where $H(q)$ is the entropy of the distribution $q(x_{1:t},t)$.
+
+\head{EM Algorithm}
+\begin{description}
+\item[M-step] For fixed $q$,
+\[
+d_{new} = \argmax{d} E(d)
+\]
+\item[E-step] For fixed $d$,
+\[
+q_{new}(x_{1:t},t)=\hat{p}(x_{1:t},t)
+\]
+\end{description}
+
+\end{frame}
+\begin{frame}{Variational Markov Decision Processes}
+\begin{description}
+\item[M-step]
+Defining
+\[
+q(\st{s}'|\st{s})\propto \sum_{t=1}^T\sum_{\tau=1}^t q(x_\tau=\st{s}',x_{\tau-1}=\st{s},t)
+\]
+\[
+\st{d}^*(\st{s}) = \argmin{\st{d}}\kl{q(\st{s}'|\st{s})}{p(\st{s}'|\st{s},\st{d})}
+\]
+\item[E-step]
+\[
+q(x_{1:t},t)\propto {u_t(x_t)}\prod_{\tau=1}^t p(x_\tau|x_{\tau-1},d(x_{\tau-1}))
+\]
+For each $t$ this is a simple Markov chain. This requires simple inference in a series of Markov models of different lengths.
+\end{description}
+This algorithm has rapid convergence compared with value and policy iteration.
+\head{Extensions}
+Reinforcement Learning, Multi-agent systems.
+\end{frame}
+
+\begin{frame}{Summary}
+\begin{itemize}
+\item Variational Methods are well established general methods that translate problems into optimisation problems.
+\item They have been widely used in Physics and Machine Learning.
+\item A useful property is that they provide definite values (the marginal likelihood is greater than 1.0455).
+\item Not a panacea, but a useful tool in the approximate inference toolbox.
+\item Many links and applications to other areas including control.
+\end{itemize}
+
+\end{frame}
+\end{document} 

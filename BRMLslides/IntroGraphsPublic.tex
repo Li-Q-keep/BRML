@@ -1,0 +1,166 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Some basic graph definitions\titlefootnote}
+
+\begin{document}
+
+\frame{\titlepage}
+
+\begin{frame}{Graphs}
+\begin{center}
+\scalebox{0.75}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (x1) at (-1.5,1.5) {$X_1$};
+\node[cont] (x2) at (0,1.5) {$X_2$};
+\node[cont] (x3) at (1.5,1.5) {$X_3$};
+\node[cont] (x4) at (-1.5,0) {$X_4$};
+\node[cont] (x5) at (0,0) {$X_5$};
+\node[cont] (x6) at (1.5,0) {$X_6$};
+\node[cont] (x7) at (-1.5,-1.5) {$X_7$};
+\node[cont] (x8) at (1.5,-1.5) {$X_8$};
+\draw[->](x1) -- (x5); \draw(x2)--(x5); \draw(x3)--(x5); \draw(x5)--(x7);\draw(x5)--(x8);\draw(x6)--(x8);\draw(x1)--(x5);\draw(x7)--(x4);\draw[->](x5)--(x4);
+\end{tikzpicture}}
+\end{center}
+\head{Definition}
+A graph consists of nodes (vertices) and undirected or directed links (edges) between nodes.
+
+\head{Path}
+
+A path from $X_i$ to $X_j$ is a sequence of connected nodes starting at $X_i$ and ending at $X_j$.
+\end{frame}
+
+\begin{frame}{Directed Graphs}
+All the edges are directed:
+\begin{center}
+\scalebox{0.6}{
+\begin{tikzpicture}[dgraph]
+\node[font=\Large] at (0,2.3) {Directed Acyclic Graph};
+\node[cont] (x1) at (-1.5,1.5) {$X_1$};
+\node[cont] (x2) at (0,1.5) {$X_2$};
+\node[cont] (x3) at (1.5,1.5) {$X_3$};
+\node[cont] (x4) at (-1.5,0) {$X_4$};
+\node[cont] (x5) at (0,0) {$X_5$};
+\node[cont] (x6) at (1.5,0) {$X_6$};
+\node[cont] (x7) at (-1.5,-1.5) {$X_7$};
+\node[cont] (x8) at (1.5,-1.5) {$X_8$};
+\draw(x1) -- (x5); \draw(x2)--(x5); \draw(x3)--(x5); \draw(x5)--(x7);\draw(x5)--(x8);\draw(x6)--(x8);\draw(x1)--(x5);\draw(x7)--(x4);draw(x5)--(x4)
+\end{tikzpicture}
+\hspace{1cm}
+\begin{tikzpicture}[dgraph]
+\node[font=\Large] at (0,2.3) {Directed Cyclic Graph};
+\node[cont] (x1) at (-1.5,1.5) {$X_1$};
+\node[cont] (x2) at (0,1.5) {$X_2$};
+\node[cont] (x3) at (1.5,1.5) {$X_3$};
+\node[cont] (x4) at (-1.5,0) {$X_4$};
+\node[cont] (x5) at (0,0) {$X_5$};
+\node[cont] (x6) at (1.5,0) {$X_6$};
+\node[cont] (x7) at (-1.5,-1.5) {$X_7$};
+\node[cont] (x8) at (1.5,-1.5) {$X_8$};
+\draw(x1) -- (x5); \draw(x2)--(x5); \draw(x3)--(x5); \draw(x5)--(x7);\draw(x5)--(x8);\draw(x6)--(x8);\draw(x1)--(x5);\draw(x7)--(x4);
+{\myred\draw(x4)--(x5);}
+\end{tikzpicture}
+}
+\end{center}
+\head{DAG} Directed Acyclic Graph: Graph in which by following the direction of the arrows a node will never be visited more than once.
+
+\head{Parents and Children:} $X_i$ is a parent of $X_j$ if there is a link from $X_i$ to $X_j$. $X_i$ is a child of $X_j$ if there is a link from $X_j$ to $X_i$.
+
+\head{Ancestors and Descendants:} The ancestors of a node $X_i$ are the nodes with a directed path ending at $X_i$. The descendants of $X_i$
+are the nodes with a directed path beginning at $X_i$.
+\end{frame}
+\begin{frame}{Undirected Graph}
+All the edges are undirected:
+\begin{center}
+\scalebox{0.75}{
+\hskip1.4cm
+\begin{tikzpicture}[ugraph]
+%\node[font=\Large] at (1.2,2.8) {Undirected Graph};
+\node[cont] (x1) at (0,2) {$X_1$};
+\node[cont] (x2) at (2,2) {$X_2$};
+\node[cont] (x3) at (2,0) {$X_3$};
+\node[cont] (x4) at (0,0) {$X_4$};
+\node[cont] (x5) at (3,1) {$X_5$};
+\draw(x1) -- (x2);\draw(x1) -- (x3); \draw(x1) -- (x4);
+\draw(x2) -- (x3); \draw(x2) -- (x4);
+\draw(x3) -- (x4); \draw(x2)--(x5);\draw(x3)--(x5);
+\end{tikzpicture}}
+\end{center}
+\head{Clique}
+A clique is a fully connected subset of nodes. $(X_1,X_2,X_4)$ forms a (non-maximal) clique.
+\head{Maximal Clique} Clique which is not a subset of a larger clique. $(X_1,X_2,X_3,X_4)$ and $(X_2,X_3,X_5)$ are both maximal cliques.
+\end{frame}
+
+\begin{frame}{Connectivity}
+
+\head{Connected graph} There is a path between every pair of vertices:
+\begin{center}
+\scalebox{0.75}{
+\hskip1.4cm
+\begin{tikzpicture}[ugraph]
+\node[cont] (x1) at (0,2) {$X_1$};
+\node[cont] (x2) at (2,2) {$X_2$};
+\node[cont] (x3) at (2,0) {$X_3$};
+\node[cont] (x4) at (0,0) {$X_4$};
+\node[cont] (x5) at (3,1) {$X_5$};
+\draw(x1) -- (x2);\draw(x1) -- (x3); \draw(x1) -- (x4);
+\draw(x2) -- (x3); \draw(x2) -- (x4);
+\draw(x3) -- (x4); \draw(x2)--(x5);\draw(x3)--(x5);
+\end{tikzpicture}}
+\end{center}
+
+\head{Connected components} In a non-connected graph, the connected components are the connected-subgraphs:
+\begin{center}
+\scalebox{0.75}{
+\hskip1.4cm
+\begin{tikzpicture}[ugraph]
+\node[cont] (x1) at (0,2) {$X_1$};
+\node[cont] (x2) at (2,2) {$X_2$};
+\node[cont] (x3) at (2,0) {$X_3$};
+\node[cont] (x4) at (0,0) {$X_4$};
+\node[cont] (x5) at (3,1) {$X_5$};
+\draw(x1) -- (x2);
+\draw(x1) -- (x4);
+\draw(x2) -- (x4);
+\draw(x3)--(x5);
+\end{tikzpicture}}
+\end{center}
+$(X_1,X_2,X_4)$ and $(X_3,X_5)$ are the two connected components.
+\end{frame}
+
+\begin{frame}{Connectedness}
+\head{Singly-connected} There is only one path from any node $a$ to another other node $b$
+\begin{center}
+\scalebox{0.75}{
+\hskip1.4cm
+\begin{tikzpicture}[ugraph]
+\node[cont] (x1) at (0,2) {$X_1$};
+\node[cont] (x2) at (2,2) {$X_2$};
+\node[cont] (x3) at (2,0) {$X_3$};
+\node[cont] (x4) at (0,0) {$X_4$};
+\node[cont] (x5) at (3,1) {$X_5$};
+\draw(x1) -- (x3);
+\draw(x2) -- (x4);
+\draw(x3) -- (x4); \draw(x2)--(x5);
+\end{tikzpicture}}
+\end{center}
+
+\head{Multiply-connected} A graph is multiply-connected if it is not singly-connected:
+\begin{center}
+\scalebox{0.75}{
+\hskip1.4cm
+\begin{tikzpicture}[ugraph]
+\node[cont] (x1) at (0,2) {$X_1$};
+\node[cont] (x2) at (2,2) {$X_2$};
+\node[cont] (x3) at (2,0) {$X_3$};
+\node[cont] (x4) at (0,0) {$X_4$};
+\node[cont] (x5) at (3,1) {$X_5$};
+\draw(x1) -- (x2);\draw(x1) -- (x3); \draw(x1) -- (x4);
+\draw(x2) -- (x3); \draw(x2) -- (x4);
+\draw(x3) -- (x4); \draw(x2)--(x5);\draw(x3)--(x5);
+\end{tikzpicture}}
+\end{center}
+\end{frame}
+
+
+\end{document} 

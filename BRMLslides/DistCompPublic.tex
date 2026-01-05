@@ -1,0 +1,555 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Models of Distributed Computation\titlefootnote}
+
+\date{}
+\begin{document}
+\frame{\titlepage}%{} \end{frame}
+
+
+
+\begin{frame}{Hopfield Networks}
+
+\begin{itemize}
+\item
+Hopfield networks are models of biological memory in which a pattern is represented by the activity of a set of $V$ interconnected neurons.
+
+
+\item
+At time $t$ neuron $i$ fires $v_i(t) = +1$ or is quiescent $v_i(t) = -1$ (not firing) depending on the states of the neurons at the preceding time $t-1$.
+
+\item
+Explicitly, neuron $i$ fires depending on the potential
+\begin{equation*}
+a_i(t) \equiv \theta_i +\sum_{j=1}^V w_{ij} v_j(t)
+\end{equation*}
+where $w_{ij}$ characterizes the efficacy with which neuron $j$ transmits a binary signal to neuron $i$. The threshold $\theta_i$ relates to the neuron's predisposition to firing.
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+
+\begin{figure}[t]
+
+\begin{center}
+\scalebox{0.65}{
+\begin{tikzpicture}[dgraph]
+\node[neur] (x1) at (0,0) {$v_1$};
+\node[neur] (x2) at (2,2) {$v_2$};
+\node[neur] (x3) at (1,4) {$v_3$};
+\node[neur] (x4) at (-3,6) {$v_4$};
+\node[neur] (x5) at (-3,0) {$v_4$};
+\draw(x1)--(x2);\draw(x1) to [bend left=25](x4);
+\draw(x4)to [bend left=25](x1);
+\draw(x3)--(x4); \draw(x3)--(x5);
+\draw(x4)--(x1); \draw(x2)--(x3);
+\end{tikzpicture}}
+\end{center}
+\caption{A depiction of a Hopfield network (for 5 neurons). The connectivity of the neurons is described by a weight matrix with elements $w_{ij}$. The graph represents a snapshot of the state of all neurons at time $t$ which simultaneously update as function of the network at the previous time $t-1$. \label{fig:neural:net}}
+\end{figure}
+\end{frame}
+
+
+\begin{frame}{Simultaneous updating}
+
+Writing the state of the network at time $t$ as $\v{v}(t)\equiv\br{v_1(t),\ldots,v_V(t)}\trans$, the probability that neuron $i$ fires at time $t+1$ is modelled as
+\begin{equation*}\label{eq:hop:single:update}
+p(v_i(t+1)=1|\v{v}(t)) = \sigma_\beta\br{a_i(t)}
+\end{equation*}
+where $\sigma_\beta(x)=1/(1+e^{-\beta x})$ and $\beta$ controls the level of stochastic behaviour of the neuron.
+
+\head{Deterministic limit}
+
+In the limit $\beta\rightarrow\infty$, the neuron updates deterministically
+\begin{equation*}
+v_i(t+1) = \sgn{a_i(t)} \label{eq:hop:standard}
+\end{equation*}
+
+\end{frame}
+
+\begin{frame}{Bayesian network representation}
+
+In a synchronous Hopfield network all neurons update independently and simultaneously, and we can represent the temporal evolution of the neurons as a dynamic Bayes network,
+%
+\begin{equation*}
+p(\v{v}(t+1)|\v{v}(t)) = \prod_{i=1}^V p(v_i(t+1)|\v{v}(t))\label{eq:hop:syc}.
+\end{equation*}
+
+\begin{figure}[h]
+\bmp{0.4\tw}
+\begin{center}
+\scalebox{0.65}{
+\begin{tikzpicture}[dgraph]
+\node[oval] (x1) at (0,0) {$v_1(t)$};
+\node[oval] (x2) at (0,2) {$v_2(t)$};
+\node[oval] (x3) at (0,4) {$v_3(t)$};
+\node[oval] (x4) at (0,6) {$v_4(t)$};
+\node[oval] (y1) at (5,0) {$v_1(t+1)$};
+\node[oval] (y2) at (5,2) {$v_2(t+1)$};
+\node[oval] (y3) at (5,4) {$v_3(t+1)$};
+\node[oval] (y4) at (5,6) {$v_4(t+1)$};
+\draw(x1)--(y1);\draw(x1)--(y2);\draw(x1)--(y3);\draw(x1)--(y4);
+\draw(x2)--(y1);\draw(x2)--(y2);\draw(x2)--(y3);\draw(x2)--(y4);
+\draw(x3)--(y1);\draw(x3)--(y2);\draw(x3)--(y3);\draw(x3)--(y4);
+\draw(x4)--(y1);\draw(x4)--(y2);\draw(x4)--(y3);\draw(x4)--(y4);
+\end{tikzpicture}}
+\end{center}
+\emp
+\bmp{0.6\tw}
+\caption{A Dynamic Bayesian Network representation of a Hopfield Network. The network operates by simultaneously generating a new set of neuron states according to a Markov transition matrix, modelling the transition probability $\v{v}(t)\rightarrow\v{v}(t+1)$ and furthermore imposes the constraint that the neurons are conditionally independent given the previous state of the network.}
+\emp
+\end{figure}
+\end{frame}
+
+
+
+\begin{frame}{Learning a sequence}
+
+\begin{itemize}
+\item
+Given a sequence of network states,  ${\cal{V}} = \cb{\v{v}(1),\ldots,\v{v}(T)}$, we would like the network to store this sequence such that it can be later recalled under some cue.
+
+\item In particular, we will store the sequence in the weights and thresholds, and use the dynamics of the network to recall the patterns.
+
+
+\item That is, if the network is initialized in the correct starting state of the training sequence $\v{v}(t=1)$, the remainder of the training sequence for $t>1$ should be reproduced under the deterministic dynamics, without error.
+
+\item This is a primitive analogue of process believed to be similar to memory recall and generalisation in natural organisms.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Hebb rule}
+Donald Hebb, a neurobiologist stated
+\begin{quote}
+Let us assume that the persistence or repetition of a reverberatory activity (or `trace') tends to induce lasting cellular changes that add to its stability\ldots When an axon of cell A is near enough to excite a cell B and repeatedly or persistently takes part in firing it, some growth process or metabolic change takes place in one or both cells such that A's efficiency, as one of the cells firing B, is increased.
+\end{quote}
+This statement is sometimes interpreted (in my opinion erroneously) to mean that weights are exclusively based on correlation information. This can severely limit the performance and introduce adverse storage artifacts including local minima.\newl
+
+
+\end{frame}
+
+\begin{frame}{The `classical' correlation Hebb rule}
+\beq
+w_{ij}= \frac{1}{V}\sum_{t=1}^{T-1} v_i(t+1)v_j(t)
+\label{eq:hebb:rule}
+\eeq
+The Hebb rule can be motivated mathematically by considering
+\begin{align*}
+\sum_j w_{ij}v_j(t) &= \frac{1}{V}\sum_{\tau=1}^{T-1} v_i(\tau+1)\sum_j v_j(\tau)v_j(t)\\
+%& = \frac{1}{V}v_i(t+1)\sum_j v_j^2(t) +  \frac{1}{V}\sum_{\tau\neq t}^{T-1} v_i(\tau+1)\sum_j v_j(\tau)v_j(t)\\
+& = v_i(t+1) + \frac{1}{V}\sum_{\tau\neq t}^{T-1} v_i(\tau+1)\sum_j v_j(\tau)v_j(t)
+\label{eq:hebb:interference}
+\end{align*}
+If the patterns are uncorrelated then the `interference' term
+\beq
+\Omega \equiv \frac{1}{V}\sum_{\tau\neq t}^{T-1} v_i(\tau+1)\sum_j v_j(\tau)v_j(t)
+\eeq
+will be relatively small and $\sgn{\sum_j w_{ij}v_j(t)}\approx v_i(t+1)$.
+\end{frame}
+
+\begin{frame}{The interference term}
+For randomly drawn patterns, the mean of $\Omega$ is zero, since the patterns are randomly $\pm 1$. The variance is therefore given by
+\beq
+\av{\Omega^2} = \frac{1}{V^2}\sum_{\tau,\tau'\neq t}^{T-1}\sum_{j,k} \av{v_i(\tau+1)v_i(\tau'+1) v_j(\tau)v_j(t) v_k(\tau')v_k(t)}
+\eeq
+For $j\neq k$, all the terms are independent and contribute zero on average. Therefore
+\beq
+\av{\Omega^2} = \frac{1}{V^2}\sum_{\tau,\tau'=1}^{T-1}\sum_{j} \av{v_i(\tau+1)v_i(\tau'+1)v_j(\tau)v_j(\tau')v_j^2(t)}
+\eeq
+When $\tau\neq \tau'$ all the terms are independent zero mean and contribute zero. Hence
+\beq
+\av{\Omega^2} =  \frac{1}{V^2}\sum_{\tau\neq t}\sum_j \av{v_i^2(\tau+1)v_j^2(\tau)v_j^2(t)} =\frac{T-1}{V}
+\eeq
+Provided  $V\gg T$ the average size of the interference will therefore be small. A careful analysis beyond our scope shows that the Hebb rule is capable of storing a random (uncorrelated) temporal sequence of length $0.269V$ time steps. However, the Hebb rule performs poorly for the case of correlated patterns since interference from the other patterns becomes significant.
+\end{frame}
+
+
+\begin{frame}{Pseudo inverse rule}
+
+The PI rule finds a matrix $\sq{\m{W}}_{ij}=w_{ij}$ that solves the linear equations
+\bueq
+\sum_j w_{ij}v_{j}(t) = v_i(t+1), \ocm t=1,\ldots, T-1
+\eueq
+Under this condition $\sgn{\sum_j w_{ij}v_{j}(t)}=\sgn{v_i(t+1)}=v_i(t+1)$ so that patterns will be correctly recalled.  In matrix notation we require
+\bueq
+\m{W}\m{V}=\hat{\m{V}}
+\eueq
+where
+\bueq
+\sq{\m{V}}_{it}=v_i(t), \hspace{3mm}t=1,\ldots,T-1, \ocm
+\sq{\hat{\m{V}}}_{it}=v_i(t+1),\hspace{3mm}  t=2,\ldots,T
+\eueq
+For $T<V$ the problem is under-determined so that multiple solutions exist. One solution is given by the pseudo inverse:
+\beq
+\m{W} = \hat{\m{V}} \inv{\br{\m{V}\trans\m{V}}}\m{V}\trans
+\label{eq:pi:rule}
+\eeq
+The Pseudo Inverse (PI) rule can store any sequence of $V$ linearly independent patterns. Whilst attractive compared to the standard Hebb rule in terms of its ability to store longer correlated sequences, this rule suffers from very small basins of attraction for temporally correlated patterns.
+
+\end{frame}
+
+\begin{frame}{The maximum likelihood Hebb rule}
+
+Given that we initialize the network in a state $\v{v}(t=1)$, we wish to adjust the network parameters such that the probability
+\begin{equation*}
+p(\v{v}(T),\v{v}(T-1),\ldots, \v{v}(2) | \v{v}(1))=\prod_{t=1}^{T-1}
+p(\v{v}(t+1)|\v{v}(t))
+\end{equation*}
+is maximal. The sequence log (conditional) likelihood is
+%
+\begin{equation*}
+L(\v{w},\theta) \equiv \sum_{t=1}^{T-1}
+\log p(\v{v}(t+1)|\v{v}(t))
+= \sum_{t=1}^{T-1}\sum_{i=1}^V \log\sigma_\beta\br{ {v_i(t+1)}a_i(t)}
+\end{equation*}
+Our task is then to find weights $\v{w}$ and thresholds $\theta$ that maximise $L(\v{w},\theta)$. This corresponds to a straightforward computational problem since the log likelihood is a convex function.
+\end{frame}
+
+\begin{frame}{Gradient training}
+
+To increase the likelihood of the sequence, we can use a simple method such as gradient ascent
+\begin{equation*}\label{eq:grad:ascent}
+w_{ij}^{new} = w_{ij} + \eta\frac{d L}{d w_{ij}}, \hspace{1cm}
+\theta_{i}^{new} = \theta_{i} + \eta\frac{d L}{d \theta_{i}}
+\end{equation*}
+where
+%
+\begin{equation*}\label{eq:hop:updatew}
+\frac{d L}{d w_{ij}} =\beta\sum_{t=1}^{T-1} \gamma_i(t)
+{v_i(t+1)}v_j(t),\ocm
+%\end{equation}
+%\begin{equation}
+\frac{d L}{d \theta_{i}} =\beta\sum_{t=1}^{T-1}
+\gamma_i(t) v_i(t+1)
+\end{equation*}
+where
+\begin{equation*} \gamma_{i}(t)\equiv  1-\sigma_\beta\br{{v_i(t+1)}a_i(t)},\hspace{1cm} a_i(t) =\theta_i+\sum_j w_{ij}v_j(t)
+\end{equation*}
+The learning rate $\eta$ is set small enough to ensure convergence. The Hebb rule is given when $\gamma_i(t)\equiv 1$. As learning progresses, the factors $\gamma_i(t)$ will typically tend to values close to either $1$ or $0$, and hence the learning rule can be seen as asymptotically equivalent to making an update only in the case of disagreement ($a_i(t)$ and $v_i(t+1)$ are of different signs).
+\end{frame}
+
+\begin{frame}{Recalling Patterns}
+
+\begin{figure}[t]
+\includegraphics[width=0.6\tw]{ising_temp}
+\caption{Leftmost panel: The temporally highly-correlated training sequence we desire to store. The other panels show the temporal evolution of the  network after initialization in the correct starting state but corrupted with 30\% noise. During recall, deterministic updates $\beta=\infty$ were used. The Maximum Likelihood rule was trained using 10 batch epochs with $\eta=0.1$. \label{fig:ising:temp}}
+\end{figure}
+
+\end{frame}
+
+\begin{frame}{Storage capacity of the ML Hebb rule}
+\begin{itemize}
+\item
+The ML Hebb rule is capable of storing a sequence of $V$ linearly independent patterns.
+
+\item
+To see this, we first form an input-output training set for each neuron $i$,  $\cb{(\v{v}(t),v_i(t+1)),t=1,\ldots,T-1}$. Each neuron has an associated weight vector $\v{w}^i\equiv w_{ij},j=1,\ldots,V$, which forms a logistic regressor or, in the limit $\beta=\infty$, a perceptron.
+
+\item  For perfect recall of the patterns, we therefore need only that the vectors constituting the pattern sequence be linearly separable. This will be the case if the patterns are linearly independent, regardless of the outputs $v_i(t+1),t=1,\ldots,T-1$.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Relation to the perceptron rule}
+
+In the limit that the activation is large, $\mod{a_i}\gg 1$
+\bueq
+\gamma_i(t) \approx \left\{\begin{array}{l l}
+            1 &  v_i(t+1)a_i<0\\
+            0 &   v_i(t+1)a_i\geq 0
+          \end{array}\right.
+\eueq
+Provided the activation and desired next output are the same sign, no update is made for neuron $i$. In this limit,
+\eqref{eq:hop:updatew} is called the perceptron rule. For an activation $a$ that is close to the decision boundary, a small change can lead to a different sign of the neural firing. To guard against this it is common to include a stability criterion
+\bueq
+\gamma_i(t)= \left\{\begin{array}{l l}
+            1 &  v_i(t+1)a_i<M\\
+            0 &   v_i(t+1)a_i\geq M
+          \end{array}\right.
+\eueq
+where $M$ is an empirically chosen positive threshold.
+\end{frame}
+
+
+
+
+
+\begin{frame}{Recalling sequences under perpetual noise}
+\begin{figure}
+\begin{center}
+%\subfigure[]{\includegraphics[width=0.3\tw]{hopfieldfig1}}\ocm
+\includegraphics[width=0.4\tw]{hopfieldfig2}
+\end{center}
+\caption{The fraction of neurons correct for the final state of the network $T=50$ for a 100 neuron Hopfield network trained to store a length 50 sequence patterns. After initialization in the correct initial state at $t=1$, the Hopfield network is updated deterministically, with a randomly chosen percentage of the neurons flipped post updating. The correlated sequence of length $T=50$ was produced by flipping with probability 0.5, 20\% of the previous state of the network. A fraction correct value of 1 indicates perfect recall of the final state, and a value of $0.5$ indicates a performance no better than random guessing of the final state.\label{fig:results}}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Recalling sequences under perpetual noise}
+
+\begin{figure}[t]
+%\bmp{0.6\tw}
+\subfigure[]{\includegraphics[width=0.45\tw]{felix_orig}}\ocm
+\subfigure[]{\includegraphics[width=0.45\tw]{felix_noise_recon}}
+%\emp
+%\bmp{0.5\tw}
+\caption{\panel{a} Original $T=15$ binary video sequence on a set of $81\times 111=8991$ neurons. \panel{b} The reconstructions beginning from a 20\% noise perturbed initial state. Every odd time reconstruction is also randomly perturbed. Despite the high level of noise the basis of attraction of the pattern sequence is very broad and the patterns immediately fall back close to the pattern sequence even after a single timestep.}\label{fig:ising:felix}
+%\emp
+\end{figure}
+\end{frame}
+
+\begin{frame}{Multiple sequences}
+
+We now address the learning a set of sequences $\cb{{\cal{V}}^\dataind,\dataind=1,\ldots, \Dataind}$. If we assume that the sequences are independent, the log likelihood of a set of sequences is the sum of the individual sequences. The gradient is given by
+\begin{equation*}
+\frac{d L}{d w_{ij}} = \beta\sum_{\dataind=1}^\Dataind \sum_{t=1}^{T-1}
+\gamma_{i}^\dataind(t) {v_i^\dataind(t+1)}v_j^\dataind(t),\hspace{0.5cm} \frac{d L}{d
+\theta_{i}} = \beta\sum_{\dataind=1}^\Dataind \sum_{t=1}^{T-1} \gamma_{i}^\dataind(t)
+{v_i^\dataind(t+1)}
+\end{equation*}
+where
+\begin{equation*} \gamma_{i}^\dataind(t)\equiv  1-\sigma_\beta\br{{v_i^\dataind(t+1)}a_i^\dataind(t)},\hspace{1cm} a_i^\dataind(t) =\theta_i+\sum_j w_{ij}v_j^\dataind(t)
+\end{equation*}
+The log likelihood remains convex since it is the sum of convex functions, so that the standard gradient based learning algorithms can be used successfully here as well.
+\end{frame}
+
+
+\begin{frame}{Boolean networks}
+\begin{itemize}
+\item
+
+The Hopfield network is one particular parameterisation of the table $p(v_i(t+1)=1|\v{v}(t))$. In the fully unconstrained case each neuron $i$ has an associated $2^V$ parental states.
+
+
+\item
+An interesting restriction is to consider that each neuron has only $K$ parents, so that each table contains $2^K$ entries. Learning the table parameters by \maxlik is straightforward since the log likelihood is a convex function of the table entries.
+\item
+Hence, for any given sequence (or set of sequences) one may readily find parameters that maximise the sequence reconstruction probability. The \maxlik method also produces large basins of attraction for the associated stochastic dynamical system. Such models are of potential interest in Artificial Life and Random Boolean networks in which emergent macroscopic behaviour appears from local update rules. Such systems are also used to study the robustness of chemical and gene regulatory networks.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Sequence disambiguation}
+
+\begin{itemize}
+\item
+A limitation of time-independent first order networks defined on visible variables alone (such as the Hopfield network) is that the observation transition $p(\v{v}_{t+1}|\v{v}_t=\st{v})$ is the same every time the joint state $\st{v}$ is encountered.  This means that if the sequence contains a subsequence such as
+$\st{a},\st{b},\st{a},\st{c}$ this cannot be recalled with high probability since $\st{a}$ transitions to different states at different times.
+
+\item
+One could attempt to resolve this using a higher order Markov model to account for a longer temporal context, or by using a time-dependent model.
+
+\item Alternatively, latent variables can be used for sequence disambiguation. In the Hopfield model the recall capacity can be increased using latent variables by make a sequencing in the joint latent-visible space that is linearly independent, even if the visible variable sequence alone is not.
+
+\end{itemize}
+\end{frame}
+%
+%\begin{frame}{Tractable Continuous Latent Variable Models}
+%
+%A dynamic Bayes network with hidden (latent) variables $h$ and visible variables (observations) $v$ takes the form
+%%
+%\bueq
+%p({v}(1:T),h(1:T)) = p({v}(1))p({h}(1)|{v}(1))\prod_{t=1}^{T-1} p({v}(t+1)|{v}(t),{h}(t))p({h}(t+1)|{v}(t),{v}(t+1),{h}(t)) \label{eq:joint}
+%\eueq
+%%
+%Provided all hidden variables are discrete, inference in these models is straightforward. However, in many physical systems it is more natural to assume continuous $h(t)$. In we saw that one such tractable continuous $h(t)$ model is given by linear Gaussian transitions and emissions - the LDS. Whilst this is useful, we cannot represent non-linear changes in the latent process using an LDS alone.  For computational reasons we therefore seem limited to either purely discrete $h$ (with no limitation on the discrete transitions) or purely continuous $h$ (but be forced to use simple linear dynamics).
+%
+%Is there a way to have a continuous state with non-linear dynamics for which posterior inference remains tractable?  The answer is yes, provided that we assume the hidden transitions are deterministic. When conditioned on the visible variables, this renders the hidden unit distribution trivial. This allows the consideration of rich {non-linear} dynamics in the hidden space if required.
+%\end{frame}
+%
+%\begin{frame}{Deterministic latent variables}
+%
+%Consider a Belief Network defined on a sequence of visible variables $v({1:T})$. To enrich the model we include additional continuous latent variables $h({1:T})$ that follow a non-linear Markov transition. To retain tractability of inference, we constrain the latent dynamics to be deterministic, described by
+%\begin{equation}
+%p({h}(t+1)|{v}(t+1),{v}(t),{h}(t))=\delta\br{{h}(t+1)-{f}\br{{v}(t+1),{v}(t),{h}(t),{\theta_{h}}}}
+%\end{equation}
+%%Here $\delta(x)$ represents the Dirac delta function for continuous hidden variables.
+%The (possibly non-linear) function ${f}$ parameterises the CPT. Whilst the restriction to deterministic CPTs appears severe, the model retains some attractive features: The marginal $p(v(1:T))$ is non-Markovian, coupling all the variables in the sequence, whilst hidden unit inference $p(h(1:T)|v(1:T))$ is deterministic.\newl
+%
+%
+%The adjustable parameters of the hidden and visible CPTs are represented by ${\theta_{h}}$ and ${\theta_{{v}}}$ respectively. For learning, the log likelihood of a single training sequence ${\cal V}$ is
+%\begin{equation}
+%L = \log p({v}(1)|{\theta_{{v}}}) + \sum_{t=1}^{T-1}\log
+%p({v}(t+1)|{v}(t),{h}(t),{\theta_{{v}}})
+%\end{equation}
+%where the hidden unit values are calculated recursively using
+%\begin{equation}
+%{h}(t+1) = {f}\br{{v}(t+1),{v}(t),{h}(t),{\theta_{{h}}}}
+%\end{equation}
+%
+%To maximise the  log likelihood using gradient techniques we need the derivatives with respect to the model parameters. These can be calculated recursively as follows:
+%\begin{equation}
+%\frac{dL}{d{\theta_{{v}}}}=\pdif{\log p(v(1)|{\theta_{{v}}})}{\theta_{{v}}}+
+%\sum_{t=1}^{T-1}\pdif{\log p({v}(t+1)|{v}(t),{h}(t),{\theta_{{v}}})}{\theta_{{v}}}
+%\end{equation}
+%\begin{equation}
+%\frac{dL}{d{\theta_{{h}}}}=\sum_{t=1}^{T-1}\pdif{\log
+%p({v}(t+1)|{v}(t),{h}(t),{\theta_{{v}}})}{h(t)}\frac{d{h}(t)}{d {\theta_{{h}}}}
+%\end{equation}
+%\begin{equation}
+%\frac{d {h}(t)}{d{\theta_{{h}}}}=\pdiffu{\theta_{{h}}}{{f}(t)} + \pdiffu{{h}(t-1)}{{f}(t)} \frac{d {h}(t-1)}{d{\theta_{{h}}}}
+%\end{equation}
+%where
+%\bueq
+%{f}(t)\equiv{f}({v}(t),{v}(t-1),{h}(t-1),{\theta_{{h}}})
+%\eueq
+%Hence the derivatives can be calculated by deterministic {forward} propagation of errors alone.
+%
+%The case of training multiple independently generated sequences ${\cal V}^\dataind,\dataind=1,\ldots,\Dataind$ is a straightforward extension obtained by summing the above over the individual sequences.
+%
+%\begin{figure}[t]
+%%\bmp{0.4\tw}
+%\begin{center}
+%\subfigure[]{
+%\scalebox{0.65}{
+%\begin{tikzpicture}[dgraph]
+%\node[oval] (v1) at (0,0) {$v(1)$};
+%\node[oval] (v2) at (3,0) {$v(2)$};
+%\node[oval] (vt) at (6,0) {$v(t)$};
+%\node[dethid] (h1) at (0,2) {$h(1)$};
+%\node[dethid] (h2) at (3,2) {$h(2)$};
+%\node[dethid] (ht) at (6,2) {$h(t)$};
+%\draw(v1)--(v2);\draw(v1)--(h1);\draw(v1)--(h2);\draw(h1)--(h2);
+%\draw(h1)--(v2);\draw(v2)--(vt);\draw(h2)--(ht);\draw(h2)--(vt);
+%\draw(v2)--(ht); \draw(vt)--(ht); \draw(v2)--(h2);
+%\end{tikzpicture}}}
+%\subfigure[]{
+%\scalebox{0.65}{
+%\begin{tikzpicture}[dgraph]
+%\node[dethid] (h1) at (0,2) {$h(1)$};
+%\node[dethid] (h2) at (3,2) {$h(2)$};
+%\node[dethid] (ht) at (6,2) {$h(t)$};
+%\draw(h1)--(h2);\draw(h2)--(ht);\draw(h2)--(ht);
+%\end{tikzpicture}}}
+%\subfigure[]{
+%\scalebox{0.65}{
+%\begin{tikzpicture}[dgraph]
+%\node[oval] (v1) at (0,0) {$v(1)$};
+%\node[oval] (v2) at (3,0) {$v(2)$};
+%\node[oval] (vt) at (6,0) {$v(t)$};
+%\draw(v1)--(v2);\draw(v2)--(vt);  \draw(v1) to [bend left=25] (vt);
+%\end{tikzpicture}}}
+%\end{center}
+%\caption{
+%\panel{a} A first order Dynamic Bayesian Network with deterministic hidden CPTs (represented by diamonds) that is, the hidden node is certainly in a single state, determined by its parents. \panel{b} Conditioning on the visible variables forms a directed chain
+%in the hidden space which is deterministic. Hidden unit inference can be achieved by forward propagation alone. \panel{c} Integrating out hidden variables gives a cascade style directed visible graph which so that each $v(t)$ depends on all $v(1:t-1)$.
+%\label{fig:det:latent}}
+%%\emp
+%\end{figure}
+%\end{frame}
+%
+%
+%\begin{frame}{An augmented Hopfield network}
+%
+%To make the deterministic latent variable model more explicit, we consider the case of continuous vector hidden variables $\v{h}(t)$ and discrete, binary vector visible variables with components $v_i(t)\in\cb{-1,1}$. In particular, we restrict attention to the Hopfield model augmented with latent variables that have a simple linear dynamics:
+%%
+%\bueq
+%\v{h}(t+1) =  2\sigma(\m{A}\v{h}(t) + \m{B}\v{v}(t))-\v{1} \hcm\text{deterministic latent transition}
+%\eueq
+%\bueq
+%p(\v{v}(t+1)|\v{v}(t),\v{h}(t))=\prod_{i=1}^V\sigma\br{v_i(t+1){\phi_i(t)}}, \ocm
+%\boldphi(t) \equiv \m{C}\v{h}(t) + \m{D}\v{v}(t)
+%\eueq
+%This model generalises a recurrent stochastic heteroassociative Hopfield network to include deterministic hidden units dependent on previous network states. The parameters of the model are $\m{A},\m{B},\m{C},\m{D}$. For gradient based training we require the derivatives with respect to each of these parameters.  The derivative of the log likelihood for a generic parameter $\theta$ is
+%\beq
+%\tdif{L}{\theta} = \sum_i \nu_i(t)\tdif{\phi_i(t)}{\theta}, \ocm
+%\nu_i(t)\equiv\br{1-\sigma(v_i(t+1) \phi_i(t))}v_i(t+1)
+%\eueq
+%This gives:
+%\bueq
+%\tdif{\phi_i(t)}{A_{\alpha\beta}} =\sum_j C_{ij}\tdif{h_j(t)}{A_{\alpha\beta}},\ocm
+%\tdif{\phi_i(t)}{B_{\alpha\beta}} =\sum_j C_{ij}\tdif{h_j(t)}{B_{\alpha\beta}}
+%\eueq
+%\bueq
+%\tdif{\phi_i(t)}{C_{\alpha\beta}} =\delta_{i\alpha}h_{\beta}(t), \ocm
+%\tdif{\phi_i(t)}{D_{\alpha\beta}} =\delta_{i\alpha}v_{\beta}(t)
+%\eueq
+%\beq
+%\tdif{h_i(t+1)}{A_{\alpha\beta}}=2\sigma'_i(t+1)\sum_j A_{ij}\tdif{h_j(t)}{A_{\alpha\beta}}+\delta_{i\alpha}h_\beta(t)
+%\eeq
+%\beq
+%\tdif{h_i(t+1)}{B_{\alpha\beta}}=2\sigma'_i(t+1)\sum_j A_{ij}\tdif{h_j(t)}{B_{\alpha\beta}}+\delta_{i\alpha}v_\beta(t)
+%\eeq
+%\beq
+%\sigma'_i(t)\equiv \sigma(h_i(t))\br{1-\sigma(h_i(t))}
+%\eeq
+%If we assume that $\v{h}(1)$ is a given fixed value (say $\v{0}$), we can compute the derivatives recursively by forward propagation. Gradient based training for this augmented Hopfield network is therefore straightforward to implement. This model extends the power of the original Hopfield model, being capable of resolving ambiguous transitions in sequences such as $\st{a},\st{b},\st{a},\st{c}$. In terms of a dynamic system, the learned network is an attractor with the training sequence as a stable point and demonstrates that such models are capable of learning attractor networks more powerful than those without hidden units.
+%\end{frame}
+%
+%\begin{frame}
+%
+%\begin{figure}[t]
+%\bmp{0.2\tw}
+%\begin{center}
+%\subfigure[]{\includegraphics[width=0.7\tw]{dethiddenbasic1}}\\
+%\subfigure[]{\includegraphics[width=0.7\tw]{dethiddenbasic2}}
+%\end{center}
+%\emp
+%\bmp{0.8\tw}
+%\caption{\panel{a} The training sequence consists of a random set of vectors ($V=3$) over $T=10$ time steps. \panel{b} The reconstruction using $H=7$ hidden units. The initial state $\v{v}(t=1)$ for the recalled sequence was set to the correct initial training value albeit with one of the values flipped. Note that the method is capable of sequence disambiguation in the sense that the transitions of the form $\st{a},\st{b},\ldots,\st{a},\st{c}$ can be recalled.
+%\label{fig:dethidden:basic}}
+%\emp
+%\end{figure}
+%\end{frame}
+%
+%\begin{frame}{Sequence disambiguation}
+%The sequence  contains repeated patterns and therefore cannot be reliably recalled with a first order model containing visible variables alone. To deal with this we consider a Hopfield network with 3 visible units and 7 additional hidden units with deterministic (linear) latent dynamics. The model was trained with gradient ascent to maximise the likelihood of the binary sequence in .
+%
+%The learned network is capable of recalling the sequence correctly, even when initialised in an incorrect state, having no difficulty with the fact that the sequence transitions are ambiguous.
+%\end{frame}
+%
+%
+%\begin{frame}{Neural Models}
+%
+%The tractable deterministic latent variable model introduced in presents an opportunity to extend models such as the Hopfield network to include more biologically realistic processes without losing computational tractability. First we discuss a general framework for learning in a class of neural models, this being a special case of the deterministic latent variable models and a generalisation of the spike-response model of theoretical neurobiology.
+%\end{frame}
+%
+%\begin{frame}{Stochastically spiking neurons}
+%
+%We assume that neuron $i$ fires depending on the membrane potential $a_i(t)$ through
+%\bueq
+%p(v_i(t+1)=1|\v{v}(t),\v{h}(t)) = p(v_i(t+1)=1| a_i(t))
+%\eueq
+%To be specific, we take throughout
+%\bueq
+%p(v_i(t+1)=1| a_i(t))= \sigma\br{a_i(t)}
+%\eueq
+%Here we define the quiescent state as $v_i(t+1)=0$, so that
+%%
+%\begin{equation}
+%p(v_i(t+1)|a_i(t)) = \sigma\br{ (2v_i(t+1)-1)a_i(t)}
+%\end{equation}
+%The use of the sigmoid function $\sigma(x)$ is not fundamental and is chosen merely for analytical convenience. The log-likelihood of a sequence of visible states ${\cal V}=\cb{\v{v}(1),\ldots,\v{v}(T)}$ is
+%%
+%\begin{equation}
+%L  = \sum_{t=1}^{T-1}\sum_{i=1}^V \log\sigma\br{{(2v_i(t+1)-1)}a_i(t)}
+%\label{eq:nn:spiking}
+%\end{equation}
+%for which the gradient is
+%%
+%\begin{equation}
+%\frac{d L}{dw_{ij}} =\sum_{t=1}^{T-1} \br{v_i(t+1)-\sigma(a_i(t))}\frac{da_i(t)}{dw_{ij}}
+%\label{eq:w:diff}
+%\end{equation}
+%where we used the fact that $v_i\in\cb{0,1}$. Here $w_{ij}$ are parameters of the membrane potential (see below). We take \eqref{eq:w:diff} as common in the following models in which the membrane potential $a_i(t)$ is described with increasing sophistication.
+%\end{frame}
+%
+%\begin{frame}{Hopfield membrane potential}
+%
+%As a first step, we show how the Hopfield \maxlik training rule can be recovered as a special case of the above framework.  The  Hopfield membrane potential is
+%\begin{equation}
+%a_i(t) \equiv \sum_{j=1}^V w_{ij} v_j(t) -b_i
+%\end{equation}
+%where $w_{ij}$ characterizes the efficacy of information transmission from neuron $j$ to neuron $i$, and $b_i$ is a threshold.
+%
+%Applying the \maxlik framework to this model to learn a temporal sequence ${\cal V}$ by adjustment of the parameters $w_{ij}$ (the $b_i$ are fixed for simplicity), we obtain the (batch) learning rule (using $da_i/dw_{ij}=v_j(t$) in \eqref{eq:w:diff}) \begin{equation}
+%w_{ij}^{new} = w_{ij} + \eta\frac{d L}{d w_{ij}}, \hspace{1cm}
+%\frac{d L}{d w_{ij}} =\sum_{t=1}^{T-1}
+%\br{v_i(t+1)-\sigma(a_i(t))}v_j(t), \label{eq:hop:updatew:stoch:batch}
+%\end{equation}
+%%
+%where the learning rate $\eta$ is chosen empirically to be sufficiently small to ensure convergence.
+%\end{frame}
+
+\end{document} 

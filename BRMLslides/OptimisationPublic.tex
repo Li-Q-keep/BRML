@@ -1,0 +1,270 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Optimisation\titlefootnote}
+\date{}
+
+\begin{document}
+\frame{\titlepage}%{} \end{frame}
+
+\begin{frame}{The need for optimisation}
+Machine learning often requires fitting a model to data. Often this means finding the parameters $\boldtheta$ of the model that `best' fit the data.
+
+\head{Regression}
+For example, for regression based on training data $(\v{x}^\dataind,y^\dataind)$ we might have a model $y(x|\boldtheta)$ and wish to set $\boldtheta$ by minimising
+\[
+E(\theta) = \sum_\dataind \br{y^\dataind - y(\v{x}^\dataind|\theta)}^2
+\]
+
+\head{Complexity}
+In all but very simple cases, it is extremely difficult to find an algorithm that will guarantee to find the optimal $\boldtheta$.
+
+\end{frame}
+
+\begin{frame}{A simple case: Linear regression}
+For example for a linear predictor
+\[
+y(\v{x}|\theta)\equiv \v{x}\trans\boldtheta
+\]
+\[
+E(\boldtheta) = \sum_\dataind\br{y^\dataind - \boldtheta\trans \v{x}^\dataind}^2
+\]
+The optimum is given when the gradient wrt $\boldtheta$ is zero:
+\[
+\pdiff{E}{\theta_i} = 2\sum_\dataind\br{y^\dataind - \boldtheta\trans \v{x}^\dataind} x_i^\dataind =0
+\]
+\[
+\underbrace{\sum_\dataind{y^\dataind x_i^\dataind}}_{b_i}= \sum_j \underbrace{\sum_\dataind x_i^\dataind x_j^\dataind}_{X_{ij}} \theta_j
+\]
+Hence, in matrix form, this is
+\[
+\v{b}=\m{X}\boldtheta, \rightarrow \boldtheta=\minv{X}\v{b}
+\]
+which is a simple linear system that can be solved in $\bigo{\br{\dim{\boldtheta}}^3}$ time.
+\end{frame}
+
+\begin{frame}{Quadratic functions}
+A class of simple functions to optimise is, for symmetric $\m{A}$:
+\[
+f(\v{x}) = \frac{1}{2}\v{x}\trans \m{A}\v{x}-\v{x}\trans\v{b}
+\]
+This has a unique minimum if and only if $\m{A}$ is positive definite. In this case, at the optimimum
+\[
+\grad f = \m{A}\v{x}-\v{b}=\v{0}\rightarrow \v{x}=\minv{A}\v{b}
+\]
+For $\v{x}+\bolddelta$, the new value of the function is
+\[
+f(\v{x}+\bolddelta)=f(\v{x}) + \underbrace{\bolddelta\trans \grad f}_{=0} + \frac{1}{2} \underbrace{\bolddelta\trans\m{A}\bolddelta}_{\geq 0}
+\]
+Hence $\minv{A}\v{b}$ is a minimum.
+
+\end{frame}
+
+\begin{frame}{Gradient Descent}
+We wish to find $\v{x}$ that minimises $f(\v{x})$. For general $f$ there is no closed-form solution to this problem and we typically resort to iterative methods.
+
+
+For $\v{x}_{k+1}\approx \v{x}_k$,
+\[
+f(\v{x}_{k+1})\approx f(\v{x}_k)+ \br{\v{x}_{k+1}-\v{x}_k}\trans\grad f(\v{x}_k)
+\]
+setting
+\[
+\v{x}_{k+1}-\v{x}_k = -\epsilon \grad f(\v{x}_k)
+\]
+gives
+\[
+f(\v{x}_{k+1})\approx f(\v{x}_k)- \epsilon\mod{\grad f(\v{x}_k) }^2
+\]
+Hence, for a small $\epsilon$, the algorithm
+\[
+\v{x}_{k+1}=\v{x}_k -\epsilon \grad f(\v{x}_k)
+\]
+decreases $f$. We iterate until convergence.
+\end{frame}
+
+\begin{frame}{Comments on gradient descent}
+\head{Good}
+This is a very simple algorithm that is easy to implement.
+\head{Bad}
+Only improves the solution at each stage by a small amount. If $\epsilon$ is not small enough, the function may not decrease in value. In practice one needs to find a suitably small $\epsilon$ to guarantee convergence.
+\head{Ugly}
+The method is coordinate system dependent. Let $\v{x}=\m{M}\v{y}$ and define
+\[
+\hat{f}(\v{y})=f(\v{x})
+\]
+We now perform gradient descent on $\hat{f}(\v{y})$:
+\[
+\sq{\v{y}_{k+1}}_i= \sq{\v{y}_k}_i-\epsilon \sum_j \pdiff{f}{x_j}\pdiff{x_j}{y_i}
+\rightarrow
+\v{y}_{k+1}= \v{y}_k -\epsilon\m{M}\trans\grad f(\v{x}_k)
+\]
+Hence
+\[
+\m{M}\v{y}_{k+1}= \m{M}\v{y}_k -\epsilon\m{M}\m{M}\trans\grad f(\v{x}_k)
+\rightarrow
+\v{x}_{k+1} = \v{x}_k -\epsilon\m{M}\m{M}\trans\grad f(\v{x}_k)
+\]
+The algorithm is coordinate system dependent (except for orthogonal transformations).
+\end{frame}
+
+\begin{frame}{Line Search}
+One way to potentially improve on gradient descent is choose a particular direction $\v{p}_k$ and search along there. We then find the minimum of the one dimensional problem
+\[
+F(\lambda)= f(\v{x}_k+\lambda\v{p}_k)
+\]
+Finding the optimal $\lambda^*$ can be achieved using a standard one-dimensional optimisation method. For example if we identify a bracket such that $f(a)>f(b)<f(c)$ and then fit a polynomial to estimate a new $x$ with $f(x)<f(b)$, this identifies a new bracket. One then repeats until convergence. Once found we set
+\[
+\v{x}_{k+1}= \v{x}_k+\lambda^*\v{p}_k
+\]
+and then choose another search direction $\v{p}_{k+1}$ and iterate.
+\head{Good}
+By reducing the problem to a sequence of one dimensional optimisation problems, at each stage the potential change in $f$ is greater than would be typically achievable by gradient descent.
+\head{Search directions}
+How do we choose a good search direction?
+\end{frame}
+
+\begin{frame}{Choosing the search directions}
+It would seem reasonable to choose a search direction that points `maximally downhill' from the current point $\v{x}_k$. That is, to set
+\[
+\v{p}_k=-\grad f(\v{x}_k)
+\]
+However, at least for quadratic functions, this is not optimal and leads to potentially zig-zag behaviour:
+
+\begin{figure}[h]
+\begin{center}
+\includegraphics[width=0.3\tw]{bad_grad}
+\end{center}
+\end{figure}
+This zig-zag behaviour occurs for non axis-aligned surfaces.
+\end{frame}
+
+\begin{frame}{Philosophy}
+\head{Use Quadratic functions to gain insight}
+Much of the theory of optimisation is based on the following: Even though the problem is not quadratic, let's pretend the problem is quadratic and see what we would do in that case. This will inspire the solution for the general case.
+
+\head{Quadratic functions}
+In the quadratic function case, we get zig-zag behaviour if $\m{A}$ is not diagonal.
+If we could find a coordinate transform $\v{x}=\m{P}\vhat{x}$
+\[
+\hat{f}(\vhat{x})=\frac{1}{2}\vhat{x}\trans\m{P}\trans\m{A}\m{P}\vhat{x}-\v{b}\trans\m{P}\vhat{x}
+\]
+with
+\[
+\m{P}\trans\m{A}\m{P}
+\]
+being diagonal, then we can perform line-search independently along each axis of $\vhat{x}$ and find the solution efficiently. This is achieved by the conjugate gradient algorithm.
+\end{frame}
+
+\begin{frame}{Conjugate vectors}
+
+The vectors $\v{p}_i$, $i=1,\ldots, n$ are conjugate for the $n\times n$ matrix $\m{A}$ if
+\[
+\v{p}_i\trans\m{A}\v{p}_j=\delta_{ij}\v{p}_i\trans\m{A}\v{p}_i, \ocm i,j=1,\ldots, n
+\]
+Searching along these conjugate directions effectively `diagonalises' the problem.
+
+To keep the argument simple, set $\v{x}_1=\v{0}$ and in general
+\[
+\v{x}_{k+1}=\v{x}_k+\alpha_k\v{p}_k
+\]
+where the $\v{p}_k$, $k=1,\ldots, n$ form a conjugate set. Then for
+\[
+f(\v{x}) = \frac{1}{2}\v{x}\trans \m{A}\v{x}-\v{x}\trans\v{b}
+\]
+\[
+f(\v{x}_k+\alpha_k\v{p}_k)=f(\v{x}_k)+\alpha_k\v{p}_k\trans\m{A}\v{x}_k + f(\alpha_k\v{p}_k)
+\]
+Since $\v{x}_k$ is a linear combination of $\v{p}_1,\ldots,\v{p}_{k-1}$ then
+\[
+\v{p}_k\trans\m{A}\v{x}_k =0
+\]
+and we can find the optimal $\alpha_k$ by simply minimising $f(\alpha_k\v{p}_k)$, independently of the previous search directions.
+
+\end{frame}
+
+\begin{frame}{Conjugate Gradients}
+The question now is how to find the conjugate directions. As we saw, we only require that $\v{p}_k$ is conjugate to $\v{p}_1,\ldots,\v{p}_{k-1}$. Defining $\bfg_k=\grad f(\v{x}_k)$, and
+\[
+\beta_k = \bfg\trans_{k+1} \bfg_{k+1} / (\bfg_k\trans \bfg_k)
+\]
+one can show that for the quadratic function at least,
+\[
+\bfp_{k+1} = -\bfg_{k+1} + \beta_k \bfp_k
+\]
+is conjugate to all previous $\v{p}_i$, $i=1,\ldots,k$.
+
+
+
+A more common alternative is the Polak-Ribi\`{e}re formula.
+\bueq
+\beta_k = \frac{\bfg_{k+1}\trans(\bfg_{k+1}-\bfg_k)}{\bfg_k\trans\bfg_k}
+\eueq
+
+
+For quadratic functions, with $\dim{\v{x}}=n$, conjugate gradients is guaranteed to find the optimum in $n$ iterations, each iteration taking $\bigo{n^2}$ operations. In a more general non-quadratic problem, no such guarantee exists.
+\end{frame}
+
+\begin{frame}{Conjugate Gradients}
+
+This gives rise to the conjugate gradients for minimising a function $f(\v{x})$
+\textsf{
+\begin{algorithmic}[1]
+\State $k=1$
+\State Choose $\v{x}_1$.
+\State $\bfp_1 = - \bfg_1$
+\While{$\bfg_k \neq \bfzero$}
+\State $\alpha_k = \argmin{\alpha_k}f(\v{x}_k+\alpha_k\bfp_k)$ \Comment{Line Search}
+\State $\v{x}_{k+1} := \v{x}_k + \alpha_k \bfp_k$
+%\State (For $f = $\alpha_k := - \bfg_k\trans \bfp_k / (\bfp\trans_k \m{A} \bfp_k)$
+\State $\beta_k := \bfg\trans_{k+1} \bfg_{k+1} / (\bfg_k\trans \bfg_k)$
+\State $\bfp_{k+1} := -\bfg_{k+1} + \beta_k \bfp_k $
+\State $k = k+1$
+\EndWhile
+\end{algorithmic}}
+
+
+\end{frame}
+
+\begin{frame}{Newton's method}
+
+Consider a function $f(\v{x})$ that we wish to find the minimum
+of. A Taylor expansion up to second order gives
+%
+\bueq
+f(\v{x}+\boldDelta) = f(\v{x})+\boldDelta\trans\nabla f +
+\frac{1}{2}\boldDelta\trans \m{H}_f\boldDelta + O(|\boldDelta|^3)
+\eueq
+The matrix $\m{H}_f$ is the Hessian.
+
+Differentiating the right hand side with respect to $\boldDelta$ (or, equivalently, completing the square), we find that the right hand side has its lowest value when
+\bueq
+\nabla f = -\m{H}_f\boldDelta \Rightarrow
+\boldDelta = -\m{H}_f^{-1} \nabla f
+\eueq
+Hence, an optimisation routine to minimise $f$ is given by the Newton update
+\bueq
+\v{x}_{k+1} = \v{x}_k-\epsilon\v{H}_f^{-1} \nabla f
+\eueq
+For quadratic functions, Newton's method converges in one step (for $\epsilon=1$). More generally one uses a value $\epsilon<1$ to avoid overshooting effects.
+\end{frame}
+
+\begin{frame}{Comments on Newton's method}
+\head{Good}
+A benefit of Newton method over gradient descent is that the decrease in the objective function is invariant under a linear change of co-ordinates, $\v{x}=\m{M}\v{y}$. Defining $\hat{f}(\v{y})\equiv f(\v{x})$, the change in $\v{y}$ under a Newton update is
+\[
+-\m{H}_{\hat{f}}^{-1}\nabla_{\v{y}}\hat{f}
+\]
+where $\nabla_{\v{y}}\hat{f}=\m{M}\trans\nabla_{\v{x}}{f}$  $\m{H}_{\hat{f}}=\m{M}\trans\m{H}_{f}\m{M}$. 
+In terms of the $\v{x}$ coordinate system the change is 
+\[
+\m{M}\Delta\v{y}=-\m{M}\m{H}_{\hat{f}}^{-1}\nabla_{\v{y}}\hat{f} = -\m{M}\br{\m{M}\trans\m{H}_{f}\m{M}}^{-1}\m{M}\trans\nabla_{\v{x}}{f}= -\m{H}_f^{-1}\nabla_{\v{x}}{f}=\Delta\v{x}
+\]
+so that the change is independent of the coordinate system (up to linear transformations of the coordinates). 
+\head{Bad}
+Storing the Hessian and solving the linear system $\v{H}_f^{-1} \nabla f$ is very expensive.
+\head{Quasi-Newton}
+In Quasi-Newton methods such as Broyden-Fletcher-Goldfarb-Shanno, an approximate inverse Hessian is formed iteratively.
+\end{frame}
+
+\end{document} 

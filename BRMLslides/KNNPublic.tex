@@ -1,0 +1,349 @@
+\documentclass[10pt,fleqn]{beamer}
+\newcommand{\ml}{Machine Learning\xspace}
+
+\input{inputs.tex}
+\title{Nearest Neighbour Classification\titlefootnote}
+
+\begin{document}
+\frame{\titlepage}
+
+
+\begin{frame}{Do As Your Neighbour Does}
+
+\begin{itemize}
+\item 
+Each input vector $\v{x}$ has a corresponding class label, $c^\dataind\in\cb{1,\ldots, C}$. Given a dataset of $\Dataind$ train examples, $\data=\cb{\v{x}^\dataind,c^\dataind}, \dataind=1,\ldots,\Dataind$, and a novel $\v{x}$, we  aim to return the correct class $c(\v{x})$. 
+
+\item 
+Successful prediction typically relies on smoothness in the data.
+
+\item  Nearest neighbour methods are a useful starting point since they readily encode basic smoothness intuitions and are easy to program.
+
+\item For novel $\v{x}$, find the nearest input in the training set and use the class of this nearest input.
+
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Squared Euclidean Distance}
+\begin{itemize}
+\item 
+ For vectors $\v{x}$ and $\v{x}'$ representing two  different datapoints, we measure `nearness' using  a dissimilarity function $d(\v{x},\v{x}')$. A common dissimilarity is  the squared Euclidean distance
+\bueq
+d(\v{x},\v{x}') = (\v{x}-\v{x}')\trans  (\v{x}-\v{x}')
+\eueq
+which can be more conveniently written $(\v{x}-\v{x}')^2$.
+\item
+Based on the squared \euclidean distance, the decision boundary is determined by the  perpendicular bisectors of the closest training points with different training labels. This partitions the input space into regions classified equally and is called a Voronoi tessellation.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{}
+
+\begin{center}
+\includegraphics[width=0.5\tw]{nearest_neighbour}
+\end{center}
+{ Here there are three classes, with training points given by the circles, along with their class. The dots indicate the class of the nearest training vector. The decision boundary is  piecewise linear with each segment corresponding to the perpendicular bisector between two datapoints belonging to different classes, giving rise to a Voronoi tessellation of the input space.
+\label{fig:nearest_class}}
+\end{frame}
+
+
+
+\begin{frame}{Comments}
+
+
+The nearest neighbour algorithm is simple and intuitive. There are, however, some issues:
+\begin{itemize}
+\item
+
+A limitation of the Euclidean distance is that it does not take into account how the data is distributed. For example if the length scales of the components of the vector $\v{x}$ vary greatly,  the largest length scale will dominate the squared distance, with potentially useful class-specific information in other components of $\v{x}$ lost. 
+
+\item 
+The Mahalanobis distance
+\bueq
+d(\v{x},\v{x}')  = \br{\v{x}-\v{x}'}\trans  \inv{\boldSigma} \br{\v{x}-\v{x}'}
+\eueq
+where $\boldSigma$ is the covariance matrix of the inputs (from all classes) can overcome some of these problems since it effectively rescales the input vector components.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Comment}
+\begin{itemize}
+
+
+\item
+The whole \dataset needs to be stored to make a classification since the novel point must be compared to all of the train points. This can be partially addressed by removing   \datapoints which have little or no effect on the decision boundary.
+
+\item 
+Particularly for low dimensional data, finding the nearest neighbour can be speeded up by various techniques that exploit the geometry of the space (see later).
+
+\item
+Each distance calculation can be expensive if the \datapoints are high dimensional. Principal Components Analysis, is one way to address this and replaces $\v{x}$ with a low dimensional projection $\v{p}$. The Euclidean distance of two \datapoints $\br{\v{x}^a-\v{x}^b}^2$ is then approximately given by $\br{\v{p}^a-\v{p}^b}^2$. This is both faster to compute and can also improve classification accuracy since only the large scale characteristics of the data are retained in the PCA projections.
+
+\item It is not clear how to deal with missing data or incorporate prior beliefs and domain knowledge.
+
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{$K$-Nearest Neighbours}
+
+\begin{itemize}
+\item
+
+If your neighbour is simply mistaken (has an incorrect training class label), or is not a particularly representative example of his class, then these situations will typically result in an incorrect classification. 
+
+\item 
+By including more than the single nearest neighbour, we hope to make a more robust classifier with a smoother decision boundary (less swayed by single neighbour opinions).
+
+\item 
+
+If we assume the \euclidean distance as the dissimilarity measure, the algorithm considers a hypersphere centred on the test point $\v{x}$. The radius of the hypersphere is increased until it contains exactly $K$ train inputs. The class label $c(\v{x})$ is then given by the most numerous class within the hypersphere.
+
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{$K$-Nearest Neighbours}
+%
+\begin{center}
+\scalebox{0.5}{
+\btz
+\coordinate (a) at (1,1);
+\coordinate (b) at (-1.5,-2);
+\coordinate (c) at (2,-2.3);
+\fill[black,opacity=1] (0,0) circle (2pt);
+%\fill[red,opacity=1] (a) cross (5pt);
+\node [fill,draw, rectangle,red,thick,minimum size=5pt] at (a) {};
+%\fill[red,opacity=1] (a) circle (4pt);
+\fill[blue,opacity=1] (b) circle (5pt);
+\fill[blue,opacity=1] (c) circle (5pt);
+\node [draw, circle through=(a),opacity=0.5] at (0,0) {};
+\node [draw, circle through=(b),opacity=0.5] at (0,0) {};
+\node [draw, circle through=(c),opacity=0.5] at (0,0) {};
+\etz}
+\end{center}
+
+In $K$-nearest neighbours, we centre a hypersphere around the point we wish to classify (here the central dot). The inner circle corresponds to the nearest neighbour, a square. However, using the $3$ nearest  neighbours, we find that there are two round-class neighbours and one square-class neighbour-- and we would therefore classify the central point as round-class. In the case of a tie, one may increase $K$ until the tie is broken.
+\end{frame}
+
+
+\begin{frame}{Choosing $K$}
+
+\begin{itemize}
+\item
+
+Whilst there is some sense in making $K>1$, there is certainly little sense in making $K=\Dataind$ ($\Dataind$ being the number of training points). 
+
+
+\item 
+For $K$ very large, all classifications will become the same -- simply assign each novel $\v{x}$ to the most numerous class in the train data.
+
+\item 
+This suggests that there is an optimal intermediate setting of $K$ which gives the best generalisation performance.  
+
+\item This can be determined using cross-validation.
+
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Handwritten Digit Example}
+
+
+\begin{center}
+{\includegraphics[width=.3\tw]{100zeros}}\hspace{2mm}
+{\includegraphics[width=.3\tw]{100ones}}\hspace{2mm}
+{\includegraphics[width=.3\tw]{100sevens}}\\
+\end{center}
+Some of the train examples of the digit zero, one and seven. There are 300 train examples of each of these three digit classes.
+\end{frame}
+
+
+\begin{frame}{Ones versus Zeros}
+\begin{itemize}
+\item 
+
+Consider two classes of handwritten digits, zeros and ones.
+
+\item 
+ Each digit contains $28\times 28=784$ pixels. The traiing data consists of 300 zeros, and 300 ones.
+
+\item 
+ To test the performance of the nearest neighbour method (based on Euclidean distance) we use an independent test set containing a further 600 digits
+\item 
+ The nearest neighbour method, applied to this data, correctly predicts the class label of all 600 test points. 
+
+\item 
+The reason for the high success rate is that examples of zeros and ones are sufficiently different that they can be easily distinguished.
+\end{itemize}
+\end{frame}
+
+
+
+\begin{frame}{Ones versus Sevens}
+
+\begin{itemize}
+\item 
+We repeat the above experiment, now using 300 training examples of ones, and 300 training examples of sevens. Again, 600 new test examples (containing 300 ones and 300 sevens) were used to assess the performance. 
+
+
+\item
+This time, 18 errors are found using nearest neighbour classification -- a 3\% error rate for this two class problem. 
+
+\item 
+
+ As an aside, the best \ml methods classify real world digits (over all 10 classes) to an error of less than 1 percent  -- better than the performance of an `average' human.
+\end{itemize}
+
+\end{frame}
+
+
+\begin{frame}{Probabilistic Interpretation of Nearest Neighbours}
+
+Consider the situation where we have data from two classes -- class 0 and class 1. We make the following mixture model for data from class 0, placing a Gaussian on each datapoint:
+%
+\[
+p(\v{x}|c=0) = \frac{1}{\Dataind_0}\sum_{\dataind\in\text{ class 0}}\ndist{\v{x}}{\v{x}^\dataind}{\sigma^2\Id}
+\]
+where $\datadim$ is the dimension of a datapoint $\v{x}$ and $\Dataind_0$ are the number of train points of class 0, and $\sigma^2$ is the variance. 
+
+Similarly, for data from class 1:
+\[
+p(\v{x}|c=1) = \frac{1}{\Dataind_1}\sum_{\dataind\in\text{ class 1}}\ndist{\v{x}}{\v{x}^\dataind}{\sigma^2\Id}
+\]
+%
+To classify a new datapoint $\v{x}^*$, we use \bayes rule
+\[
+p(c=0|\v{x}^*)=\frac{p(\v{x}^*|c=0)p(c=0)}{p(\v{x}^*|c=0)p(c=0)+p(\v{x}^*|c=1)p(c=1)}
+\label{eq:nn:pcgx}
+\]
+\end{frame}
+
+
+
+
+\begin{frame}{Probabilitic Interpretation}
+
+\begin{center}
+\scalebox{0.5}{
+\btz[scale=2]
+\coordinate (c11) at (0,0);
+\coordinate (c21) at (0.5,-0.5);
+\coordinate (c31) at (-0.5,-0.3);
+\fill[blue,opacity=1] (c11) circle (4pt);
+\fill[blue,opacity=1] (c21) circle (4pt);
+\fill[blue,opacity=1] (c31) circle (4pt);
+\draw[blue] (c11) circle (15pt);
+\draw[blue] (c21) circle (15pt);
+\draw[blue] (c31) circle (15pt);
+%
+\coordinate (c12) at (1,1.8);
+\coordinate (c22) at (0.75,1.2);
+\coordinate (c32) at (1.5,2);
+\coordinate (c42) at (0,-0.4);
+\fill[red,opacity=1] (c12) circle (4pt);
+\fill[red,opacity=1] (c22) circle (4pt);
+\fill[red,opacity=1] (c32) circle (4pt);
+\fill[red,opacity=1] (c42) circle (4pt);
+\draw[red] (c12) circle (15pt);
+\draw[red] (c22) circle (15pt);
+\draw[red] (c32) circle (15pt);
+\draw[red] (c42) circle (15pt);
+\fill[black,opacity=1] (0.3,-0.3) circle (2pt);
+\etz}
+\end{center}
+
+A probabilistic interpretation of nearest neighbours. For each class we use a mixture of Gaussians to model the data from that class $p(\v{x}|c)$, placing at each training point an isotropic Gaussian of width $\sigma^2$.  The width of each Gaussian is represented by the circle.  In the limit $\sigma^2\rightarrow 0$  a novel point (small black dot) is assigned the class of its nearest neighbour. For finite $\sigma^2>0$ the influence of non-nearest neighbours has an effect, resulting in a soft version of nearest neighbours.
+
+\end{frame}
+
+
+\begin{frame}{Maximum Likelihood}
+
+\begin{itemize}
+\item
+
+The maximum likelihood setting of $p(c=0)$ is  $\Dataind_0/(\Dataind_0+\Dataind_1)$, and $p(c=1)=\Dataind_1/(\Dataind_0+\Dataind_1)$. 
+
+\item 
+An analogous expression  holds for $p(c=1|\v{x}^*)$. 
+
+\item 
+To see which class is most likely we may use the ratio
+\begin{equation}
+\frac{p(c=0|\v{x}^*)}{p(c=1|\v{x}^*)}=\frac{p(\v{x}^*|c=0)p(c=0)}{p(\v{x}^*|c=1)p(c=1)}
+\label{eq:nn:probratio}
+\end{equation}
+If this ratio is greater than one, we classify $\v{x}^*$ as 0, otherwise 1.
+
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Limiting case}
+\[
+\frac{p(c=0|\v{x}^*)}{p(c=1|\v{x}^*)}=\frac{p(\v{x}^*|c=0)p(c=0)}{p(\v{x}^*|c=1)p(c=1)}
+\]
+\begin{itemize}
+\item 
+If $\sigma^2$ is very small, the numerator is  dominated by that term for which datapoint $\v{x}^{\dataind_0}$ in class 0 is closest to the point $\v{x}^*$. Similarly, the denominator will be dominated by that datapoint $\v{x}^{\dataind_1}$ in class 1 which is closest to $\v{x}^*$.
+
+\item 
+
+Taking the limit $\sigma^2\rightarrow 0$, with certainty we classify $\v{x}^*$ as class 0 if $\v{x}^*$ is closer to $\v{x}^{\dataind_0}$ than to $\v{x}^{\dataind_1}$.
+
+\item 
+ The nearest (single) neighbour method is therefore recovered as the limiting case of a probabilistic generative 
+model,.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Probabilistic Interpretation}
+
+\begin{itemize}
+\item 
+
+
+The motivation for $K$ nearest neighbours is to produce a classification that is robust against unrepresentative single nearest neighbours.  
+
+\item 
+To ensure a similar kind of robustness in the probabilistic interpretation, we may use a finite value $\sigma^2>0$. 
+
+\item 
+This smoothes the extreme probabilities of classification and means that more points (not just the nearest) will have an effective contribution in \eqref{eq:nn:probratio}.
+
+\item
+ The extension to more than two classes is straightforward, requiring a class conditional generative model for each class.\newl
+
+\item 
+By using a richer generative model of the data we may go beyond the Parzen estimator approach. 
+
+\end{itemize}
+\end{frame}
+
+\begin{frame}{When your nearest neighbour is far away}
+
+\begin{itemize}
+
+\item 
+
+For a novel input $\v{x}^*$ that is far from all training points, Nearest Neighbours, and its soft probabilistic variant will confidently classify $\v{x}^*$ as belonging to the class of the nearest training point. 
+
+\item 
+This is arguably opposite to what we would like, namely that the classification should tend to the prior probabilities of the class based on the number of training data per class.
+
+\item 
+ A way to avoid this problem is, for each class, to include a fictitious large-variance mixture component at the mean of all the data, one for each class.  
+
+\item 
+For novel inputs close to the training data, this extra fictitious component will have no appreciable effect. However, as we move away from the high density regions of the training data, this additional fictitious component will dominate since it has larger variance than any of the other components. 
+
+\item 
+As the distance from $\v{x}^*$ to each fictitious class point is the same, in the limit that $\v{x}^*$ is far from the training data, the effect is that no class information from the position of $\v{x}^*$ occurs. 
+\end{itemize}
+
+\end{frame}
+
+
+\end{document}
+

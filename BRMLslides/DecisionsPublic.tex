@@ -1,0 +1,698 @@
+\documentclass[10pt,fleqn]{beamer}
+\input{inputs.tex}
+\title{Making Decisions\titlefootnote}
+
+\begin{document}
+\frame{\titlepage}%{} \end{frame}
+
+\begin{frame}{Expected Utility}
+
+You are asked if you wish to take a bet on the outcome of tossing a fair coin. If you bet and win, you gain $\pounds 100$. If you bet and lose, you lose $\pounds 200$. If you don't bet, the cost to you is zero.
+
+\[
+\begin{array}{cc}
+  U(\st{win},\st{bet}) = 100 &  U(\st{lose},\st{bet}) = -200\\
+  U(\st{win},\st{no bet}) = 0 & U(\st{lose},\st{no bet}) = 0
+\end{array}
+\]
+Our expected winnings/losses are:
+\begin{align*}
+U(\st{bet}) &= p(\st{win})\times U(\st{win},\st{bet})+ p(\st{lose})\times U(\st{lose},\st{bet})\\
+& = 0.5\times 100 -0.5\times 200  = -50
+\end{align*}
+\[
+U(\st{no bet})=0
+\]
+Based on taking the decision which maximises expected utility, we would therefore be advised not to bet.
+\end{frame}
+
+\begin{frame}{Utility of Money}
+You have $\pounds 1,000,000$ in your bank account. You are asked if you would like to participate in a fair coin tossing bet in which, if you win, your bank account will become $\pounds 1,000,000,000$. However, if you lose, your bank account will contain only $\pounds 1000$. Should you take the bet?
+
+\bueq
+U(\st{bet}) = 0.5\times 1,000,000,000 + 0.5\times 1000 = 500,000,500.00
+\eueq
+\[
+U(\st{no bet})=1,000,000
+\]
+Based on expected utility, we are therefore advised to take the bet.
+
+\end{frame}
+\begin{frame}{Utility of Money}
+\begin{itemize}
+\item
+In reality few people who are millionaires are likely to be willing to risk losing almost everything in order to become a billionaire.
+
+\item This means that the subjective utility of money is not simply the quantity of money.
+
+\end{itemize}
+
+\head{Being `better off' (not in time, but in relation!)}
+My personal belief is that the `subjective utility of money' is the probability that your income exceeds someone else's
+\[
+p(x>y) = \int_{y <x} p(y) = cumpdf(x)
+\]
+where $p(y)$ is the distribution of incomes in your comparison population.
+\end{frame}
+
+\begin{frame}{Decision Trees}
+Consider the decision problem as to whether or not to go ahead with a fund-raising garden party. If we go ahead with the party and it subsequently rains, then we will lose money (since very few people will show up). If we don't go ahead with the party and it doesn't rain we're free to go and do something else fun.
+\begin{small}
+\bueq
+p(Rain=\st{rain})=0.6$, $p(Rain=\st{no rain})=0.4
+\eueq
+\[
+U\br{\st{party},\st{rain}}=-100, \hcm
+U\br{\st{party},\st{no rain}} =500\]
+\[
+U\br{\st{no party},\st{rain}} = 0, \hcm
+U\br{\st{no party},\st{no rain}} = 50
+\]
+\end{small}
+Should we go ahead with the party? Since we don't know what will actually happen to the weather, we compute the expected utility of each decision:
+\begin{align*}
+&U\br{\st{party}}= \sum_{Rain}U(\st{party},Rain)p(Rain) =-100\times 0.6 + 500\times 0.4 = 140\\
+&U\br{\st{no party}}= \sum_{Rain}U(\st{no party},Rain)p(Rain) =0\times 0.6 + 50\times 0.4 = 20
+\end{align*}
+Based on expected utility, we are therefore advised to go ahead with the party.
+\end{frame}
+
+\begin{frame}{Decision Trees}
+\begin{center}
+\scalebox{0.7}{
+\begin{tikzpicture}[ugraph]
+\node[oval](R1) at (2,2) {$Rain$};
+\node[oval](R2) at (2,-2) {$Rain$};
+\node[dec](P) at (0,0) {$Party$};
+\node[decutility](U1) at (6,3) {$-100$};
+\node[decutility](U2) at (6,1) {$500$};
+\node[decutility](U3) at (6,-1) {$0$};
+\node[decutility](U4) at (6,-3) {$50$};
+\draw(P)--(R1) node[above,midway,sloped] {$\st{yes}$};
+\draw(P)--(R2) node[above,midway,sloped] {$\st{no}$};
+\draw(R1)--(U1) node[above,midway,sloped] {$(0.6) \st{ yes}$};
+\draw(R1)--(U2) node[above,midway,sloped] {$(0.4) \st{ no}$};
+\draw(R2)--(U3) node[above,midway,sloped] {$(0.6) \st{ yes}$};
+\draw(R2)--(U4) node[above,midway,sloped] {$(0.4) \st{ no}$};
+\end{tikzpicture}
+}
+\end{center}
+A decision tree containing chance nodes (denoted with ovals), decision nodes (denoted with squares) and utility nodes (denoted with diamonds).  A DT is not a \bnet.  A DT is an explicit enumeration of the possible choices that can be made, beginning with the leftmost decision node, with probabilities on the links out of `chance' nodes.
+\end{frame}
+
+\begin{frame}{Solving a Decision Tree}
+Working backwards from the leaves: A chance parent is the expectation of its children. A decision parent is the max of its children:
+\begin{center}
+\scalebox{0.7}{
+\begin{tikzpicture}[ugraph]
+\node[oval](R1) at (2,2) {$Rain (140)$};
+\node[oval](R2) at (2,-2) {$Rain (20)$};
+\node[dec](P) at (0,0) {$Party (140)$};
+\node[decutility](U1) at (6,3) {$-100$};
+\node[decutility](U2) at (6,1) {$500$};
+\node[decutility](U3) at (6,-1) {$0$};
+\node[decutility](U4) at (6,-3) {$50$};
+\draw(P)--(R1) node[above,midway,sloped] {$\st{yes}$};
+\draw(P)--(R2) node[above,midway,sloped] {$\st{no}$};
+\draw(R1)--(U1) node[above,midway,sloped] {$(0.6) \st{ yes}$};
+\draw(R1)--(U2) node[above,midway,sloped] {$(0.4) \st{ no}$};
+\draw(R2)--(U3) node[above,midway,sloped] {$(0.6) \st{ yes}$};
+\draw(R2)--(U4) node[above,midway,sloped] {$(0.4) \st{ no}$};
+\end{tikzpicture}
+}
+\end{center}
+\begin{align*}
+-100\times 0.6+500\times 0.4 &=140\\
+0\times 0.6+50\times 0.4 &=20\\
+\max (140,20)&=140
+\end{align*}
+\end{frame}
+
+\begin{frame}{The Party-Friend problem}
+%If we decide not to go ahead with the party, we have the opportunity to visit a friend. However, we're not sure if this friend will be in. The question is should we still go ahead with the party?
+%\bueq
+%U_{party}\br{\st{party},\st{rain}}=-100, \hcm
+%U_{party}\br{\st{party},\st{no rain}} =500
+%\eueq
+%\bueq
+%p(Rain=\st{rain})=0.6,\hcm p(Rain=\st{no rain})=0.4
+%\eueq
+If we decide not to go ahead with the party, we will consider going to visit a friend.  In making the decision not to go ahead with the party we have utilities
+\bueq
+U_{party}\br{\st{no party},\st{rain}} = 0, \hcm U_{party}\br{\st{no party},\st{no rain}} = 50
+\eueq
+\[
+U_{party}\br{\st{party},\st{rain}}=-100, \hcm
+U_{party}\br{\st{party},\st{no rain}} =500
+\eueq
+\bueq
+p(Rain=\st{rain})=0.6,\hcm p(Rain=\st{no rain})=0.4
+\eueq
+The probability that the friend is in depends on the weather according to
+\bueq
+p(Friend=\st{in}|\st{rain}) = 0.8,  \hcm p(Friend=\st{in}|\st{no rain}) = 0.1,
+\eueq
+The other probabilities are determined by normalisation.  We additionally have
+\bueq
+U_{visit}\br{\st{friend in},\st{visit}}=200, \hcm U_{visit}\br{\st{friend out},\st{visit}} =-100
+\eueq
+with the remaining utilities zero. The two sets of utilities add up so that the overall utility of any decision sequence is $U_{party} + U_{visit}$.
+\end{frame}
+
+\begin{frame}{A bigger DT}
+\begin{center}
+\scalebox{0.3}{\rotatebox{270}{
+\btz[scale=1.3,level 1/.style={sibling distance=140mm},
+level 2/.style={sibling distance=90mm},
+level 3/.style={sibling distance=50mm},
+level 4/.style={sibling distance=30mm},
+level 5/.style={sibling distance=18mm}]
+\node[dec](P) {$Party$}[grow=right]
+child {node[oval](n) {$Rain$}
+child {node[dec](nn) {$Visit$}
+child {node[oval](nno) {$Friend$}
+child {node[utility](nnon){$50$}}
+child {node[utility](nnoy){$50$}}
+}
+child {node[oval](nni) {$Friend$}
+child {node[utility](nnin){$-50$}}
+child {node[utility](nniy){$250$}}
+}
+}
+child {node[dec](ny) {$Visit$}
+child {node[oval](nyo) {$Friend$}
+child {node[utility](nyon){$0$}}
+child {node[utility](nyoy){$0$}}
+}
+child {node[oval](nyi) {$Friend$}
+child {node[utility](nyin){$-100$}}
+child {node[utility](nyiy){$200$}}
+}
+}
+}
+% above comes here
+child {node[oval](y) {$Rain$}
+child {node[utility](yn) {500}}
+child {node[utility](yy) {-100}}
+};
+\draw(P)--(n) node[above,midway,sloped] {$\st{no}$};
+\draw(n)--(ny) node[above,midway,sloped] {(0.6) $\st{yes}$};
+\draw(n)--(nn) node[above,midway,sloped] {(0.4) $\st{no}$};
+\draw(nn)--(nno) node[above,midway,sloped] {$\st{no}$};
+\draw(nn)--(nni) node[above,midway,sloped] {$\st{yes}$};
+\draw(ny)--(nyo) node[above,midway,sloped] {$\st{no}$};
+\draw(nyo)--(nyon) node[above,midway,sloped] {(0.2)$\st{out}$};
+\draw(nyo)--(nyoy) node[above,midway,sloped] {(0.8)$\st{in}$};
+\draw(nyi)--(nyin) node[above,midway,sloped] {(0.2)$\st{out}$};
+\draw(nyi)--(nyiy) node[above,midway,sloped] {(0.8)$\st{in}$};
+\draw(ny)--(nyi) node[above,midway,sloped] {$\st{yes}$};
+\draw(nno)--(nnon) node[above,midway,sloped] {(0.9)$\st{out}$};
+\draw(nno)--(nnoy) node[above,midway,sloped] {(0.1)$\st{in}$};
+\draw(nni)--(nnin) node[above,midway,sloped] {(0.9)$\st{out}$};
+\draw(nni)--(nniy) node[above,midway,sloped] {(0.1)$\st{in}$}; %
+\draw(P)--(y) node[above,midway,sloped] {$\st{yes}$};
+\draw(y)--(yy) node[above,midway,sloped] {(0.6) $\st{yes}$};
+\draw(y)--(yn) node[above,midway,sloped] {(0.4) $\st{no}$};
+\etz
+}}
+%\vspace{2cm}
+\scalebox{0.3}{\rotatebox{270}{
+\btz[scale=1.3,level 1/.style={sibling distance=140mm},
+level 2/.style={sibling distance=90mm},
+level 3/.style={sibling distance=50mm},
+level 4/.style={sibling distance=30mm},
+level 5/.style={sibling distance=18mm}]
+\node[dec](P) {$Party(140)$}[grow=right]
+child {node[oval](n) {$Rain(104)$}
+child {node[dec](nn) {$Visit(50)$}
+child {node[oval](nno) {$Friend(50)$}
+child {node[utility](nnon){$50$}}
+child {node[utility](nnoy){$50$}}
+}
+child {node[oval](nni) {$Friend(-20)$}
+child {node[utility](nnin){$-50$}}
+child {node[utility](nniy){$250$}}
+}
+}
+child {node[dec](ny) {$Visit(140)$}
+child {node[oval](nyo) {$Friend(0)$}
+child {node[utility](nyon){$0$}}
+child {node[utility](nyoy){$0$}}
+}
+child {node[oval](nyi) {$Friend(140)$}
+child {node[utility](nyin){$-100$}}
+child {node[utility](nyiy){$200$}}
+}
+}
+}
+% above comes here
+child {node[oval](y) {$Rain(140)$}
+child {node[utility](yn) {500}}
+child {node[utility](yy) {-100}}
+};
+\draw(P)--(n) node[above,midway,sloped] {$\st{no}$};
+\draw(n)--(ny) node[above,midway,sloped] {$\st{yes}$};
+\draw(n)--(nn) node[above,midway,sloped] {$\st{no}$};
+\draw(nn)--(nno) node[above,midway,sloped] {$\st{no}$};
+\draw(nn)--(nni) node[above,midway,sloped] {$\st{yes}$};
+\draw(ny)--(nyo) node[above,midway,sloped] {$\st{no}$};
+\draw(nyo)--(nyon) node[above,midway,sloped] {$\st{out}$};
+\draw(nyo)--(nyoy) node[above,midway,sloped] {$\st{in}$};
+\draw(nyi)--(nyin) node[above,midway,sloped] {$\st{out}$};
+\draw(nyi)--(nyiy) node[above,midway,sloped] {$\st{in}$};
+\draw(ny)--(nyi) node[above,midway,sloped] {$\st{yes}$};
+\draw(nno)--(nnon) node[above,midway,sloped] {$\st{out}$};
+\draw(nno)--(nnoy) node[above,midway,sloped] {$\st{in}$};
+\draw(nni)--(nnin) node[above,midway,sloped] {$\st{out}$};
+\draw(nni)--(nniy) node[above,midway,sloped] {$\st{in}$}; %
+\draw(P)--(y) node[above,midway,sloped] {$\st{yes}$};
+\draw(y)--(yy) node[above,midway,sloped] {$\st{yes}$};
+\draw(y)--(yn) node[above,midway,sloped] {$\st{no}$};
+\etz
+}}
+\end{center}
+DTs can get very unwieldily even for simple problems. Need a more compact graphical description.
+\end{frame}
+
+\begin{frame}{Influence Diagrams}
+
+The optimal expected utility for the Party-Visit example is given by summing over un-revealed variables and optimising over future decisions:
+\begin{small}
+\begin{multline*}
+\max_{Party}\sum_{Rain}p(Rain) \max_{Visit}\sum_{Friend}p(Friend|Rain)\\
+\times\sq{U_{party}(Party,Rain) + U_{visit}(Visit,Friend)\ind{Party=\st{no}}}
+\end{multline*}
+\end{small}
+%We would like a way to graphically represent this:
+\begin{center}
+\scalebox{0.5}{
+\begin{tikzpicture}[dgraph,scale=1.4]
+\node[oval,sobs](R) at (0,2) {$Rain$};
+\node[dec](P) at (0,4) {$Party$};
+\node[utility](U) at (0,0) {$U_{party}$};
+\node[dec](V) at (2,4) {$Visit$};
+\node[oval](F) at (2,2) {$Friend$};
+\node[utility](Uv) at (2,0) {$U_{visit}$};
+\draw(P) to [bend right=40] (U); \draw(R)--(U);
+\draw(V) to [bend left=40] (Uv); \draw(F)--(Uv);
+\draw(R)--(F); \draw(P)--(Uv);
+\draw[dashed](R)--(V); \draw[dashed](P)--(V);
+\end{tikzpicture}}
+\end{center}
+The partial ordering is $Party^* \prec Rain \prec Visit^* \prec {Friend}$.
+
+{\color{red!90} NB: Confusingly, an ID looks similar to a DT.  However, a DT is analogous to a state-transition diagram. An ID is analogous to a \bnet.}
+%The dashed-link from party to visit is not strictly necessary but retained in order to satisfy the convention that there is a directed path connecting all decision nodes.
+\end{frame}
+
+
+\begin{frame}{Influence Diagrams}
+\begin{description}
+\item[Information Links]
+An information link from a random variable into a decision node
+\begin{center}
+\begin{tikzpicture}[dgraph]
+\node[cont](X) at (0,0) {$X$};
+\node[dec](D) at (2,0) {$D$};
+\draw[dashed](X)--(D);
+\end{tikzpicture}
+\end{center}
+indicates that the state of the variable $X$ will be known before decision $D$ is taken.  Information links from another decision node $d$ in to $D$ similarly indicate that decision $d$ is known before decision $D$ is taken. We use a dashed link to denote that decision $D$ is not functionally related to its parents. \newl
+%In the case of functional constraint, a solid line will be used. \newl
+
+
+\item[Random Variables]
+Random variables may depend on the states of parental random variables (as in \bnets), but also decision node states:
+\begin{center}
+\begin{tikzpicture}[dgraph]
+\node[cont](Y) at (2,0) {$Y$};
+\node[cont](X) at (0,0) {$X$};
+\node[dec](D) at (-2,0) {$D$};
+\draw(D)--(X);\draw(Y)--(X);
+\end{tikzpicture}
+\end{center}
+%
+As decisions are taken, the states of some random variables will be revealed. To emphasise this we typically shade a node to denote that its state will be revealed during the sequential decision process.\\
+
+\item[Utilities]
+A utility node is a deterministic function of its parents. The parents can be either random variables or decision nodes.
+\end{description}
+\end{frame}
+
+\begin{frame}{Partial Ordering}
+\begin{itemize}
+\item
+Begin by writing those variables ${\cal X}_0$ whose states are known (evidential variables) before the first decision $D_1$.
+
+\item Then find that set of variables  ${\cal X}_1$ whose states are revealed before the second decision $D_2$.
+
+\item
+Subsequently the set of variables ${\cal X}_t$ is revealed before decision $D_{t+1}$.
+
+\item
+The remaining fully-unobserved variables are placed at the end of the ordering:
+\bueq
+{\cal X}_0 \prec D_1 \prec {\cal X}_1 \prec D_2, \ldots,  \prec {\cal X}_{n-1} \prec D_n \prec {\cal X}_n
+\eueq
+with ${\cal X}_k$ being the variables revealed between decision $D_k$ and $D_{k+1}$.
+\end{itemize}
+`Partial' refers to the fact that there is no order implied amongst the variables within the set $\sett{X}_n$. For notational clarity, we may indicate decision variables with $^*$ to reinforce that we maximise over these variables, and sum over the non-starred variables. Where the sets are empty we may omit writing them.
+\end{frame}
+
+\begin{frame}{Information Links}
+\head{No forgetting assumption}
+
+\begin{itemize}
+\item An information link specifies explicitly which quantities are known before that decision is taken.
+
+\item
+
+We also implicitly assume that all past decisions and revealed variables are available at the current decision.
+
+\item (If we were to include all such information links, IDs would get potentially rather messy.)
+\end{itemize}
+
+\head{Fundamental links}
+We call an information link fundamental if its removal would alter the partial ordering.
+\end{frame}
+
+\begin{frame}{Causal Consistency}
+\begin{itemize}
+
+\item
+For an Influence Diagram to be consistent a current decision cannot affect the past.
+
+\item
+This means that any random variable descendants of a decision $D$ in the ID must come later in the partial ordering.
+
+\item
+Assuming no-forgetting, this means that for any valid ID there must be a directed path connecting all decisions. This can be a useful check on the consistency of an ID.
+
+\item An ID defines a partial ordering of the nodes.
+\end{itemize}
+\begin{center}
+\scalebox{0.5}{
+\begin{tikzpicture}[dgraph,scale=1.4]
+\node[oval,sobs](R) at (0,2) {$Rain$};
+\node[dec](P) at (0,4) {$Party$};
+\node[utility](U) at (0,0) {$U_{party}$};
+\node[dec](V) at (2,4) {$Visit$};
+\node[oval](F) at (2,2) {$Friend$};
+\node[utility](Uv) at (2,0) {$U_{visit}$};
+\draw(P) to [bend right=40] (U); \draw(R)--(U);
+\draw(V) to [bend left=40] (Uv); \draw(F)--(Uv);
+\draw(R)--(F); \draw(P)--(Uv);
+\draw[dashed](R)--(V); \draw[dashed](P)--(V);
+\end{tikzpicture}}
+\end{center}
+\end{frame}
+
+\begin{frame}{Should I do a PhD?}
+Consider a decision whether or not to do PhD as part of our education ($E$). Taking a PhD incurs costs, $U_C$ both in terms of fees, but also in terms of lost income. However, if we have a PhD, we are more likely to win a Nobel Prize ($P$), which would certainly be likely to boost our Income ($I$), subsequently benefitting our finances ($U_B$).
+%
+The ordering is (excluding empty sets)
+\bueq
+E^* \prec \cb{I,P}
+\eueq
+%i
+%Consider the following setup
+\begin{small}
+$\dom{E}=\br{\st{do PhD},\st{no PhD}}$, $\dom{I}=\br{\st{low},\st{average},\st{high}}$,  $\dom{P}=\br{\st{prize},\st{no prize}}$.
+\bueq
+p(\st{win Nobel prize}|\st{no PhD})=0.0000001 \hspace{1cm} p(\st{win Nobel prize}|\st{do PhD})=0.001
+\eueq
+\begin{tiny}
+\bueq
+\begin{array}{llll}
+&p(\st{low}|\st{do PhD},\st{no prize})=0.1 &  p(\st{average}|\st{do PhD},\st{no prize})=0.5& p(\st{high}|\st{do PhD},\st{no prize})=0.4\\
+&p(\st{low}|\st{no PhD},\st{no prize})=0.2 & p(\st{average}|\st{no PhD},\st{no prize})=0.6& p(\st{high}|\st{no PhD},\st{no prize})=0.2\\
+&p(\st{low}|\st{do PhD},\st{prize})=0.01& p(\st{average}|\st{do PhD},\st{prize})=0.04& p(\st{high}|\st{do PhD},\st{prize})=0.95\\
+&p(\st{low}|\st{no PhD},\st{prize})=0.01& p(\st{average}|\st{no PhD},\st{prize})=0.04& p(\st{high}|\st{no PhD},\st{prize})=0.95
+\end{array}
+\eueq
+\end{tiny}
+The utilities are
+\begin{align*}
+&U_C\br{\st{do PhD}}=-50000, \hcm U_C\br{\st{no PhD}}=0,\\
+&U_B\br{\st{low}}=100000, \hcm U_B\br{\st{average}}=200000, \hcm U_B\br{\st{high}}=500000
+\end{align*}
+\end{small}
+\end{frame}
+
+
+
+\begin{frame}{Should I do a PhD?}
+\begin{center}
+\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node[dec](E) at (0,6) {$E$};
+\node[utility](C) at (0,4) {$U_C$};
+\node[cont](P) at (2,6) {$P$};
+\node[cont](I) at (2,4) {$I$};
+\node[utility](B) at (2,2) {$U_B$};
+\draw(E)--(C);\draw(E)--(P);\draw(P)--(I);\draw(E)--(I);\draw(I)--(B);
+\end{tikzpicture}}
+\end{center}
+The expected utility of Education is
+\bueq
+U(E) = \sum_{I,P}p(I|E,P)p(P|E)\sq{U_{C}(E) + U_{B}(I)}
+\eueq
+so that $U(\st{do phd})=260174.000$, whilst not taking a PhD is $U(\st{no phd})=240000.0244$, making it on average beneficial to do a PhD.
+\end{frame}
+
+\begin{frame}{Markov Decision Process}
+\begin{center}
+\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]@@@
+\node[contobs](x1) at (0,0) {$x_1$};
+\node[cont,sobs](x2) at (2,0) {$x_2$};
+\node[cont,sobs](x3) at (4,0) {$x_3$};
+\node[cont,sobs](x4) at (6,0) {$x_4$};
+\node[utility](u2) at (2,-2) {$u_2$};
+\node[utility](u3) at (4,-2) {$u_3$};
+\node[utility](u4) at (6,-2) {$u_4$};
+\node[dec](d1) at (0,2) {$d_1$};
+\node[dec](d2) at (2,2) {$d_2$};
+\node[dec](d3) at (4,2) {$d_3$};
+\draw(x1)--(x2);\draw(x2)--(x3);\draw(x3)--(x4);
+\draw[dashed](x1)--(d1);
+\draw(d1)--(x2);
+\draw[dashed](x2)--(d2);
+\draw(d2)--(x3);
+\draw(x2)--(u2); \draw(x3)--(u3); \draw[dashed](x3)--(d3); \draw(x4)--(u4); \draw(d3)--(x4);
+\end{tikzpicture}}
+\end{center}
+Can be used to model planning problems of the form `how do I get to where I want to be incurring the lowest total cost?'.
+\end{frame}
+
+\begin{frame}{Markov Decision Process}
+\begin{center}
+\scalebox{0.5}{
+\begin{tikzpicture}[dgraph]
+\node[contobs](x1) at (0,0) {$x_1$};
+\node[cont,sobs](x2) at (2,0) {$x_2$};
+\node[cont,sobs](x3) at (4,0) {$x_3$};
+\node[cont,sobs](x4) at (6,0) {$x_4$};
+\node[utility](u2) at (2,-2) {$u_2$};
+\node[utility](u3) at (4,-2) {$u_3$};
+\node[utility](u4) at (6,-2) {$u_4$};
+\node[dec](d1) at (0,2) {$d_1$};
+\node[dec](d2) at (2,2) {$d_2$};
+\node[dec](d3) at (4,2) {$d_3$};
+\draw(x1)--(x2);\draw(x2)--(x3);\draw(x3)--(x4);
+\draw[dashed](x1)--(d1);
+\draw(d1)--(x2);
+\draw[dashed](x2)--(d2);
+\draw(d2)--(x3);
+\draw(x2)--(u2); \draw(x3)--(u3); \draw[dashed](x3)--(d3); \draw(x4)--(u4); \draw(d3)--(x4);
+\end{tikzpicture}}
+\end{center}
+We want to make that decision $d_1$ that will lead to maximal expected total utility
+\bueq
+U(d_1|x_1)\equiv \sum_{x_2}\max_{d_2}\sum_{x_3}\max_{d_3}\sum_{x_4}\ldots \max_{d_{T-1}}\sum_{x_T}p(x_{2:T}|x_1,d_{1:{T-1}})U(x_{1:T})
+\eueq
+\[
+U(x_{1:T})=u(x_2)+u(x_3)+\ldots+u(x_T)
+\]
+Our task is to compute $U(d_1|x_1)$ for each state of $d_1$ and then choose that state with maximal expected total utility. To carry out the summations and maximisations efficiently, we can use a simple message passing approach.
+\end{frame}
+
+
+\begin{frame}{Markov Decision Process}
+\begin{footnotesize}
+To decide on how to take the first optimal decision, we need to compute
+\bueq
+\sum_{x_2}\max_{d_2}\sum_{x_3}\max_{d_3}\sum_{x_4}p(x_4|x_3,d_3)p(x_3|x_2,d_2)p(x_2|x_1,d_1) \br{u(x_2)+u(x_3)+u(x_4)}
+\eueq
+Since only $u(x_4)$ depends on $x_4$ explicitly, we can write
+\begin{align*}
+\sum_{x_2}\max_{d_2}\sum_{x_3}p(x_3|x_2,d_2)p(x_2|x_1,d_1) \br{u(x_2)+u(x_3)+\max_{d_3}\sum_{x_4}p(x_4|x_3,d_3)u(x_4)}
+\end{align*}
+Defining a message and corresponding value
+\bueq
+u_{3\leftarrow 4}(x_3)  \equiv \max_{d_3}\sum_{x_4}p(x_4|x_3,d_3) u(x_4), \ocm
+v(x_3)\equiv u(x_3)+u_{3\leftarrow 4}(x_3)
+\eeq
+we can write
+\begin{align*}
+U(d_1|x_1)= \sum_{x_2}\max_{d_2}\sum_{x_3}p(x_3|x_2,d_2)p(x_2|x_1,d_1) \br{u(x_2)+v(x_3)}
+\end{align*}
+In a similar manner, only the last term depends on $x_3$ and hence
+\begin{align*}
+U(d_1|x_1)= \sum_{x_2}p(x_2|x_1,d_1)\br{u(x_2)+\max_{d_2}\sum_{x_3}p(x_3|x_2,d_2)v(x_3)}
+\end{align*}
+Defining similarly the value
+\bueq
+v(x_2)\equiv u(x_2)+\max_{d_2}\sum_{x_3}p(x_3|x_2,d_2)v(x_3)
+\eueq
+then
+\begin{align*}
+U(d_1|x_1)& = \sum_{x_2}p(x_2|x_1,d_1) v(x_2)
+\end{align*}
+Given ${U(d_1|x_1)}$ above, we can then find the optimal decision $d_1$ by
+\bueq
+d_1^*(x_1) = \argmax{d_1} {U(d_1|x_1)}
+\eueq
+\end{footnotesize}
+\end{frame}
+
+\begin{frame}{Bellman's Equation}
+In an MDP we can define utility messages recursively as
+\bueq
+u_{t-1\leftarrow t}(x_{t-1})  \equiv \max_{d_{t-1}}\sum_{x_{t}}p(x_{t}|x_{t-1},d_{t-1}) \sq{u(x_{t})+u_{t\leftarrow t+1}(x_{t})}
+\eueq
+\head{The value}
+It is more common to define the value of being in state $x_t$ as
+\bueq
+v_t(x_t) \equiv u(x_t) + u_{t\leftarrow t+1}(x_t), \ocm v_T(x_T)=u(x_T)
+\eueq
+and write then the equivalent recursion
+\[
+v_{t-1}(x_{t-1})  = u(x_{t-1}) + \max_{d_{t-1}}\sum_{x_{t}}p(x_{t}|x_{t-1},d_{t-1}) v_t(x_t)
+\]
+\head{Backtracking}
+The optimal decision $d_t^*$ is then given by
+\bueq
+d_t^*=\argmax{d_t}\sum_{x_{t+1}}p(x_{t+1}|x_t,d_t) v_{t+1}(x_{t+1})
+\eueq
+\end{frame}
+
+\begin{frame}{Temporally Unbounded MDPs}
+The infinite $T$ case would appear to be ill-defined since the sum of utilities
+\bueq
+u(x_1)+u(x_2) + \ldots + u(x_T)
+\eueq
+will in general be unbounded. If we let $u^*=\max_s u(s)$ be the largest value of the utility and consider the sum of modified utilities for a chosen discount factor $0<\gamma <1$
+\bueq
+\sum_{t=1}^T \gamma^t u(x_t) \leq u^*\sum_{t=1}^T \gamma^t = \gamma u^*\frac{1-\gamma^{T}}{1-\gamma}
+\eueq
+In the limit $T\rightarrow\infty$ this means that the summed modified utility $\gamma^t u(x_t)$ is finite:
+\[
+\lim_{T\rightarrow\infty}\sum_{t=1}^T \gamma^t u(x_t)\leq u^*\frac{\gamma}{1-\gamma}
+\]
+\end{frame}
+
+\begin{frame}{Temporally Unbounded MDPs}
+The only modification required to our previous discussion is to include a factor $\gamma$ in the message definition. Assuming that we are at convergence, we define a value $v(x_t=\st{s})$ dependent only on the state $\st{s}$, and not the time.
+
+This means we replace the time-dependent Bellman's value recursion with the time-independent equation
+%
+\[
+v(\st{s})  \equiv u(\st{s}) + \gamma\max_{\st{d}}\sum_{\st{s}'}p(x_{t}=\st{s}'|x_{t-1}=\st{s},d_{t-1}=\st{d}) v(\st{s}')
+\]
+We then need to solve  for the value $v(\st{s})$ for all states $\st{s}$.
+The optimal decision policy when one is in state $x_t=\st{s}$ is then given by
+\[
+\st{d}^*(\st{s})=\argmax{\st{d}}\sum_{\st{s}'}p(x_{t+1}=\st{s}'|x_t=\st{s},d_t=\st{d}) v(\st{s}')
+\]
+For a deterministic transition $p$ (\ie for each decision  $\st{d}$, only one state $\st{s}'$ is available), this means that the best decision is the one that takes us to the accessible state with highest value.
+\end{frame}
+
+\begin{frame}{Value Iteration}
+
+In the $T=\infty$ case, we need to actually know the value to take a decision. This means we need to solve Bellman's $T=\infty$ equations first.
+
+\begin{itemize}
+\item
+A naive procedure is to iterate the value recursion until convergence, assuming some initial guess for the values (say uniform)
+
+\[
+v^{new}(\st{s})  \equiv u(\st{s}) + \gamma\max_{\st{d}}\sum_{\st{s}'}p(x_{t}=\st{s}'|x_{t-1}=\st{s},d_{t-1}=\st{d}) v^{old}(\st{s}')
+\]
+
+\item
+One can show that this value iteration procedure is guaranteed to converge to a unique optimum.
+
+\item The convergence rate depends somewhat on the discount $\gamma$ -- the smaller $\gamma$ is, the faster is the convergence.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Policy Iteration}
+First assume we know the optimal decision $\st{d}^*(\st{s})$ for any state $\st{s}$. Then
+\[
+v(\st{s})= u(\st{s}) + \gamma \sum_{\st{s}'}p(x_{t}=\st{s}'|x_{t-1}=\st{s},\st{d}^*(\st{s})) v(\st{s}')
+\]
+The maximisation over $\st{d}$ has disappeared since we have assumed we already know the optimal decision for each state $\st{s}$. For fixed $\st{d}^*(\st{s})$,  the above is now linear in the value. Defining the value $\v{v}$ and utility $\v{u}$ vectors and transition matrix $\m{P}$,
+\bueq
+\sq{\v{v}}_{\st{s}} = v(\st{s}), \ocm \sq{\v{u}}_{\st{s}} = u(\st{s}),\ocm
+\sq{\m{P}}_{\st{s}',\st{s}} = p(\st{s'}|\st{s},\st{d}^*\br{\st{s}})
+\eueq
+in matrix notation:
+\bueq
+\v{v} = \v{u} + \gamma\m{P}\trans\v{v}   \Leftrightarrow \br{\m{I} - \gamma\m{P}\trans}\v{v}=\v{u}
+\Leftrightarrow \v{v}=\br{\m{I} - \gamma\m{P}\trans}^{-1}\v{u}
+\eueq
+These linear equations are readily solved with Gaussian Elimination. Using this, the optimal policy is recomputed. The two steps of solving for the value, and recomputing the policy are iterated until convergence.
+\end{frame}
+
+\begin{frame}{Solving an MDP}
+\begin{figure}[t]
+\includegraphics[width=0.5\tw]{valueiteration}
+\end{figure}
+Value Iteration on a set of $225$ states, corresponding to a $15\times 15$ two dimensional grid. Deterministic transitions to neighbours on the grid, $\cb{\st{stay},\st{left},\st{right},\st{up},\st{down}}$. There are three goal states, each with utility 1 -- all other states have utility 0. Plotted is the value $v(\st{s})$ for $\gamma=0.9$ after 30 updates of Value Iteration, where the states index a point on the $x-y$ grid. The optimal decision for any state on the grid is to go to the neighbouring state with highest value.
+\end{frame}
+
+\begin{frame}{Reinforcement Learning}
+
+\head{A form of learning}
+\begin{itemize}
+\item
+This is an MDP in which the transition and possibly reward function (utility) is not a priori known.
+
+\item As one interacts with the environment, one may begin to build an understanding of these and then define a policy accordingly.
+\end{itemize}
+
+\head{Exploration Exploitation dilemma}
+\begin{itemize}
+\item
+But wait! If I don't collect enough information, why should I start to act as if I know the transition and reward perfectly? This is the `exploration-exploitation' dilemma.
+
+\item
+There are nice ways to address this using Bayesian methods.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Further Topics}
+\head{More complex structures}
+\begin{itemize}
+\item
+Can solve more general IDs using a form of Junction Tree algorithm.
+\item Many real world problems are structured MDPs. This creates a huge state space (Games, Scheduling, Landing airplanes, Life)
+\end{itemize}
+
+\head{POMDPs}
+\begin{itemize}
+\item
+In a Partially Observable (POMDP) not all the states of the MDP are observed.
+
+\item This creates a more complex problem for which no efficient message passing algorithms are available.
+
+\item Still an active research area.
+\end{itemize}
+
+\head{Game Theory}
+In a game, the transition depends also on the opponents strategy. Still a form of MDP but complicated by having to learn your own policy in relation to an opponents policy.
+\end{frame}
+
+\end{document} 

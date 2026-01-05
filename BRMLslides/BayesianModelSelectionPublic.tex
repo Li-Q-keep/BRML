@@ -1,0 +1,431 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Bayesian Model Selection\titlefootnote\footnote{Thanks also to Taylan Cemgil for the description of Occam's razor.}}
+
+\begin{document}
+\frame{\titlepage}
+
+\begin{frame}{Comparing Models the Bayesian Way}
+
+Given an indexed set of models $M_1,\ldots,M_m$, and associated prior beliefs in the appropriateness of each model $p(M_i)$, our interest is the model posterior probability
+%
+\bueq
+p(M_i|\data) = \frac{p(\data|M_i)p(M_i)}{p(\data)}
+\eueq
+where the likelihood of the data $\data$ is
+\bueq
+p(\data) = \sum_{i=1}^m p(\data|M_i)p(M_i)
+\eueq
+Model $M_i$ is parameterised by $\theta_i$, and the model likelihood is given by
+\bueq
+p(\data|M_i) = \int p(\data|\theta_i, M_i) p(\theta_i|M_i) d\theta_i
+\eueq
+In discrete parameter spaces, the integral is replaced with summation. Note that the number of parameters $\vdim{\theta_i}$ need not be the same for each model.
+\end{frame}
+
+
+\begin{frame}{Bayes Factor}
+
+Comparing two competing model hypotheses $M_i$ and $M_j$ is straightforward and only requires the Bayes Factor:
+\bueq
+\frac{p( M_i|\data)}{p(M_j|\data)} = \underbrace{\frac{p(\data|M_i)}{p(\data|M_j)}}_{\text{\bayes\hspace{1mm}Factor}} \frac{p(M_i)}{p(M_j)}
+\eueq
+which does not require integration/summation over all possible models.
+\head{Caveat}
+
+$p(M_i|\data)$ only refers to the probability relative to the set of models specified $M_1,\ldots, M_m$. This is not the \emph{absolute} probability that model $M$ fits `well'.
+\end{frame}
+
+\begin{frame}{Example: Fair or Biased coin?}
+
+Two models:
+\[
+M_{fair} : \text{The coin is fair}, \ocm M_{biased} : \text{The coin is biased}
+\]
+For simplicity we assume $\dom{\theta}=\cb{0.1,0.2,\ldots,0.9}$.
+
+\head{$p(\theta|M)$}
+\begin{figure}[h]
+\begin{center}
+\subfigure[]{\includegraphics[width=0.45\tw]{coin_model_fair}}
+\subfigure[]{\includegraphics[width=0.45\tw]{coin_model_unfair}}
+\end{center}
+\caption{\panel{a} Discrete prior model of a `fair' coin $p(\theta|M_{fair})$. \panel{b} Prior for a biased `unfair' coin $p(\theta|M_{biased})$. In both cases we are making explicit choices here about what we consider to be a `fair' and `unfair'.}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Example: Fair or Biased coin?}
+\head{The model likelihood}
+For each model $M$, the likelihood is given by
+\begin{align*}
+p(\data|M) &= \sum_{\theta} p(\data|\theta,M)p(\theta|M)=\sum_{\theta}  \theta^{N_H}\br{1-\theta}^{N_T}p(\theta|M)
+\end{align*}
+This gives
+\[
+0.1^{N_H}\br{1-0.1}^{N_T}p(\theta=0.1|M) + \ldots + 0.9^{N_H}\br{1-0.9}^{N_T}p(\theta=0.9|M)
+\]
+\head{Bayes factor}
+
+Assuming that $p(M_{fair})=p(M_{biased})$ the \bayes factor is given by the ratio of the two model likelihoods.
+\[
+\frac{p(M_{fair}|\data)}{p(M_{fair})} = \frac{p(\data|M_{fair})}{p(\data|M_{fair})}
+\]
+\end{frame}
+
+\begin{frame}{Example: Fair or Biased coin?}
+\head{5 Heads and 2 Tails}
+Here $p(\data|M_{fair}) = 0.00786$ and $p(\data|M_{biased})=0.0072$. The \bayes factor is
+\bueq
+\frac{p(M_{fair}|\data)}{p(M_{biased}|\data)} = 1.09
+\eueq
+indicating that there is little to choose between the two models.
+
+\head{50 Heads and 20 Tails} Here $p(\data|M_{fair}) = 1.5\tenp{-20}$ and $p(\data|M_{biased})=1.4\tenp{-19}$. The \bayes factor is
+\bueq
+\frac{p(M_{fair}|\data)}{p(M_{biased}|\data)} = 0.109
+\eueq
+indicating that have around 10 times the belief in the biased model as opposed to the fair model.
+\end{frame}
+
+
+\begin{frame}{`Automatic' Complexity penalisation}
+
+\head{Problem}
+You are told that the total score given from an unknown number of die is $9$. What is the distribution of the number of die?
+
+\head{Model posterior}
+From \bayes rule, we need to compute the posterior distribution over models
+\bueq
+p(n|t) = \frac{p(t|n)p(n)}{p(t)}
+\eueq
+Assume $p(n)=\const$
+\head{Likelihood}
+\begin{align*}
+p(t|n)& = \sum_{s_1,\ldots,s_n} p(t,s_1,\ldots,s_n|n)= \sum_{s_1,\ldots,s_n} p(t|s_1,\ldots,s_n)\prod_i p(s_i)\\
+&= \sum_{s_1,\ldots,s_n} \ind{t=\sum_{i=1}^n s_i}\prod_i p(s_i)
+\end{align*}
+where $p(s_i)=1/6$ for all scores $s_i$.
+\end{frame}
+
+\begin{frame}{`Automatic' Complexity penalisation}
+
+\begin{figure}[t]
+\begin{center}
+ {\includegraphics[width=0.95\tw]{dice0}}
+ \end{center}
+  \caption{The likelihood of the total dice score, $p(t|n)$ for $n=1$ (top) to $n=5$ (bottom) die. Plotted along the horizontal axis is the total score $t$. The vertical line marks the comparison for $p(t=9|n)$ for the different number of die. The more complex models, which can reach more states, have lower likelihood, due to normalisation over $t$.}\label{fig:model:sel:dice}
+\end{figure}
+
+\end{frame}
+\begin{frame}{`Automatic' Complexity penalisation}
+\head{The posterior $p(n|t=9)$}
+\begin{center}
+\scalebox{1}{
+\begin{small}
+\btz[xscale=1,yscale=1]
+\draw (0,0)--(7,0)--(7,1)--(0,1)--(0,0);
+\node at (3.5,-0.65) {$n$};
+\node at (1,-0.3) {$1$};
+\node at (2,-0.3) {$2$};
+\node at (3,-0.3) {$3$};
+\node at (4,-0.3) {$4$};
+\node at (5,-0.3) {$5$};
+\node at (6,-0.3) {$6$};
+\node at (-0.4,0) {$0$};
+\node at (-0.4,1) {$0.5$};
+\draw plot[ycomb,redball,mark size=1.5pt] coordinates{(1,0) (2,0.8) (3,0.83) (4,0.31) (5,0.064) (6,0)};
+\etz
+\end{small}
+}
+\end{center}
+\head{Occam's razor}
+\begin{itemize}
+\item A posteriori, there are only 3 plausible models, namely $n=2,3,4$ since the rest are either too complex, or impossible.
+
+\item As the models become more `complex' ($n$ increases), more states become accessible and the probability mass typically reduces.
+
+\item This demonstrates the Occam's razor effect which penalises models which are over complex.
+\end{itemize}
+
+
+\end{frame}
+
+
+\begin{frame}{Fitting models to continuous data}
+\head{A model class}
+Consider an additive set of periodic functions
+\bueq
+y^0 = w_0 + w_1\cos(x) + w_2\cos(2x) + \ldots + w_\dimmodel \cos(\dimmodel x)
+\eueq
+This can be conveniently written in vector form
+\bueq
+y^0 = \v{w}\trans \boldphi({x})
+\eueq
+where
+\[
+\boldphi(x)=\br{1,\cos(x),\cos(2x),\ldots,\cos(\dimmodel x)}\trans
+\]
+
+\head{Data}
+We are given a set of data $\data = \cb{(x^\dataind,y^\dataind),\dataind=1,\ldots,\Dataind}$ drawn from this distribution, where $y$ is the clean $y^0(x)$  corrupted with additive zero mean Gaussian noise with variance $\sigma^2$,
+\bueq
+y^\dataind = y^0(x^\dataind) + \epsilon^\dataind, \hcm \epsilon^\dataind\sim\ndist{\epsilon^\dataind}{0}{\sigma^2}
+\eueq
+\head{The task}
+How many components $K$ should we use?
+\end{frame}
+
+
+\begin{frame}{Fitting models to continuous data}
+\head{The posterior}
+Assuming \iid data,
+\begin{align*}
+p(\dimmodel|\data) &= \frac{p(\data|\dimmodel)p(\dimmodel)}{p(\data)}\\
+=&\frac{p(K)\prod_\dataind p(x^\dataind)}{p(\data)} p(y^1,\ldots, y^\Dataind|x^1,\ldots,x^\Dataind,K)
+\end{align*}
+We will assume $p(K)=\const$.
+\head{The likelihood}
+\bueq
+p(y^1,\ldots, y^\Dataind|x^1,\ldots,x^\Dataind,K)
+=\int_{\v{w}}p(\v{w}|K){\prod_{\dataind=1}^\Dataind p(y^\dataind|x^\dataind,\v{w},\dimmodel)}
+\eueq
+\end{frame}
+\begin{frame}{Evaluating the likelihood}
+\bueq
+p(y^1,\ldots, y^\Dataind|x^1,\ldots,x^\Dataind,K)
+=\int_{\v{w}}p(\v{w}|K){\prod_{\dataind=1}^\Dataind p(y^\dataind|x^\dataind,\v{w},\dimmodel)}
+\eueq
+For $p(\v{w}|K) = \ndist{\v{w}}{0}{\Id_{K}/\alpha}$, the integrand is a Gaussian in $\v{w}$ for which it is straightforward to evaluate the integral,
+\[
+\Dataind\log\br{2\pi\sigma^2} - \sum_{\dataind=1}^\Dataind \frac{\br{y^\dataind}^2}{\sigma^2} + \v{b}\trans \minv{A}\v{b} -\log\det{2\pi\m{A}}+\dimmodel\log\br{2\pi\alpha}
+\]
+where
+\bueq
+\m{A} \equiv \alpha \Id + \frac{1}{\sigma^2}\sum_{\dataind=1}^\Dataind \boldphi(x^\dataind)\boldphi\trans(x^\dataind),\ocm
+\v{b} \equiv \frac{1}{\sigma^2}\sum_{\dataind=1}^\Dataind y^\dataind\boldphi(x^\dataind)
+\eueq
+\end{frame}
+
+
+\begin{frame}{Example}
+\head{The data}
+\begin{center}
+\includegraphics[width=0.45\tw]{bayescurvefitnoisy}
+\end{center}
+Setting $\alpha=1$ and $\sigma=0.5$, we sampled some data from a model with $K=5$ components.
+\end{frame}
+
+
+\begin{frame}{Example}
+\head{The posterior  $p(\dimmodel|\data)$}
+\begin{center}
+\includegraphics[width=0.45\tw]{bayescurvefitmodel}
+\end{center}
+We assume that we know the correct noise level $\sigma$.
+This is sharply peaked at $\dimmodel=5$, which is the `correct' value used to generate the data.
+\end{frame}
+
+
+\begin{frame}{Example}
+\head{The reconstruction}
+\begin{center}
+\includegraphics[width=0.45\tw]{bayescurvefitcleaned}
+\end{center}
+The clean reconstructions for $\dimmodel=5$ are plotted. The reconstruction of the data using $\av{\v{w}}\trans\boldphi(x)$ where $\av{\v{w}}$ is the mean posterior vector of the optimal dimensional model $p(\v{w}|\data,K=5)$.  Plotted in red is the mean reconstruction. Plotted in dots is the true underlying clean data.
+\end{frame}
+
+
+
+\begin{frame}{Approximating the Model Likelihood}
+
+\head{The model likelihood}
+For a model with continuous parameter vector $\boldtheta$, $\vdim{\boldtheta}=K$ and data $\data$, the model likelihood is
+\bueq
+p(\data|M) = \int p(\data|\boldtheta,M)p(\boldtheta|M) d\boldtheta
+\eueq
+\head{Need for approximations}
+For a generic expression
+\bueq
+p(\data|\boldtheta,M)p(\boldtheta|M) = e^{-f\br{\boldtheta}}
+\eueq
+unless $f$ is of a particularly simple form (quadratic in $\boldtheta$ for example), one cannot compute the integral and approximations are required.
+\end{frame}
+
+
+
+\begin{frame}{Laplace's method}
+
+A simple approximation is given by Laplace's method,
+\[
+\log p(\data|M) \approx -f(\boldtheta^*) + \frac{1}{2}\log\det{2\pi\minv{H}}
+\]
+where $\boldtheta^*$ is the MAP solution
+\bueq
+\boldtheta^*=\argmax{\boldtheta}p(\data|\boldtheta,M)p(\boldtheta|M)
+\eueq
+and $\m{H}$ is the Hessian of $f(\boldtheta)$ at $\boldtheta^*$. \newl
+
+\head{\iid data}
+For \iid data $\data=\cb{x^1,\ldots,x^\Dataind}$
+\[
+p(\data|M) = \int p(\boldtheta|M)\prod_{\dataind=1}^\Dataind p(x^\dataind|\boldtheta,M) d\boldtheta
+\]
+In this case Laplace's method computes the optimum of the function
+\[
+-f(\boldtheta) = \log p(\boldtheta|M)+\sum_{\dataind=1}^\Dataind \log p(x^\dataind|\boldtheta,M)
+\]
+\end{frame}
+
+\begin{frame}{Bayes Information Criterion}
+
+For \iid data the Hessian scales with the number of training examples, $\Dataind$, and a crude approximation is to set $\m{H}\approx N\Id_{K}$ where $K=\dim{\boldtheta}$. In this case one may take as a model comparison procedure the function
+\bueq
+\log p(\data|M)\approx \log p(\data|\boldtheta^*,M) + \log p(\boldtheta^*|M) + \frac{K}{2}\log{2\pi}-\frac{K}{2}\log\Dataind
+\eueq
+For a simple prior that penalises the length of the parameter vector, $p(\boldtheta|M) =\ndist{\boldtheta}{\v{0}}{\Id}$, the above reduces to
+\bueq
+\log p(\data|M)\approx \log p(\data|\boldtheta^*,M) -\frac{1}{2} \br{\boldtheta^*}\trans\boldtheta^* -\frac{K}{2}\log\Dataind
+\eueq
+The BIC approximates ignores the penalty term, giving
+\[
+BIC = \log p(\data|\boldtheta^*,M) -\frac{K}{2}\log\Dataind
+\]
+The term $-\frac{K}{2}\log\Dataind$ penalises model complexity. In general, the Laplace approximation is to be preferred to the BIC criterion since it more correctly accounts for the uncertainty in the posterior parameter estimate.
+\end{frame}
+
+\begin{frame}{Outcome Analysis}
+Classifiers $A$ and $B$ have been tested on some data, so that we have, for each example in the test set, an outcome pair
+\bueq
+\br{o_a(\dataind),o_b(\dataind)}, \dataind=1,\ldots,\Dataind
+\eueq
+where $\Dataind$ is the number of test data points, and $o_a\in\cb{1,\ldots,Q}$ (and similarly for $o_b$). That is, there are $Q$ possible types of outcomes that can occur.  For example,
+\bueq
+\dom{o}=\cb{\st{TruePositive},\st{FalsePositive},\st{TrueNegative}, \st{FalseNegative}}
+\eueq
+We call $\v{o}_a=\cb{o_a(\dataind),\dataind=1,\ldots,\Dataind}$, the outcomes for classifier $A$, and similarly for $\v{o}_b=\cb{o_b(\dataind),\dataind=1,\ldots,\Dataind}$ for classifier $B$.
+
+\head{Hypothesis testing}
+\begin{enumerate}
+\item{}$H_{\indepdiff}$ : $\v{o}_a$ and $\v{o}_b$ are from different categorical distributions.
+\item{}$H_{\indepsame}$ :  $\v{o}_a$ and $\v{o}_b$ are from the same categorical distribution.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Outcome Analysis}
+%
+\head{Posterior}
+\bueq
+p(H|{\v{o}_a,\v{o}_b}) = \frac{p({\v{o}_a,\v{o}_b}|H)p(H)}{p(\v{o}_a,\v{o}_b)}
+\eueq
+where $p(H)$ is the prior belief that $H$ is the correct hypothesis.
+
+\head{Likelihood}
+We make the independence of trials assumption
+\bueq
+p(\v{o}_a,\v{o}_b|H)=\prod_{\dataind=1}^\Dataind p(o_a(\dataind),o_b(\dataind)|H).
+\eueq
+To make further progress we need to clarify the meaning of the hypotheses.
+\end{frame}
+
+
+\begin{frame}{$H_{\indepdiff}$ : model likelihood}
+\begin{center}
+\scalebox{0.8}{\btz[dgraph]
+\node[cont] (alpha) at (0,2) {$\alpha$};
+\node[cont] (a) at (0,0) {$o_a$};
+\node[cont] (beta) at (2,2) {$\beta$};
+\node[cont] (b) at (2,0) {$o_b$};
+\draw(alpha)--(a); \draw(beta)--(b);
+\etz}
+\end{center}
+\bueq
+p(H_{\indepdiff}|{\v{o}_a,\v{o}_b}) = \frac{p({\v{o}_a,\v{o}_b}|H_{\indepdiff})p(H_{\indepdiff})}{p(\v{o}_a,\v{o}_b)}
+\eueq
+The outcome model for classifier $A$ is specified using continuous parameters, $\boldalpha$, giving $p(\v{o}_a|\boldalpha,H_{\indepdiff})$, and similarly we use $\boldbeta$ for classifier $B$.
+\begin{align*}
+&p(\v{o}_a,\v{o}_b) p(H_{\indepdiff}|{\v{o}_a,\v{o}_b})\\
+&= \int p(\v{o}_a,\v{o}_b|\boldalpha,\boldbeta,
+H_{\indepdiff})p(\boldalpha,\boldbeta|H_{\indepdiff})p(H_{\indepdiff})d\boldalpha d\boldbeta\\
+&= p(H_{\indepdiff}) \int p(\v{o}_a|\boldalpha,H_{\indepdiff})p(\boldalpha|H_{\indepdiff})d\boldalpha
+\int p(\v{o}_b|\boldbeta,H_{\indepdiff})p(\boldbeta|H_{\indepdiff})d\boldbeta
+\end{align*}
+%where we assumed
+%\bueq
+%p(\boldalpha,\boldbeta|H_{\indepdiff})=p(\boldalpha|H_{\indepdiff})p(\boldbeta|H_{\indepdiff})
+%\hcm\text{and}\hcm
+%p(\v{o}_a,\v{o}_b|\boldalpha,\boldbeta,H_{\indepdiff})=
+%p(\v{o}_a|\boldalpha,H_{\indepdiff})p(\v{o}_b|\boldbeta,H_{\indepdiff})
+%\eueq
+\end{frame}
+
+\begin{frame}{Prior}
+It is convenient to use the Dirichlet prior, which is conjugate to the categorical distribution:
+%
+\[
+p(\boldalpha|H_{\indepdiff}) = \frac{1}{Z(\v{u})}\prod_q \alpha_q^{u_q-1}, \ocm
+Z(\v{u}) = \frac{\prod_{q=1}^Q \Gamma(u_q)}{\Gamma\br{\sum_{q=1}^Q u_q}}
+\]
+%
+The prior hyperparameter $\v{u}$ controls how strongly the mass of the distribution is pushed to the corners of the simplex. Setting $u_q=1$ for all $q$ corresponds to a uniform prior. The likelihood of observing $\v{o}_a$ is given by
+\bueq
+\int
+p(\v{o}_a|\boldalpha,H_{\indepdiff})p(\boldalpha|H_{\indepdiff})d\boldalpha = \int \prod_q \alpha_q^{\datacountc_q^a}\frac{1}{Z(\v{u})}\prod_q \alpha_q^{u_q-1} d\boldalpha = \frac{Z(\v{u}+\datacountc^a)}{Z(\v{u})}
+\eueq
+where $\datacountc^a$ is a vector with components $\datacountc^a_q$ being the number of times that variable $a$ is in state $q$ in the data. Hence
+\bueq
+p(\v{o}_a,\v{o}_b)p(H_{\indepdiff}|{\v{o}_a,\v{o}_b}) = p(H_{\indepdiff}) \frac{Z(\v{u}+\datacountc^a)}{Z(\v{u})}\frac{Z(\v{u}+\datacountc^b)}{Z(\v{u})}
+\eueq
+where $Z(\v{u})$ is the Dirichlet normalisation.
+\end{frame}
+
+\begin{frame}{$H_{\indepsame}$ : model likelihood}
+\begin{center}
+\scalebox{0.8}{\btz[dgraph]
+\node[cont] (alpha) at (0,2) {$\alpha$};
+\node[cont] (a) at (-1,0) {$o_a$};
+\node[cont] (b) at (1,0) {$o_b$};
+\draw(alpha)--(a); \draw(alpha)--(b);
+\etz}
+\end{center}
+In $H_{\indepsame}$, the hypothesis is that the outcomes for the two classifiers are generated from the same categorical distribution. Hence
+\begin{align*}
+&p(\v{o}_a,\v{o}_b)p(H_{\indepsame}|\v{o}_a,\v{o}_b)\\
+&= p(H_{\indepsame})\int
+p(\v{o}_a|\boldalpha,H_{\indepsame})p(\v{o}_b|\boldalpha,H_{\indepsame})p(\boldalpha|H_{\indepsame})d\boldalpha\\
+&= p(H_{\indepsame})\frac{Z(\v{u}+\datacountc^a+\datacountc^b)}{Z(\v{u})}
+\end{align*}
+\end{frame}
+
+\begin{frame}{\bayes factor}
+
+If we assume no prior preference for either hypothesis, $p(H_{\indepdiff})=p(H_{\indepsame})$, then
+\[
+\frac{p(H_{\indepdiff}|{\v{o}_a,\v{o}_b})}{p(H_{\indepsame}|{\v{o}_a,\v{o}_b})} = \frac{Z(\v{u}+\datacountc^a) Z(\v{u}+\datacountc^b)}{Z(\v{u})Z(\v{u}+\datacountc^a+\datacountc^b)}
+\]
+The higher this ratio is, the more likely we are to believe that the data were generated by two different categorical distributions.
+%Given our assumptions, this is the evidence in favour of the two classifiers being different.
+\end{frame}
+
+
+\begin{frame}{Example}
+Two people classify the expression of each image into $\st{happy},\st{sad}$ or $\st{normal}$, using states $1,2,3$ respectively. Each column of the data below represents an image classed by the two people (person 1 is the top row and person 2 the second row). Are the two people essentially in agreement?\newl
+
+\begin{center}\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|}
+  \hline
+  1&3&1&3&1&1&3&2&2&3&1&1&1&1&1&1&1&1&1&2\\
+  1&3&1&2&2&3&3&3&2&3&3&2&2&2&2&1&2&1&3&2\\
+  \hline
+\end{tabular}
+\end{center}\newl
+
+We perform a $H_{\indepdiff}$ versus $H_{\indepsame}$ test.  From this data, the count vector for person 1 is $\sq{13,3,4}$ and for person 2, $\sq{4,9,7}$. Based on a flat prior for the categorical distribution and assuming no prior preference for either hypothesis, we have the \bayes factor
+\[
+\frac{p(\text{persons 1 and 2 classify differently})}{p(\text{persons 1 and 2 classify the same})}
+=\frac{Z(\sq{14,4,5})Z(\sq{5,10,8})}{Z(\sq{1,1,1})Z(\sq{18,13,12})}=12.87
+\]
+This is strong evidence the two people are classifying the images differently.
+\end{frame}
+
+
+\end{document} 

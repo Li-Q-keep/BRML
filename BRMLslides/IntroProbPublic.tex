@@ -1,0 +1,517 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+
+\title{Reasoning and Learning with Graphical Models}
+
+\title{Introduction to Probability\titlefootnote}
+\begin{document}
+
+\frame{\titlepage}%{} \end{frame}
+
+\begin{frame}{Rules of probability}
+$p(x=\st{x})$ : the probability of variable $x$ being in state $\st{x}$.
+\[
+p(x=\st{x}) = \left\{ \begin{array}{ll}
+                        1 &  \text{ we are certain $x$ is in state $\st{x}$}\\
+                        0 &  \text{ we are certain $x$ is not in state $\st{x}$}
+                      \end{array}\right.
+\]
+Values between 0 and 1 represent the degree of certainty of state occupancy.
+
+\head{domain}
+$\dom{x}$ denotes the states $x$ can take.  For example, $\dom{c}=\cb{\st{heads},\st{tails}}$. When summing over a variable $\sum_{x} f(x)$, the interpretation is that all states of ${x}$ are included, \ie $\sum_{x} f(x) \equiv \sum_{\st{s}\in\dom{x}}f(x=\st{s})$.
+\head{distribution}
+Given a variable, $x$, its domain $\dom{x}$ and a full specification of the probability values for each of the variable states, $p(x)$, we have a distribution for $x$.
+
+\head{normalisation}
+The summation of the probability over all the states is 1:
+\[
+\sum_{x\in\dom{x}} p(x=\st{x})=1
+\]
+We will usually more conveniently write $\sum_x p(x)=1$.
+\end{frame}
+
+\begin{frame}{Operations}
+
+\head{AND}
+Use the shorthand $p(x,y)\equiv p(x\cap y)$ for $p(x \text{ and } y)$. Note that $p(y,x)=p(x,y)$.
+\iffalse
+\head{OR}
+For specific states, we write
+\[
+p(x=\st{a} \text{ or } y=\st{b}) = p(x=\st{a}) + p(y=\st{b}) - p(x=\st{a} \text{ and } y=\st{b})
+\]
+More generally, we can write
+\[
+p(x \text{ or } y) \equiv p(x \cup y) =  p(x) + p(y) - p(x \text{ and } y)
+\]
+Note that $p(x \text{ or } y) = p(y \text{ or } x)$.
+\fi
+
+\head{marginalisation}
+Given a joint distr. $p(x,y)$ the marginal distr. of $x$ is defined by
+\[
+p(x) = \sum_y p(x,y)
+\]
+More generally,
+\[
+p(x_1,\ldots,x_{i-1},x_{i+1},\ldots,x_n) = \sum_{x_i} p(x_1,\ldots,x_n)
+\]
+\end{frame}
+
+\begin{frame}{Conditional Probability and Bayes' Rule}
+
+The probability of event $x$ conditioned on knowing event $y$  (or more shortly, the probability of $x$ given $y$) is defined as
+%
+\[
+p(x|y) \equiv \frac{p(x,y)}{p(y)} = \frac{p(y|x)p(x)}{p(y)} \hcm (\text{Bayes' rule})
+\]
+
+\head{Throwing darts}
+\vspace{-0.5cm}
+\begin{align*}
+p(\text{region } 5 | \text{not region } 20) &=  \frac{p(\text{region } 5, \text{not region } 20)}{p(\text{not region }20)}\\
+&= \frac{p(\text{region } 5)}{p(\text{not region }20)} = \frac{1/20}{19/20} = \frac{1}{19}
+\end{align*}
+\head{Interpretation}
+$p(A=\st{a}|B=\st{b})$ should not be interpreted as `Given the event $B=\st{b}$ has occurred, $p(A=\st{a}|B=\st{b})$ is the probability of the event $A=\st{a}$ occurring'. The correct interpretation should be `$p(A=\st{a}|B=\st{b})$ is the probability of $A$ being in state $\st{a}$ under the constraint that $B$ is in state $\st{b}$'.
+\end{frame}
+
+
+\begin{frame}{Probability tables}
+The a priori probability that a randomly selected Great British person would live in England, Scotland or Wales, is $0.88$, $0.08$ and $0.04$ respectively. \newl\newl
+
+We can write this as a vector (or probability table) :
+\[
+\vccc{p(Cnt=\st{E})}{p(Cnt=\st{S})}{p(Cnt=\st{W})} = \vccc{0.88}{0.08}{0.04}
+\]
+whose component values sum to 1.\newl\newl
+
+The ordering of the components in this vector is arbitrary, as long as it is consistently applied.
+
+\end{frame}
+
+\begin{frame}{Probability tables}
+
+We assume that only three Mother Tongue languages exist : English (\english), Scottish (\scottish) and Welsh (\welsh), with conditional probabilities given the country of residence, England (\england), Scotland (\scotland) and Wales (\wales). Using the state ordering:
+\[
+\mtongue=[\english,\scottish,\welsh]; \hspace{1cm}\country=[\england,\scotland, \wales]
+\]
+we write a (fictitious) conditional probability table
+%\begin{footnotesize}
+\[
+p(\mtongue|\country)=
+\left(
+  \begin{array}{ccc}
+    0.95 & 0.7  & 0.6 \\
+    0.04 & 0.3 & 0.0 \\
+    0.01& 0.0  & 0.4 \\
+  \end{array}
+\right)
+\]
+\end{frame}
+\begin{frame}{Probability tables}
+The distribution $p(\country,\mtongue)=p(\mtongue|\country)p(\country)$ can be written as a $3\times 3$ matrix with (say) rows indexed by country and columns indexed by Mother Tongue:
+\[
+\left(
+  \begin{array}{ccc}
+    0.95\times 0.88 & 0.7\times 0.08  & 0.6 \times 0.04\\
+    0.04\times 0.88 & 0.3\times 0.08 & 0.0\times 0.04 \\
+    0.01\times 0.88 & 0.0\times 0.08  & 0.4\times 0.04 \\
+  \end{array}
+\right)
+=
+\left(
+  \begin{array}{ccc}
+    0.836 &0.056  & 0.024\\
+    0.0352 & 0.024 & 0 \\
+    0.0088 & 0  & 0.016 \\
+  \end{array}
+\right)
+\]
+By summing a column, we have the marginal
+\[
+p(\country)=\vccc{0.88}{0.08}{0.04}
+\]
+Summing the rows gives the marginal
+\[
+p(\mtongue)=\vccc{0.916}{0.0592}{0.0248}
+\]
+\end{frame}
+\begin{frame}{Probability tables }
+
+\head{Large numbers of variables}
+For joint distributions over a larger number of variables, $x_i,i=1,\ldots, \datadim$, with each variable $x_i$ taking $K_i$  states, the table describing the joint distribution is an array with $\prod_{i=1}^\datadim K_i$ entries.\newl\newl
+
+Explicitly storing tables therefore requires space exponential in the number of variables, which rapidly becomes impractical for a large number of variables.
+
+\head{Indexing}
+A probability distribution assigns a value to each of the joint states of the variables. For this reason, $p(T,J,R,S)$ is considered equivalent to $p(J,S,R,T)$ (or any such reordering of the variables), since in each case the joint setting of the variables is simply a different index to the same probability.\newl\newl
+
+One should be careful not to confuse the use of this indexing type notation with functions $f(x,y)$ which are in general dependent on the variable order.
+\end{frame}
+
+\begin{frame}{Inspector Clouseau}
+Inspector Clouseau arrives at the scene of a crime. The Butler ($B$) and Maid ($M$) are his main suspects. The inspector has a prior belief of 0.6 that the Butler is the murderer, and a prior belief of 0.2 that the Maid is the murderer. These probabilities are independent in the sense that
+$p(B,M)=p(B)p(M)$. (It is possible that both the Butler and the Maid murdered the victim or neither).
+The inspector's \emph{prior} criminal knowledge can be formulated mathematically as follows:
+\begin{small}
+\[
+\dom{B} = \dom{M}= \cb{\st{murderer},\st{not murderer}}
+\]
+\[
+\dom{K} = \cb{\st{knife used},\st{knife not used}}
+\]
+\[ p(B=\st{murderer})=0.6, \ocm p(M=\st{murderer})=0.2\]
+\[
+\begin{array}{l l l}
+p(\st{knife used}|B=\st{not murderer},&M=\st{not murderer})&=0.3\\
+p(\st{knife used}|B=\st{not murderer},&M=\st{murderer})&=0.2\\
+p(\st{knife used}|B=\st{murderer},&M=\st{not murderer})&=0.6\\
+p(\st{knife used}|B=\st{murderer},&M=\st{murderer})&=0.1
+\end{array}
+\]
+\end{small}The victim lies dead in the room and the inspector quickly finds the murder weapon, a Knife ($K$). What is the probability that the Butler is the murderer? (Remember that it might be that neither is the murderer).
+\end{frame}
+\begin{frame}{Inspector Clouseau}
+Using $b$ for the two states of $B$ and $m$ for the two states of $M$,
+\[
+p(B|K)=\sum_{m} p(B,m|K) =\sum_{m} \frac{p(B,m,K)}{p(K)} = \frac{p(B)\sum_{m}p(K|B,m)p(m)}{\sum_{b} p(b)\sum_{m}p(K|b,m)p(m)}
+\]
+Plugging in the values we have
+\begin{small}
+\begin{align*}
+p(B=\st{murderer}|\st{knife used})&=\frac{\frac{6}{10}\br{\frac{2}{10}\times\frac{1}{10} + \frac{8}{10}\times\frac{6}{10}}}
+{\frac{6}{10}\br{\frac{2}{10}\times\frac{1}{10} + \frac{8}{10}\times\frac{6}{10}} +
+\frac{4}{10}\br{\frac{2}{10}\times\frac{2}{10} + \frac{8}{10}\times\frac{3}{10}} }\\
+&=\frac{300}{412}\approx 0.73
+\end{align*}
+\end{small}Hence knowing that the knife was the murder weapon strengthens our belief that the butler did it.\newl\newl
+
+Exercise: compute the probability that the Butler and not the Maid is the murderer.
+\end{frame}
+
+\begin{frame}{Inspector Clouseau}
+The role of  $p(\st{knife used})$ in the Inspector Clouseau example can cause some confusion. In the above,
+\[
+p(\st{knife used})=\sum_{b} p(b)\sum_{m}p(\st{knife used}|b,m)p(m)
+\]
+is computed to be $0.456$. But surely, $p(\st{knife used})=1$, since this is given in the question! \newl\newl
+
+Note that the quantity $p(\st{knife used})$ relates to the \emph{prior} probability the model assigns to the knife being used (in the absence of any other information). If we know that the knife is used, then the \emph{posterior } is
+\[
+p(\st{knife used}|\st{knife used})=\frac{p(\st{knife used},\st{knife used})}{p(\st{knife used})}=\frac{p(\st{knife used})}{p(\st{knife used})}=1
+\]
+which, naturally, must be the case.
+\end{frame}
+
+
+
+\begin{frame}{Independence}
+Variables $x$ and $y$ are independent if knowing one event gives no extra information about the other event. Mathematically, this is expressed by
+\[
+p(x,y)=p(x)p(y)
+\]
+Independence of $x$ and $y$ is equivalent to
+\[
+p(x|y) = p(x)  \Leftrightarrow p(y|x)=p(y)
+\]
+%
+If $p(x|y)=p(x)$ for all states of $x$ and $y$, then the variables $x$ and $y$ are said to be independent. We write then $\indep{x}{y}$.
+
+\head{interpretation}
+
+Note that $\indep{x}{y}$ doesn't mean that, given $y$, we have no information about $x$. It means the only information we have about $x$ is contained in $p(x)$.
+
+\head{factorisation}
+If
+\[
+p(x,y)  = k f(x) g(y)
+\]
+for some constant $k$,  and positive functions $f(\cdot)$ and $g(\cdot)$ then $x$ and $y$ are independent.
+\end{frame}
+
+
+\begin{frame}{Conditional Independence}
+
+\[
+\cindep{\sett{x}}{\sett{y}}{\sett{z}}
+\]
+denotes that the two sets of variables $\sett{x}$ and $\sett{y}$ are independent of each other given  the state of the set of variables $\sett{z}$. This means that
+\[
+p(\sett{x},\sett{y}|\sett{z}) =  p(\sett{x}|\sett{z})p(\sett{y}|\sett{z}) \text{ and } p(\sett{x}|\sett{y},\sett{z})=  p(\sett{x}|\sett{z})
+\]
+for all states of $\sett{x},\sett{y},\sett{z}$. In case the conditioning set is empty we may also write $\indep{\sett{x}}{\sett{y}}$ for $\cindep{\sett{x}}{\sett{y}}{\emptyset}$, in which case $\sett{x}$ is (unconditionally) independent of $\sett{y}$.
+
+\head{Conditional independence does not imply marginal independence}
+
+\[
+p(x,y)=\sum_z \underbrace{p(x|z)p(y|z)}_{\text{cond. indep.}} p(z) \neq  \underbrace{\sum_z p(x|z)p(z)}_{p(x)}\underbrace{\sum_z p(y|z)p(z)}_{p(y)}
+\]
+
+\head{Conditional dependence}
+If  $\sett{x}$ and $\sett{y}$ are {not} conditionally independent, they are conditionally dependent. This is written
+\[
+\cdep{\sett{x}}{\sett{y}}{\sett{z}}
+\]
+
+Similarly $\cdep{\sett{X}}{\sett{Y}}{\emptyset}$ can be written as $\depp{\sett{X}}{\sett{Y}}$.
+
+\end{frame}
+
+\begin{frame}{Conditional Independence example}
+Based on a survey of households in which the husband and wife each own a car, it is found that:
+\[
+\cindep{\text{wife's car type}}{\text{husband's car type}}{\text{family income}}
+\]
+There are 4 car types, the first two being `cheap' and the last two being `expensive'. Using $w$ for the wife's car type and $h$ for the husband's:
+\[
+p(w|inc=\st{low})=\vcccc{0.7}{0.3}{0}{0}, \hcm p(w|inc=\st{high})=\vcccc{0.2}{0.1}{0.4}{0.3}
+\]
+\[
+p(h|inc=\st{low})=\vcccc{0.2}{0.8}{0}{0}, \hcm p(h|inc=\st{high})=\vcccc{0}{0}{0.3}{0.7}
+\]
+\[
+p(inc=\st{low})=0.9
+\]
+\end{frame}
+\begin{frame}{Conditional Independence example}
+Then the marginal distribution $p(w,h)$ is
+\[
+p(w,h)=\sum_{inc}p(w|inc)p(h|inc)p(inc)
+\]
+giving\\
+
+\scalebox{0.9}{
+\[
+p(w,h)=\left(\begin{array}{cccc}
+  0.126 & 0.504 & 0.006 & 0.014 \\
+  0.054 & 0.216 & 0.003 & 0.007 \\
+  0 & 0 & 0.012 & 0.028 \\
+  0 & 0 & 0.009 & 0.021
+\end{array}\right)
+\]}\\
+\vspace{5mm}
+From this we can find the marginals and calculate\\
+\vspace{5mm}
+\scalebox{0.9}{
+\[
+p(w)p(h)=\left(\begin{array}{cccc}
+  0.117 & 0.468 & 0.0195 & 0.0455 \\
+  0.0504 & 0.2016 & 0.0084 & 0.0196 \\
+  0.0072 & 0.0288 & 0.0012 & 0.0028 \\
+  0.0054 & 0.0216 & 0.0009 & 0.0021
+\end{array}\right)
+\]
+}\newl
+\newl
+This shows that whilst $\cindep{w}{h}{inc}$, it is not true that $\indep{w}{h}$. For example, even if we don't know the family income, if we know that the husband has a cheap car then his wife must also have a cheap car -- these variables are therefore dependent.
+
+\end{frame}
+
+
+\begin{frame}{Scientific Inference}
+Much of science deals with problems of the form : tell me something about the variable $\theta$ given that I have observed data $\data$ and have some knowledge of the underlying data generating mechanism. Our interest is then the quantity
+\[
+p(\theta|\data) = \frac{p(\data|\theta)p(\theta)}{p(\data)} =  \frac{p(\data|\theta)p(\theta)}{\int_\theta p(\data|\theta)p(\theta)}
+\]
+This shows how from a forward or \myemph{generative model} $p(\data|\theta)$ of the dataset, and coupled with a \myemph{prior} belief $p(\theta)$ about which variable values are appropriate, we can infer the \myemph{posterior} distribution $p(\theta|\data)$ of the variable in light of the observed data.
+
+\head{Generative models in science}
+
+This use of a generative model sits well with physical models of the world which typically postulate how to generate observed phenomena, assuming we know the model. For example, one might postulate how to generate a time-series of displacements for a swinging pendulum but with unknown mass, length and damping constant. Using this generative model, and given only the displacements, we could infer the unknown physical properties of the pendulum, such as its mass, length and friction damping constant.
+\end{frame}
+
+\begin{frame}{Prior, Likelihood and Posterior}
+For data $\data$ and variable $\theta$, \bayes rule tells us how to update our prior beliefs about the variable $\theta$ in light of the data to a posterior belief:
+\[
+\underbrace{p(\theta|\data)}_{\text{posterior}} = \frac{\underbrace{p(\data|\theta)}_{\text{likelihood}}\underbrace{p(\theta)}_{\text{prior}}}{\underbrace{p(\data)}_{\text{evidence}}}
+\]
+The evidence is also called the marginal likelihood.\newl\newl
+
+The term likelihood is used for the probability that a model generates observed data.
+\end{frame}
+
+\begin{frame}{Prior, Likelihood and Posterior}
+More fully, if we condition on the model $M$, we have
+\[
+p(\theta|\data,M) = \frac{p(\data|\theta,M)p(\theta|M)}{p(\data|M)}
+\]
+where we see the role of the likelihood $p(\data|\theta,M)$ and marginal likelihood $p(\data|M)$. The marginal likelihood is also called the model likelihood.\newl
+
+\head{The MAP assignment}
+
+The Most probable A Posteriori (MAP) setting is that which maximises the posterior,
+\[
+\theta_* = \argmax{\theta}{p(\theta|\data,M)}= \argmax{\theta}{p(\theta,\data|M)}
+\]
+\head{The Max Likelihood assignment}
+When $p(\theta|M)=\const$,
+\[
+\theta_*
+= \argmax{\theta}{p(\theta,\data|M)}= \argmax{\theta}{p(\data|\theta,M)}
+\]
+
+\end{frame}
+
+\iffalse
+
+\begin{frame}{Graphs}
+\begin{center}
+\scalebox{0.75}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (x1) at (-1.5,1.5) {$X_1$};
+\node[cont] (x2) at (0,1.5) {$X_2$};
+\node[cont] (x3) at (1.5,1.5) {$X_3$};
+\node[cont] (x4) at (-1.5,0) {$X_4$};
+\node[cont] (x5) at (0,0) {$X_5$};
+\node[cont] (x6) at (1.5,0) {$X_6$};
+\node[cont] (x7) at (-1.5,-1.5) {$X_7$};
+\node[cont] (x8) at (1.5,-1.5) {$X_8$};
+\draw[->](x1) -- (x5); \draw(x2)--(x5); \draw(x3)--(x5); \draw(x5)--(x7);\draw(x5)--(x8);\draw(x6)--(x8);\draw(x1)--(x5);\draw(x7)--(x4);\draw[->](x5)--(x4);
+\end{tikzpicture}}
+\end{center}
+\head{Definition}
+A graph consists of nodes (vertices) and undirected or directed links (edges) between nodes.
+
+\head{Path}
+
+A path from $X_i$ to $X_j$ is a sequence of connected nodes starting at $X_i$ and ending at $X_j$.
+\end{frame}
+
+\begin{frame}{Directed Graphs}
+All the edges are directed:
+\begin{center}
+\scalebox{0.6}{
+\begin{tikzpicture}[dgraph]
+\node[font=\Large] at (0,2.3) {Directed Acyclic Graph};
+\node[cont] (x1) at (-1.5,1.5) {$X_1$};
+\node[cont] (x2) at (0,1.5) {$X_2$};
+\node[cont] (x3) at (1.5,1.5) {$X_3$};
+\node[cont] (x4) at (-1.5,0) {$X_4$};
+\node[cont] (x5) at (0,0) {$X_5$};
+\node[cont] (x6) at (1.5,0) {$X_6$};
+\node[cont] (x7) at (-1.5,-1.5) {$X_7$};
+\node[cont] (x8) at (1.5,-1.5) {$X_8$};
+\draw(x1) -- (x5); \draw(x2)--(x5); \draw(x3)--(x5); \draw(x5)--(x7);\draw(x5)--(x8);\draw(x6)--(x8);\draw(x1)--(x5);\draw(x7)--(x4);draw(x5)--(x4)
+\end{tikzpicture}
+\hspace{1cm}
+\begin{tikzpicture}[dgraph]
+\node[font=\Large] at (0,2.3) {Directed Cyclic Graph};
+\node[cont] (x1) at (-1.5,1.5) {$X_1$};
+\node[cont] (x2) at (0,1.5) {$X_2$};
+\node[cont] (x3) at (1.5,1.5) {$X_3$};
+\node[cont] (x4) at (-1.5,0) {$X_4$};
+\node[cont] (x5) at (0,0) {$X_5$};
+\node[cont] (x6) at (1.5,0) {$X_6$};
+\node[cont] (x7) at (-1.5,-1.5) {$X_7$};
+\node[cont] (x8) at (1.5,-1.5) {$X_8$};
+\draw(x1) -- (x5); \draw(x2)--(x5); \draw(x3)--(x5); \draw(x5)--(x7);\draw(x5)--(x8);\draw(x6)--(x8);\draw(x1)--(x5);\draw(x7)--(x4);
+{\myred\draw(x4)--(x5);}
+\end{tikzpicture}
+}
+\end{center}
+\head{DAG} Directed Acyclic Graph: Graph in which by following the direction of the arrows a node will never be visited more than once.
+
+\head{Parents and Children:} $X_i$ is a parent of $X_j$ if there is a link from $X_i$ to $X_j$. $X_i$ is a child of $X_j$ if there is a link from $X_j$ to $X_i$.
+
+\head{Ancestors and Descendants:} The ancestors of a node $X_i$ are the nodes with a directed path ending at $X_i$. The descendants of $X_i$
+are the nodes with a directed path beginning at $X_i$.
+\end{frame}
+\begin{frame}{Undirected Graph}
+All the edges are undirected:
+\begin{center}
+\scalebox{0.75}{
+\hskip1.4cm
+\begin{tikzpicture}[ugraph]
+%\node[font=\Large] at (1.2,2.8) {Undirected Graph};
+\node[cont] (x1) at (0,2) {$X_1$};
+\node[cont] (x2) at (2,2) {$X_2$};
+\node[cont] (x3) at (2,0) {$X_3$};
+\node[cont] (x4) at (0,0) {$X_4$};
+\node[cont] (x5) at (3,1) {$X_5$};
+\draw(x1) -- (x2);\draw(x1) -- (x3); \draw(x1) -- (x4);
+\draw(x2) -- (x3); \draw(x2) -- (x4);
+\draw(x3) -- (x4); \draw(x2)--(x5);\draw(x3)--(x5);
+\end{tikzpicture}}
+\end{center}
+\head{Clique}
+A clique is a fully connected subset of nodes. $(X_1,X_2,X_4)$ forms a (non-maximal) clique.
+\head{Maximal Clique} Clique which is not a subset of a larger clique. $(X_1,X_2,X_3,X_4)$ and $(X_2,X_3,X_5)$ are both maximal cliques.
+\end{frame}
+
+\iffalse
+\begin{frame}{Connectivity}
+
+\head{Connected graph} There is a path between every pair of vertices:
+\begin{center}
+\scalebox{0.75}{
+\hskip1.4cm
+\begin{tikzpicture}[ugraph]
+\node[cont] (x1) at (0,2) {$X_1$};
+\node[cont] (x2) at (2,2) {$X_2$};
+\node[cont] (x3) at (2,0) {$X_3$};
+\node[cont] (x4) at (0,0) {$X_4$};
+\node[cont] (x5) at (3,1) {$X_5$};
+\draw(x1) -- (x2);\draw(x1) -- (x3); \draw(x1) -- (x4);
+\draw(x2) -- (x3); \draw(x2) -- (x4);
+\draw(x3) -- (x4); \draw(x2)--(x5);\draw(x3)--(x5);
+\end{tikzpicture}}
+\end{center}
+
+\head{Connected components} In a non-connected graph, the connected components are the connected-subgraphs:
+\begin{center}
+\scalebox{0.75}{
+\hskip1.4cm
+\begin{tikzpicture}[ugraph]
+\node[cont] (x1) at (0,2) {$X_1$};
+\node[cont] (x2) at (2,2) {$X_2$};
+\node[cont] (x3) at (2,0) {$X_3$};
+\node[cont] (x4) at (0,0) {$X_4$};
+\node[cont] (x5) at (3,1) {$X_5$};
+\draw(x1) -- (x2);
+\draw(x1) -- (x4);
+\draw(x2) -- (x4);
+\draw(x3)--(x5);
+\end{tikzpicture}}
+\end{center}
+$(X_1,X_2,X_4)$ and $(X_3,X_5)$ are the two connected components.
+\end{frame}
+\fi
+
+\begin{frame}{Connectedness}
+\head{Singly-connected} There is only one path from any node $a$ to another other node $b$
+\begin{center}
+\scalebox{0.75}{
+\hskip1.4cm
+\begin{tikzpicture}[ugraph]
+\node[cont] (x1) at (0,2) {$X_1$};
+\node[cont] (x2) at (2,2) {$X_2$};
+\node[cont] (x3) at (2,0) {$X_3$};
+\node[cont] (x4) at (0,0) {$X_4$};
+\node[cont] (x5) at (3,1) {$X_5$};
+\draw(x1) -- (x3);
+\draw(x2) -- (x4);
+\draw(x3) -- (x4); \draw(x2)--(x5);
+\end{tikzpicture}}
+\end{center}
+
+\head{Multiply-connected} A graph is multiply-connected if it is not singly-connected:
+\begin{center}
+\scalebox{0.75}{
+\hskip1.4cm
+\begin{tikzpicture}[ugraph]
+\node[cont] (x1) at (0,2) {$X_1$};
+\node[cont] (x2) at (2,2) {$X_2$};
+\node[cont] (x3) at (2,0) {$X_3$};
+\node[cont] (x4) at (0,0) {$X_4$};
+\node[cont] (x5) at (3,1) {$X_5$};
+\draw(x1) -- (x2);\draw(x1) -- (x3); \draw(x1) -- (x4);
+\draw(x2) -- (x3); \draw(x2) -- (x4);
+\draw(x3) -- (x4); \draw(x2)--(x5);\draw(x3)--(x5);
+\end{tikzpicture}}
+\end{center}
+\end{frame}
+\fi
+\end{document} 

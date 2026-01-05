@@ -1,0 +1,567 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Background Mathematics\titlefootnote}
+\date{}
+\begin{document}
+\frame{\titlepage}
+
+\begin{frame}{Matrices}
+
+An $m\times n$ matrix $\m{A}$ is a collection of scalar values arranged in a rectangle of $m$ rows and $n$ columns.
+\[
+\left(
+  \begin{array}{cccc}
+    a_{11} & a_{12} & \cdots & a_{1n} \\
+    a_{21} & a_{22} & \cdots &  a_{2n}\\
+    \vdots & \vdots & \ddots &  \vdots\\
+    a_{m1} &  a_{m2}& \cdots & a_{mn} \\
+  \end{array}
+\right)
+\]
+The $i$, $j$ element of matrix $\m{A}$ can be written $A_{ij}$ or more conventionally $a_{ij}$. Where more clarity is required, one may write $\sq{\m{A}}_{ij}$ (for example $\sq{\minv{A}}_{ij}$).
+\head{Matrix addition}
+For two matrix $\m{A}$ and $\m{B}$ of the same size,
+\bueq
+\sq{\m{A}+\m{B}}_{ij}= \sq{\m{A}}_{ij}+\sq{\m{B}}_{ij}
+\eueq
+\end{frame}
+
+\begin{frame}{Matrix multiplication}
+For an $l$ by $n$ matrix $\m{A}$ and an $n$ by $m$ matrix $B$, the product $\m{AB}$ is
+the $l$ by $m$ matrix with elements
+\bueq
+\sq{\m{AB}}_{ik} =  \sum_{j=1}^n \sq{\m{A}}_{ij}\sq{\m{B}}_{jk}\,;
+\quad\quad  i = 1,\ldots,l\quad k = 1,\ldots,m\,.
+\eueq
+In general $\m{BA}\neq \m{AB}$. When $\m{BA}=\m{AB}$ we say they $\m{A}$ and $\m{B}$ commute.
+\begin{multline*}
+\left(
+  \begin{array}{ccc}
+    a_{11} & a_{12} & a_{13} \\
+    a_{21} & a_{22} & a_{23} \\
+    a_{31} & a_{32} & a_{33} \\
+  \end{array}
+\right)
+\left(
+  \begin{array}{ccc}
+    b_{11} & b_{12} \\
+    b_{21} & b_{22} \\
+    b_{31} & b_{32}  \\
+  \end{array}
+\right)\\
+=\left(
+  \begin{array}{ccc}
+    a_{11}b_{11}+a_{12}b_{21}+a_{13}b_{31} & a_{11}b_{12}+a_{12}b_{22}+a_{13}b_{32} \\
+a_{21}b_{11}+a_{22}b_{21}+a_{23}b_{31} & a_{21}b_{12}+a_{22}b_{22}+a_{23}b_{32} \\
+a_{31}b_{11}+a_{32}b_{21}+a_{33}b_{31} & a_{31}b_{12}+a_{32}b_{22}+a_{33}b_{32} \\
+  \end{array}
+\right)
+\end{multline*}
+\end{frame}
+
+\begin{frame}{Identity} The matrix $\Id$ is the identity matrix, necessarily square, with $1$'s on the diagonal and $0$'s everywhere else. For clarity we may also write $\Id_m$ for a square $m\times m$ identity matrix. Then for an $m\times n$ matrix $\m{A}$, $\Id_m\m{A}=\m{A}\Id_n=\m{A}$. The identity matrix has elements $\sq{\m{\Id}}_{ij}=\delta_{ij} $ given by the Kronecker delta:
+\bueq
+\delta_{ij} \equiv \left\{\begin{array}{cc}
+                            1 & i=j \\
+                            0 & i\neq j
+                          \end{array}\right.
+\eueq
+\[
+\m{I} =
+\left(
+  \begin{array}{cccc}
+    1 & 0 & \cdots & 0 \\
+    0 & 1 & \cdots &  0\\
+    \vdots & \vdots & \ddots &  \vdots\\
+    0 &  0& \cdots & 1 \\
+  \end{array}
+\right)
+\]
+\end{frame}
+
+
+\begin{frame}{Transpose}
+The transpose $\m{B}\trans$ of the $n$ by $m$ matrix $\m{B}$ is the $m$ by $n$ matrix $D$
+with components
+\bueq
+\sq{\m{B}\trans}_{kj} = \m{B}_{jk}\,;
+ \quad\quad  k = 1,\ldots,m\quad j = 1,\ldots,n\;.
+\eueq
+${\br{\m{B}\trans}}\trans = \m{B}$ and $\br{\m{A}\m{B}}\trans = \m{B}\trans\m{A}\trans$. If the shapes of the matrices $\m{A}$,$\m{B}$ and $\m{C}$ are such that it makes sense to calculate the product $\m{A}\m{B}\m{C}$, then
+\bueq
+\br{\m{A}\m{B}\m{C}}\trans = \m{C}\trans\m{B}\trans\m{A}\trans
+\eueq
+
+\end{frame}
+
+
+
+\begin{frame}{Vector algebra}
+\head{Vectors}
+Let $\v{x}$ denote the $n$-dimensional column vector with components
+\[
+\left(
+  \begin{array}{c}
+    x_1 \\
+    x_2 \\
+    \vdots \\
+    x_n \\
+  \end{array}
+\right)
+\]
+A vector can be considered a $n\times 1$ matrix.
+\head{Addition}
+
+\[
+\v{x}+\v{y} = \left(
+  \begin{array}{c}
+    x_1 \\
+    x_2 \\
+    \vdots \\
+    x_n \\
+  \end{array}
+\right)
+ + \left(
+  \begin{array}{c}
+    y_1 \\
+    y_2 \\
+    \vdots \\
+    y_n \\
+  \end{array}
+\right)
+=
+\left(
+  \begin{array}{c}
+    x_1+y_1 \\
+    x_2+y_2\\
+    \vdots \\
+    x_n+y_n \\
+  \end{array}
+\right)
+\]
+\end{frame}
+\begin{frame}{Scalar product}
+\bueq    \v{w}\cdot\v{x} = \sum_{i=1}^n w_i x_i = \v{w}\trans\v{x}\eueq
+The length of a vector is denoted $\mod{\v{x}}$, the squared length is given by
+\bueq    \mod{\v{x}}^2 = \v{x}\trans\v{x} = \v{x}^2 = {x_1^2+x_2^2+\cdots+x_n^2}
+\eueq
+A unit vector $\v{x}$ has $\v{x}\trans\v{x}=1$. The scalar product has a natural geometric interpretation as:
+\bueq    \v{w}\cdot\v{x} = \mod{\v{w}} \mod{\v{x}} \cos(\theta)
+\eueq
+where $\theta$ is the angle between the two vectors. Thus if the lengths of two vectors are fixed their inner product is largest when $\theta = 0$, whereupon one vector is a constant multiple of the other. If the scalar product $\v{x}\trans\v{y}=0$, then $\v{x}$ and $\v{y}$ are orthogonal.
+\end{frame}
+
+\begin{frame}{Linear dependence}
+A set of vectors $\v{x}^1,\ldots, \v{x}^n$ is linearly dependent if there exists a vector $\v{x}^j$ that can be expressed as a linear combination of the other vectors. If the only solution to \bueq
+\sum_{i=1}^n \alpha_i \v{x}^i = \v{0}
+\eueq
+is for all $\alpha_i=0,i=1,\ldots,n$, the vectors $\v{x}^1,\ldots, \v{x}^n$ are linearly independent.
+\end{frame}
+
+\begin{frame}{Projections}
+%
+Suppose we wish to resolve the vector $\v{a}$ into its components along the orthogonal directions specified by the unit vectors $\v{e}$ and $\v{e}^*$. That is $\modv{e} = \modv{e}^*=1$ and $\ipv{e}{e^*}=0$. We are required to find the scalar values $\alpha$ and $\beta$ such
+that
+%
+\[
+\v{a} = \alpha \v{e} + \beta \v{e}^*
+\]
+\[
+\ipv{a}{e} = \alpha \ipv{e}{e} + \beta \ipv{e^*}{e}, \hspace{1cm} \ipv{a}{e^*} = \alpha \ipv{e}{e^*} + \beta \ipv{e^*}{e^*}
+\]
+From  orthogonality and unit lengths of the vectors $\v{e}$ and
+$\v{e}^*$, this becomes
+%
+\[
+\ipv{a}{e} = \alpha, \hspace{1cm} \ipv{a}{e^*} = \beta
+\]
+%
+Hence
+%
+\[
+\v{a} = \br{\ipv{a}{e}} \v{e} + \br{\ipv{a}{e}^*}\v{e}^*
+\]
+%
+The projection of a vector $\v{a}$ onto a direction
+specified by general $\v{f}$ is $\frac{\v{a}\cdot{\v{f}}}{\modv{f}^2}\v{f}$.
+%
+\end{frame}
+
+
+\begin{frame}{Determinant}
+
+For a square matrix $\m{A}$, the determinant is the volume of the transformation of the matrix $\m{A}$ (up to a sign change). That is, we take a hypercube of unit volume and map each vertex under the transformation. The volume of the resulting object is defined as the determinant. Writing $\sq{\m{A}}_{ij}=a_{ij}$,
+\[
+\textrm{det}\twomat{a_{11}}{a_{12}}{a_{21}}{a_{22}} = a_{11}a_{22} -a_{21}a_{12}
+\]
+%
+The determinant in the $\br{3\times 3}$ case has the form
+%
+\[
+a_{11}\textrm{det}\twomat{a_{22}}{a_{23}}{a_{32}}{a_{33}}-
+a_{12}\textrm{det}\twomat{a_{21}}{a_{23}}{a_{31}}{a_{33}}
++a_{13}\textrm{det}\twomat{a_{21}}{a_{22}}{a_{31}}{a_{32}}
+\]
+More generally, the determinant can  be computed recursively as an expansion along the top row of determinants of reduced matrices.
+
+The absolute value of the determinant is the volume of the transformation.
+\bueq
+\det{\m{A}\trans} = \det{\m{A}}
+\eueq
+For square matrices $\m{A}$ and $\m{B}$ of equal dimensions,
+\bueq
+\det{\m{A}\m{B}} =\det{\m{A}}\det{\m{B}}, \ocm \det{\Id}=1 \Rightarrow \det{\minv{A}} = 1/\det{\m{A}}\eueq
+\end{frame}
+
+
+\begin{frame}{Matrix inversion}
+For a square matrix $\m{A}$, its inverse satisfies
+\[
+\minv{A} \m{A} = \Id = \m{A}\minv{A}
+\]
+It is not always possible to find a matrix $\minv{A}$ such that $\minv{A} \m{A} = \Id$, in which case $\m{A}$ singular. Geometrically, singular matrices correspond to projections: if we transform each of the vertices $\v{v}$ of a binary hypercube using $\m{A}\v{v}$, the volume of the transformed hypercube is zero ($\m{A}$ has determinant zero). Given a vector $\v{y}$ and a singular transformation, $\m{A}$, one cannot uniquely identify a vector $\v{x}$ for which $\v{y}=\m{A}\v{x}$. Provided the inverses exist
+\bueq
+\minv{\br{AB}} = \minv{B}\minv{A}
+\eueq
+%
+\head{Pseudo inverse}
+For a non-square matrix $\m{A}$ such that $\m{A}\m{A}\trans$ is invertible,
+\bueq
+\m{A}^\dag = \m{A}\trans\br{\m{A}\m{A}\trans}^{-1}
+\eueq
+satisfies $\m{A}\m{A}^\dag=\Id$.
+\end{frame}
+
+\begin{frame}{Solving Linear Systems}
+\head{Problem}
+Given square $N\times N$ matrix $\m{A}$ and vector $\v{b}$, find the vector $\v{x}$ that satisfies
+\[
+\m{A}\v{x}=\v{b}
+\]
+\head{Solution}
+Algebraically, we have the inverse:
+\[
+\v{x}=\minv{A}\v{b}
+\]
+In practice, we solve solve for $\v{x}$ numerically using Gaussian Elimination -- more stable numerically.
+\head{Complexity}
+Solving a linear system is $\bigo{N^3}$ -- can be very expensive for large $N$. Approximate methods include conjugate gradient and related approaches.
+\end{frame}
+
+\begin{frame}{Matrix rank}
+For an $m\times n$ matrix $\m{X}$ with $n$ columns, each written as an $m$-vector:
+\bueq
+\m{X} = \sq{\v{x}^1,\ldots,\v{x}^n}
+\eueq
+the rank of $\m{X}$ is the maximum number of linearly independent columns (or equivalently rows).
+
+\head{Full rank}
+
+An $n\times n$ square matrix is full rank if the rank is $n$, in which case the matrix is must be non-singular. Otherwise the matrix is reduced rank and is singular.
+\end{frame}
+
+\begin{frame}{Trace and Det}
+\bueq
+\trace{\m{A}} = \sum_i A_{ii} = \sum_i \lambda_i
+\eueq
+where $\lambda_i$ are the eigenvalues of $\m{A}$.
+\[
+\det{\m{A}} = \prod_{i = 1}^{n} \lambda_i
+\]
+A matrix is singular if it has a zero eigenvalue.
+\head{Trace-Log formula}
+For a positive definite matrix $\m{A}$,
+\bueq
+\trace{\log\m{A}} \equiv \log\det{\m{A}}
+\eueq
+The above logarithm of a matrix is {not} the element-wise logarithm. In general  for an analytic function $f(x)$, $f(\m{M})$ is defined via the power-series expansion of the function. On the right, since $\det{\m{A}}$ is a scalar, the logarithm is the standard logarithm of a scalar.
+\end{frame}
+
+\begin{frame}{Orthogonal matrix}
+A square matrix $\m{A}$ is orthogonal if
+\[
+\m{A}\m{A}\trans = \Id = \m{A}\trans\m{A}
+\]
+From the properties of the determinant, we see therefore that an orthogonal matrix has determinant $\pm 1$ and hence corresponds to a volume preserving transformation.
+\end{frame}
+
+
+
+
+\begin{frame}{Linear transformations}
+\head{Cartesian coordinate system}
+Define $\v{u}_i$ to be the vector with zeros everywhere expect for the $i^{th}$ entry, then
+a vector can be expressed as $\v{x}=\sum_i x_i \v{u}_i$.
+
+\head{Linear transformation}
+A linear transformation of $\v{x}$ is given by matrix multiplication by some matrix $\m{A}$
+\[
+\m{A}\v{x}=\sum_i x_i \m{A}\m{u}_i = \sum_i x_i \v{a}_i
+\]
+where $\v{a}_i$ is the $i^{th}$ column of $\m{A}$.
+\end{frame}
+
+
+\begin{frame}{Eigenvalues and eigenvectors}
+For an $n\times n$ square matrix $\m{A}$, $\v{e}$ is an eigenvector of $\m{A}$ with eigenvalue $\lambda$ if
+\[
+\m{A}\v{e} = \lambda \v{e}
+\]
+For an $\br{n\times n}$ dimensional matrix, there are (including repetitions) $n$ eigenvalues, each with a corresponding eigenvector.  We can write
+\[
+\underbrace{\br{\m{A} - \lambda\Id}}_{\m{B}} \v{e} = \v{0}
+\]
+If $\m{B}$ has an inverse, then the only solution is $\v{e} =\minv{B}\v{0} = \v{0}$, which trivially satisfies the eigen-equation. For any non-trivial solution we therefore need $\m{B}$ to be non-invertible.  Hence  $\lambda$ is an eigenvalue of $\m{A}$ if
+\[
+\det{\m{A}-\lambda\Id} = 0
+\]
+It may be that for an eigenvalue $\lambda$ the eigenvector is not unique and there is a space of corresponding vectors.
+\end{frame}
+
+
+\begin{frame}{Spectral decomposition}
+A real symmetric matrix $N\times N$ $\m{A}$ has an eigen-decomposition
+\[
+\m{A} = \sum_{i = 1}^{n} \lambda_i \v{e}_i\v{e}_i\trans
+\]
+where $\lambda_i$ is the eigenvalue of eigenvector $\v{e}_i$ and the eigenvectors form an orthogonal set,
+\bueq
+\br{\v{e}^i}\trans\v{e}^j =  \delta_{ij}\br{\v{e}^i}\trans\v{e}^i
+\eueq
+%\subsection{Eigen Decomposition}
+In matrix notation \bueq
+\m{A} = \m{E}\m{\Lambda}\m{E}\trans
+\eueq
+where $\m{E}$ is the orthogonal matrix of eigenvectors and $\m{\Lambda}$ the corresponding diagonal eigenvalue matrix. More generally, for a square non-symmetric `diagonalisable' $\m{A}$ we can write
+\bueq
+\m{A} = \m{E} \m{\Lambda} \minv{E}
+\eueq
+\head{Computational Complexity}
+It generally takes $\bigo{N^3}$ time to compute the eigen-decomposition.
+\end{frame}
+
+
+\begin{frame}{Singular Value Decomposition}
+The SVD decomposition of a $n\times p$ matrix $\m{X}$ is
+\bueq
+\m{X} = \m{U}\m{S}\m{V}\trans
+\eueq
+where $\dim{\m{U}}=n\times n$ with  $\m{U}\trans\m{U} = \Id_{n}$. Also
+$\dim{\m{V}}=p\times p$ with  $\m{V}\trans\m{V}=\Id_p$. The matrix $\m{S}$ has $\dim{\m{S}}=n\times p$ with zeros everywhere except on the diagonal entries. The singular values are the diagonal entries $\sq{\m{S}}_{ii}$ and are positive. The singular values are ordered so that the upper left diagonal element of $\m{S}$ contains the largest singular value.
+\head{Computational Complexity}
+It generally takes $\bigo{\max\br{n,p} \br{\min\br{n,p}}^2}$ time to compute the SVD-decomposition.
+\end{frame}
+
+
+\begin{frame}{Positive definite matrix}
+A symmetric matrix $\m{A}$ with the property that $\v{x}\trans\m{A}\v{x} \geq 0$
+for any vector $\v{x}$ is called positive \semidefinite. A symmetric matrix $\m{A}$, with the property that $\v{x}\trans\m{A} \v{x} > 0$ for any vector $\v{x}\neq 0$ is called positive definite.  A positive definite matrix has full rank and is thus invertible.
+
+
+\head{Eigen-decomposition}
+Using the eigen-decomposition of $\m{A}$,
+\bueq
+\v{x}\trans\m{A}\v{x} = \sum_i \lambda_i \v{x}\trans\v{e}^i
+(\v{e}^i)\trans\v{x} = \sum_i \lambda_i\br{\v{x}\trans\v{e}^i}^2
+\eueq
+which is greater than zero if and only if all the eigenvalues are positive. Hence $\m{A}$ is positive definite if and only if all its eigenvalues are positive.
+\end{frame}
+
+\begin{frame}{Multivariate Calculus}
+\head{Partial derivative}
+Consider a function of $n$ variables, $f(x_1, x_2, \ldots ,x_n)$ or
+$f(\v{x})$. The partial derivative of $f$ \wrt $x_i$ is
+defined as the following limit (when it exists)
+\bueq
+\pdo{f}{x_i}= \lim_{h \rightarrow 0} \frac{f(x_1,\ldots, x_{i-1}, x_i+h,x_{i+1}, \ldots, x_n)- f(\v{x})}{h}
+\eueq
+\head{Gradient vector}
+For function $f$ the gradient is denoted $\grad f$ or $\bfg$:
+\[  \grad f(\v{x}) \equiv \bfg(\v{x}) \equiv \left( \begin{array}{c}
+                                                  \pdo{f}{x_1}  \\ \vdots \\
+                                                  \pdo{f}{x_n}
+                                                  \end{array}
+                                                  \right)
+\]
+\end{frame}
+\begin{frame}{Interpreting the gradient vector}
+
+Consider a function $f(\v{x})$ that depends on a vector $\v{x}$. We are interested in how the function changes when the vector $\v{x}$ changes by a small amount : $\v{x}\rightarrow\v{x}+\bolddelta$, where $\bolddelta$ is a vector whose length is very small:
+\[
+f\br{\v{x}+\bolddelta} = f(\v{x}) + \sum_i \delta_i \pdiff{f}{x_i} + O\br{{\bolddelta}^2}
+\]
+We can interpret the summation above as the scalar product between
+the vector $\nabla f$ with components
+$[\nabla f]_i=\pdiff{f}{x_i}$ and $\bolddelta$.
+\[
+f\br{\v{x}+\bolddelta} = f(\v{x}) + (\nabla f)\trans\bolddelta
++ O\br{{\bolddelta}^2}
+\]
+\end{frame}
+
+\begin{frame}{Interpreting the Gradient}
+\begin{figure}[t]
+\bmp{0.4\tw}
+\begin{center}
+\includegraphics[width=0.7\tw]{grad}
+\end{center}
+\emp
+\bmp{0.6\tw}
+\caption{Interpreting the gradient. The ellipses are contours of constant function value, $f=\const$ At any point $\v{x}$, the gradient vector $\grad f(\v{x})$ points along the direction of maximal increase of the function.} \label{fig:grad}
+\emp
+\end{figure}
+The gradient points along the direction in which the function increases most rapidly. Why? Consider a direction $\hat{\v{p}}$ (a unit length vector). Then a displacement, $\delta$ units along this direction changes the function value to
+\bueq
+f(\v{x}+\delta\hat{\v{p}})\approx f(\v{x}) + \delta\grad
+f(\v{x})\cdot \hat{\v{p}}
+\eueq
+The direction $\hat{\v{p}}$ for which the function has the largest
+change is that which maximises the overlap
+\bueq
+\grad f(\v{x})\cdot \hat{\v{p}} = | \grad f(\v{x})| |\hat{\v{p}}|
+\cos \theta =  | \grad f(\v{x})| \cos \theta
+\eueq
+where $\theta$ is the angle between $\hat{\v{p}}$ and $\grad
+f(\v{x})$. The overlap is maximised when $\theta=0$, giving
+$\hat{\v{p}} = \grad f(\v{x}) /|\grad f(\v{x})|$. Hence, the
+direction along which the function changes the most rapidly is
+along $\grad f(\v{x})$.
+\end{frame}
+\begin{frame}{Higher derivatives}
+
+The `second-derivative' of an $n$-variable function is defined by
+\bueq  \pdu{x_i} \left( \pdo{f}{x_j} \right) \qquad i = 1, \ldots, n; \; \;
+j = 1, \ldots ,n\eueq
+which is usually written
+\bueq  \frac{\partial^2 f}{\partial x_i \partial x_j }, \;  \; i \neq j
+\qquad \pdt{f}{x_i}, \; \;  i = j \eueq
+
+If the partial derivatives $\partial f/ \partial x_i$,
+$\partial f/ \partial x_j$ and $\partial^2 f/\partial x_i \partial x_j$
+are continuous, then $\partial^2 f/\partial x_i \partial x_j$ exists
+and
+\bueq \partial^2 f/\partial x_i \partial x_j =
+ \partial^2 f/\partial x_j \partial x_i\,.
+\eueq
+This is also denoted by $\nabla\nabla f$. These $n^2$ second partial derivatives are represented by a square, symmetric  matrix called the Hessian
+matrix of $f(\v{x})$.
+\bueq  \m{H}_f(\v{x}) = \left(
+                                          \begin{array}{ccc}
+                                          \pdt{f}{x_1} & \ldots & \pdsd{f}{x_1}{x_n} \\
+                                          \vdots & & \vdots \\
+                                          \pdsd{f}{x_1}{x_n} & \ldots & \pdt{f}{x_n} \\
+                                          \end{array}
+                                          \right)
+\eueq
+\end{frame}
+\begin{frame}{Chain rule}
+Let each $x_j$ be parameterized by $u_1, \ldots, u_m$, \ie $x_j = x_j(u_1, \ldots, u_m)$.
+\bueq  \pdo{f}{u_{\alpha}} = \sum_{j=1}^n \pdo{f}{x_j} \pdo{x_j}{u_{\alpha}} \eueq
+or in vector notation
+\bueq  \pdu{u_{\alpha}} f(\v{x}(\bfu)) = \grad f\trans (\v{x}(\bfu))\pdo{\v{x}(\bfu)}{u_{\alpha}} \eueq
+
+\end{frame}
+
+\begin{frame}{Matrix calculus}
+
+For matrices $\m{A}$ and $\m{B}$
+\bueq
+\pdif{\trace{\m{AB}}}{\m{A}} \equiv \m{B}\trans
+\eueq
+\bueq
+\partial \log\det{\m{A}} = \partial \trace{\log\m{A}}  = \trace{\inv{\m{A}}\partial \m{A}}
+\eueq
+So that
+\bueq
+\pdif{\log\det{\m{A}}}{\m{A}} = \minvt{A}
+\eueq
+For an invertible matrix $\m{A}$,
+\bueq
+\partial \inv{\m{A}} \equiv -\minvt{A}\partial\m{A}\inv{\m{A}}
+\eueq
+\end{frame}
+
+
+\begin{frame}{Numerical issues: rounding error}
+\begin{itemize}
+\item Often in machine learning we have a large number of terms to sum, for example when computing the log likelihood for a large number of datapoints.
+\item It's good to be aware of potential numerical limitations and ways to improve accuracy, should this be a problem. Double floats have a relative error of around $1\times 10^{-16}$. 
+\item Operations that are mathematical identities may not remain so. For example
+\[
+\sum_{n} x_i^nx_j^n
+\]
+should give rise to a symmetric matrix. However, this symmetry can be lost due to roundoff.
+\item In general, it's worth checking key points in your code for such issues.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Numerical issues: rounding error}
+\begin{itemize}
+\item 
+Consider
+\[
+S=\sum_{i=1}^N x_i
+\]
+If $x_i$ cannot be represented exactly by your machine, round-off error will potentially accumulate in computing $S$.
+\item 
+Let $y$ be an `approximation' to each $x_i$, then
+\[
+S=\sum_{i=1}^N (x_i-y+y) = Ny + \sum_{i=1}^N (x_i-y)
+\]
+If each $x_i$ is close to $y$, then the term $\sum_{i=1}^N (x_i-y)$ is small and the sum is dominated by the numerically more accurate term $Ny$. 
+
+See {\tt testacc.m} for an example.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{{\tt logsumexp}}
+\begin{itemize}
+\item It's common in ML to come across expressions such as 
+\[
+S = \exp(a)+\exp(b)
+\]
+for large (in absolute value) $a$ or $b$. If $a=1000$, Matlab will return $\infty$ ($0$ for $a=-1000$). 
+\item It's not sufficient to simply compute the log:
+\[
+\log S = \log \br{\exp(a)+\exp(b)}
+\]
+since this requires the exponentiation still of each term.
+
+\item Let $m=\max{(a,b)}$. 
+\[
+\log S = m+\log \br{\exp(a-m)+\exp(b-m)}
+\]
+Let's say that $m=a$, then
+\[
+\log S = a+\log\br{1+\exp(b-a)}
+\]
+Since $a>b$ then $\exp(b-a)<1$ and $\log\br{1+\exp(b-a)}<\log 2$. We can compute $\log S$ more accurately this way.
+\item More generally, we define the {\tt logsumexp} function
+\[
+{\tt logsumexp}(\v{x}) = m + \sum_i \log\br{\sum_{i=1}^N \exp(x_i-m)}, \hcm m=\max\br{x_1,\ldots, x_N}
+\]
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{{\tt logsumexp}: example}
+In a classification problem of a 100 dimensional vector $\v{x}$,
+\[
+p(c=i|\v{x})= \frac{e^{-\br{\v{x}-\v{m}_i}^2}}{\sum_j e^{-\br{\v{x}-\v{m}_j}^2} }
+\]
+A naive implementation of this is likely to lead to $\frac{0}{0}$ and a numerical error. 
+\[
+\log p(c=i|\v{x}) = -\br{\v{x}-\v{m}_i}^2 - {\tt logsumexp}(\v{y})
+\]
+where
+\[
+y_j = -\br{\v{x}-\v{m}_j}^2
+\]
+
+\end{frame}
+
+
+
+\end{document} 

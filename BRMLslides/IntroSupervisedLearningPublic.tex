@@ -1,0 +1,636 @@
+\documentclass[10pt,fleqn]{beamer}
+\newcommand{\ml}{Machine Learning}
+\newcommand{\sigs}{\sigma^2}
+
+
+\input{inputs.tex}
+\title{Supervised Learning\titlefootnote}
+
+\begin{document}
+\frame{\titlepage}
+
+\begin{frame}{Utility and Loss}
+
+\begin{itemize}
+\item 
+Given a new input $x^*$, the optimal prediction depends on how costly making an error is. 
+\item  This can be quantified using a loss function (or conversely a utility). 
+\item  In forming a \emph{decision function} $c(x^*)$ that will produce a class label for the new input $x^*$, we don't know the true class, only our {surrogate for this, the predictive} distribution $p(c|x^*)$.
+\item 
+If $U(c^{true},c^{pred})$ represents the utility of making a decision $c^{pred}$ when the truth is $c^{true}$, the expected utility is
+\bueq
+U(c(x^*)) =  \sum_{c^{true}}U(c^{true},c(x^*)) p(c^{true}|x^*)
+\label{eq:ml:expected:util}
+\eueq
+The optimal decision function $c(x^*)$  maximises the expected utility,
+\beq
+c(x^*) = \argmax{c(x^*)}U(c(x^*))
+\label{eq:max:util:dec}
+\eeq
+%One may also consider equivalently a loss $L(c^{true},c(x))$, for which the expected loss with respect to $p(c,x)$ is then termed the \emph{risk}\index{risk}. The optimal decision function is then that which minimises the risk with respect to $\theta$.
+%%%NTS : CHECK TEXTBOOK HERE -- THETA NOT DEFINED?
+
+
+\item 
+In solving for the optimal decision function $c(x^*)$ we are assuming that the model $p(c,x)$ is correct.  However, in practice we typically {don't} know the correct model underlying the data -- all we have is a dataset of examples $\data=\cb{ \br{x^\dataind,c^\dataind}, \dataind=1,\ldots, \Dataind}$ and our domain knowledge.
+
+\end{itemize}
+
+\end{frame}
+
+
+
+\begin{frame}{Zero-one {loss/utility}}
+
+A `count the correct predictions' measure of prediction performance is based on the zero-one utility:
+\bueq
+U(c^{true},c^*) = \left\{\begin{array}{c}
+                    1 \text{ if } c^*=c^{true} \\
+                    0  \text{ if } c^* \neq c^{true}
+                  \end{array} \right.
+\eueq
+For the two class case, we then have the expected utility
+\bueq
+U(c(x^*)) =  \left\{\begin{array}{c}
+                     p(c^{true}=\st{1}|x^*)\text{ for } c(x^*)=\st{1} \\
+                    p(c^{true}=\st{2}|x^*)\text{ for } c(x^*)=\st{2}
+                  \end{array} \right.
+\eueq
+Hence, in order to have the highest expected utility, the decision function $c(x^*)$ should correspond to selecting the highest class probability $p(c|x^*)$:
+\bueq
+c(x^*) = \left\{\begin{array}{ccc}
+                  \st{1} & \textrm{if} & p(c=\st{1}|x^*)> 0.5 \\
+                  \st{2} & \textrm{if} & p(c=\st{2}|x^*)> 0.5
+                \end{array}\right.
+\label{eq:ml:cstar:dec}
+\eueq
+In the case of a tie, either class is selected at random with equal probability.
+\end{frame}
+
+\begin{frame}{General utility functions}
+
+\begin{itemize}
+\item 
+In general, for a two-class problem, we have
+\[
+\begin{tiny}
+U(c(x^*)) =  \left\{\begin{array}{c}
+                     U(c^{true}=\st{1},c^*=\st{1})p(c^{true}=\st{1}|x^*)+ U(c^{true}=\st{2},c^*=\st{1})p(c^{true}=\st{2}|x^*)\text{ for } c(x^*)=\st{1} \\
+                     U(c^{true}=\st{1},c^*=\st{2})p(c^{true}=\st{1}|x^*)+ U(c^{true}=\st{2},c^*=\st{2})p(c^{true}=\st{2}|x^*)\text{ for } c(x^*)=\st{2}
+                  \end{array} \right.
+\end{tiny}
+\]
+and the optimal decision function $c(x^*)$ chooses that class with highest expected utility.
+
+
+
+
+\item
+One can readily generalise this to multiple-class situations using a \emph{utility matrix} with elements
+\bueq
+U_{ij} = U(c^{true}=i,c^{pred}=j)
+\eueq
+where the $i,j$ element of the matrix contains the utility of predicting class $j$ when the true class is $i$.  
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Asymmetric Utility}
+\begin{itemize}
+\item In some applications the utility matrix is highly non-symmetric. 
+
+\item Consider a medical scenario in which we are asked to predict whether or not the patient has cancer $\dom{c}=\cb{\st{cancer},\st{benign}}$. 
+
+\item 
+If the true class is cancer yet we predict benign, this could have terrible consequences for the patient. On the other hand, if the class is benign yet we predict cancer, this may be less disastrous for the patient.
+
+\item Such asymmetric utilities can favour conservative decisions -- in the cancer case, we would be more inclined to decide the sample is cancerous than benign, even if the predictive probability of the two classes is equal.
+\end{itemize}
+\end{frame}
+
+
+
+
+\begin{frame}{Squared loss/utilty}
+\begin{itemize}
+\item
+In regression problems, for a real-valued prediction $y^{pred}$ and truth $y^{true}$, a common loss function is the squared loss
+\beq
+L(y^{true},y^{pred})= \br{y^{true} -y^{pred}}^2
+\eeq
+\item 
+The above decision framework then follows through, replacing summation with integration for the continuous variables.
+\item 
+For an output prediction given an input $x$, 
+\[
+L(y^{pred})= \int \br{y^{true} -y^{pred}}^2 p(y^{true}|x) dy^{true}
+\]
+This loss is minimized by setting
+\[
+y^{pred}=\int y^{true}p(y^{true}|x)dy^{true}
+\]
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Using the empirical distribution}
+\begin{itemize}
+\item
+A direct approach to not knowing the correct model $p^{true}(c,x)$ is to replace it with the \emph{empirical distribution}
+\bueq
+p(c,x|\data) = \frac{1}{\Dataind}\sum_{\dataind=1}^\Dataind \delta\br{c,c^\dataind}\delta\br{x,x^\dataind}
+\eueq
+\item 
+That is, we assume that the underlying distribution is approximated by placing equal mass on each of the points $(x^\dataind,c^\dataind)$ in the dataset. Using this gives the empirical expected utility
+\bueq
+\av{U(c,c(x))}_{p(c,x|\data)} = \frac{1}{\Dataind} \sum_{\dataind} U(c^\dataind,c(x^\dataind))
+\eueq
+or conversely the \emph{empirical risk}
+\bueq
+R =  \frac{1}{\Dataind} \sum_{\dataind} L(c^\dataind,c(x^\dataind))
+\eueq
+\item 
+Assuming the loss is minimal when the correct class is predicted, the optimal decision $c(x)$ for any input in the train set is given by $c(x^\dataind)=c^\dataind$. 
+\item 
+However, for any new $x^*$ not contained in $\data$ then $c(x^*)$ is undefined. 
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Empirical Risk}
+\begin{itemize}
+\item
+
+In order to define the class of a novel input, one may use a parametric function $c(x|\theta)$.
+\item
+For example for a two class problem $\dom{c}=\cb{\st{1},\st{2}}$, a linear decision function is given by
+\bueq
+c(\v{x}|\theta) = \left\{\begin{array}{c}
+                \st{1} \text{ if } \boldtheta\trans \v{x} +\theta_0 \geq 0   \\
+                \st{2} \text{ if } \boldtheta\trans \v{x} + \theta_0<  0
+              \end{array}\right.
+\eueq
+If the vector input $\v{x}$ is on the positive side of a hyperplane defined by the vector $\boldtheta$ and bias $\theta_0$, we assign it to class $\st{1}$, otherwise to class $\st{2}$. The empirical risk then becomes a function of the parameters $\theta = \cb{\boldtheta,\theta_0}$, \bueq
+R(\theta|\data) =  \frac{1}{\Dataind} \sum_{\dataind} L(c^\dataind,c(x^\dataind|\theta))
+\eueq
+The optimal parameters $\theta$ are given by minimising the empirical risk with respect to $\theta$,
+\bueq
+\theta_{opt} = \argmin{\theta}R(\theta|\data)
+\eueq
+The decision for a new \datapoint $x^*$ is then given by $c(x^*|\theta_{opt})$.\newl
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Empirical Risk}
+
+\begin{itemize}
+\item 
+
+In this \emph{empirical risk minimisation} approach, as we make the decision function $c(x|\theta)$ more flexible, the empirical risk goes down.
+
+\item 
+ However, if we make $c(x|\theta)$ too flexible we will have {little} confidence {that} $c({x}|\theta)$ will perform well on a novel input $x^*$. The reason for this is that a flexible decision function  $c(x|\theta)$ is one for which  the class label can change for only a small change in $x$. Such flexibility {seems good since} it measns that we will be able to find a parameter setting $\theta$ so that the train data is fitted well. 
+
+\item 
+However, since we only constrain the decision function on the known training points, a flexible $c(x|\theta)$ may change rapidly as we move away from the train data, leading to poor generalisation.  
+
+\item 
+To constrain the complexity of $c(x|\theta)$ we may minimise the penalised empirical risk
+\bueq
+R'(\theta|\data) = R(\theta|\data) + \lambda P(\theta)
+\eueq
+where $P(\theta)$ is a function that penalises complex functions $c(x|\theta)$. The \emph{regularisation constant,} $\lambda$, determines the strength of this penalty and is typically set by validation.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Empirical Risk}
+
+\begin{figure}[t]
+\begin{center}
+
+\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node (data) at (0,2) {$\sett{X},\sett{C}$};
+\node[ocont](pdata) at (0,0) {$p(x,c)$};
+\node[utility,aspect=4](u) at (4,-2) {$\av{L(c,c(x|\theta))}_{p(x,c)}+\lambda P(\theta)$};
+\node[opt] (theta) at (4,0) {$\theta$};
+\draw(data)--(pdata);
+\draw(theta)--(u);\draw(pdata)--(u);
+\node[dec](pred) at (8,0) {$c^*=c(x^*|\theta)$};
+\node (xs) at (8,2) {$x^*$};
+\draw(xs)--(pred); \draw[snake=snake,thin](theta)--(pred);
+\end{tikzpicture}}
+\end{center}
+\end{figure}
+Empirical risk approach. Given the \dataset $\sett{X},\sett{C}$, a model of the data $p(x,c)$ is made, usually using the empirical distribution. For a classifier $c(x|\theta)$, the parameter $\theta$ is learned by minimising the penalised empirical risk with respect to $\theta$. The penalty parameter $\lambda$ is set by validation. A novel input $x^*$ is then assigned to class $c(x^*|\theta)$, given this optimal $\theta$.
+\end{frame}
+
+
+\begin{frame}{Heuristic justification for squared Penalty}
+
+\begin{itemize}
+\item 
+
+For the linear decision function above, it is reasonable to penalise wildly changing classifications in the sense that if we change the input $\v{x}$ by only a small amount we expect (on average) minimal change in the class label.
+
+\item 
+The squared difference in $\boldtheta\trans \v{x} +\theta_0$ for two inputs $\v{x}_1$ and $\v{x}_2$ is $\br{\boldtheta\trans\Delta \v{x}}^2 $ where $\Delta \v{x} \equiv \v{x}_2 - \v{x}_1$.
+
+\item 
+ By constraining the length of $\boldtheta$ to be small we limit the ability of the classifier to change class for only a small change in the input space. 
+
+\item 
+
+Assuming the distance between two \datapoints is distributed according to an isotropic multivariate Gaussian with zero mean and  covariance $\sigs\Id$, the average squared change is $\av{\br{\boldtheta\trans\Delta \v{x}}^2} = \sigs\boldtheta\trans\boldtheta$, motivating the choice of the Euclidean  squared length of the parameter $\boldtheta$ as the penalty term, $P(\theta)=\boldtheta\trans\boldtheta$.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Validation}
+
+
+\begin{figure}[t]
+
+\begin{center}
+\scalebox{0.8}{
+\btz
+\draw[fill=green!20] (0,0)--(0,1)--(4,1)--(4,0)--cycle;
+\node(B) at (1.5,0.5) {Train};
+\draw[fill=purple!20] (4,0)--(4,1)--(6,1)--(6,0)--cycle;
+\node(B) at (5,0.5) {Validate};
+\draw[fill=red!20] (0,-2)--(0,-1)--(3,-1)--(3,-2)--cycle;
+\node(B) at (1.5,-1.5) {Test};
+\etz}
+\end{center}
+\end{figure}
+Models can be trained using the train data based on different regularisation parameters. The optimal regularisation parameter is determined by the empirical performance on the validation data. An independent measure of the generalisation performance is obtained by using a separate test set.
+
+
+\end{frame}
+
+\begin{frame}{Validation}
+
+\begin{itemize}
+\item 
+In penalised empirical risk minimisation we need to set the regularisation constant $\lambda$. This can be achieved by evaluating the performance of the learned classifier $c(x|\theta)$ on validation data $\data_{validate}$ for several different $\lambda$ values, and choosing the $\lambda$ which gave rise to the classifier with the best performance.
+\item
+
+It's important that the validation data is not the data on which the model was trained since we know that the optimal 
+setting for $\lambda$ in that case is zero, and again we will have {little} confidence in the generalisation ability. 
+
+\item Given a \dataset $\data$ we split this into disjoint parts, $\data_{train},\data_{validate}$,  where the size of the validation set is usually chosen to be smaller than the train set. For each parameter $\lambda_a$ one then finds the minimal empirical risk parameter $\theta_a$. The optimal $\lambda$ is chosen as that which gives rise to the model with the minimal validation risk. Using the optimal regularisation parameter $\lambda$, many practitioners retrain $\theta$ on the basis of the whole \dataset $\data$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Cross Validation}
+
+\begin{figure}[h]
+\begin{center}
+\scalebox{0.8}{
+\btz
+\draw[fill=green!20] (0,0)--(0,1)--(4,1)--(4,0)--cycle;
+\node(B) at (1.5,0.5) {Train};
+\draw[fill=purple!20] (4,0)--(4,1)--(6,1)--(6,0)--cycle;
+\node(B) at (5,0.5) {Validate};
+%
+\draw[fill=green!20] (0,-2)--(0,-1)--(2,-1)--(2,-2)--cycle;
+\node(B) at (1,-1.5) {Train};
+\draw[fill=green!20] (4,-2)--(4,-1)--(6,-1)--(6,-2)--cycle;
+\node(B) at (5,-1.5) {Train};
+\draw[fill=purple!20] (2,-2)--(2,-1)--(4,-1)--(4,-2)--cycle;
+\node(B) at (3,-1.5) {Validate};
+%
+\draw[fill=green!20] (2,-4)--(2,-3)--(6,-3)--(6,-4)--cycle;
+\node(B) at (4,-3.5) {Train};
+\draw[fill=purple!20] (0,-4)--(0,-3)--(2,-3)--(2,-4)--cycle;
+\node(B) at (1,-3.5) {Validate};
+%
+\draw[fill=red!20] (0,-6)--(0,-5)--(3,-5)--(3,-6)--cycle;
+\node(B) at (1.5,-5.5) {Test};
+\etz}
+\end{center}
+
+\end{figure}
+In cross-validation the dataset is split into several train-validation sets. Depicted is $3$-fold cross-validation. For a range of regularisation parameters, the optimal regularisation parameter is found based on the empirical validation performance averaged across the different splits.
+
+\end{frame}
+
+
+\begin{frame}{Cross validation}
+\begin{itemize}
+
+\item In cross-validation the  \dataset is partitioned into training and validation sets multiple times with validation results obtained for each partition. 
+
+\item 
+Each partition produces a different training $\data^i_{train}$ and validation $\data^i_{{validate}}$ set, along with an optimal penalised empirical risk parameter $\theta_a^i$ and associated (unregularised) validation performance $R(\theta_a^i|\data_{validate}^i)$. 
+\item 
+The performance of regularisation parameter $\lambda_a$ is taken as the average of the validation performances over $i$. The best regularisation parameter is then given as that with the minimal average validation error.  
+ 
+\item 
+In $K$-fold cross-validation the data $\data$ is split into $K$ equal sized disjoint parts $\data_1,\ldots, \data_K$. Then $\data_{validate}^i=\data_i$ and $\data_{train}^i = \data\minus\data_{validate}^i$. This gives a total of $K$ different training-validation sets over which performance is averaged. In practice 10-fold cross-validation is popular, as is leave-one-out cross-validation in which the validation sets consist of only a single example.
+\end{itemize}
+
+\end{frame}
+
+
+
+\begin{frame}{Validation example}
+\begin{figure}[t]
+\begin{center}
+\subfigure[]{\includegraphics[width=.4\tw]{fitsinnoreg}}
+\subfigure[]{\includegraphics[width=.4\tw]{fitsinwithreg}}
+\end{center}
+\end{figure}
+The true function which generated the noisy data is the dashed line; the function learned from the data is given by the solid line.\panel{a} The unregularised fit ($\lambda=0$) to training given by $\times$. Whilst the training data is well fitted, the error on the validation examples, denoted by $+$, is high. \panel{b} The regularised fit ($\lambda=0.5$). Whilst the train error is high, the validation error is low.
+\end{frame}
+
+
+
+\begin{frame}{Benefits of the empirical risk approach}
+
+\begin{itemize}
+\item In the limit of a large amount of training data the empirical distribution tends to the correct distribution.
+\item The discriminant function is chosen on the basis of minimal risk, which is the quantity we are ultimately interested in.
+\item The procedure is conceptually straightforward.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Drawbacks of the empirical risk approach}
+\begin{itemize}
+\item It seems extreme to assume that the data follows the empirical distribution, particularly for small amounts of training data. More reasonable assumptions {for} $p(x)$ would take into account likely $x$
+    that could arise, not just those in the train data.
+\item If the loss function changes, the discriminant function needs to be retrained.
+\item Some problems require an estimate of the confidence of the prediction. Whilst there may be heuristic ways to evaluating confidence in the prediction, this is not inherent in the framework.
+\item When there are many penalty parameters, performing cross-validation in a discretised grid of the parameters becomes infeasible.
+\item During validation, many models are trained, and all but one subsequently discarded.
+\end{itemize}
+
+\end{frame}
+
+
+\begin{frame}{Bayesian decision approach}
+
+\begin{itemize}
+\item 
+An alternative to using the empirical distribution is to first fit a model $p(c,x|\theta)$ to the train data $\data$.
+
+\item Given this model, the decision function $c(x)$ is automatically determined from the maximal expected utility (or minimal risk) with respect to this model, in which the unknown $p(c^{true}|x)$ is replaced with $p(c|x,\theta)$. 
+
+\item 
+There are two main approaches to fitting $p(c,x|\theta)$ to data $\data$: We could parameterise the joint distribution using
+\bueq
+p(c,x|\theta) = p(c|x,\theta_{c|x})p(x|\theta_x)  \ocm \text{discriminative approach}
+\eueq
+or
+\bueq
+p(c,x|\theta) = p(x|c,\theta_{x|c})p(c|\theta_c)  \ocm \text{generative approach}
+\eueq
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}
+\begin{figure}[t]
+\begin{center}
+\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node (data) at (0,2) {$\sett{X},\sett{C}$};
+\node[ocont](pdata) at (0,0) {$p(x,c|\theta)$};
+\node[utility,aspect=2](u) at (4,-2) {$\av{L(c,c^*)}_{p(c|x^*,\theta)}$};
+\node[opt] (theta) at (-2.5,0) {$\theta$};
+\draw(data)--(pdata);%\draw(pdata)--(class);
+\draw(theta)--(pdata);
+\node[opt](pred) at (4,-4.5) {$c^*$};
+\node[ocont](cond) at (4,0) {$p(c|x^*,\theta)$};
+\node (xs) at (4,2) {$x^*$};
+\draw(xs)--(cond);
+\draw[snake=snake,thin](pdata)--(cond);
+\draw(cond)--(u); \draw(pred)--(u);
+\end{tikzpicture}}
+\end{center}
+\end{figure}
+Bayesian decision approach. A model $p(x,c|\theta)$ is fitted to the data. After learning the optimal model parameters $\theta$, we compute $p(c|x,\theta)$. For a novel $x^*$, the distribution of the assumed `truth' {is} $p(c|x^*,\theta)$. The prediction (decision) is then given by that $c^*$ which minimises the expected risk $\av{L(c,c^*)}_{p(c|x^*,\theta)}$.
+\end{frame}
+
+\begin{frame}{Two approaches to specifying the model}
+\begin{figure}[h]
+\subfigure[]{
+\begin{tikzpicture}[dgraph]
+\node[cont](c) at (0,0) {$c^\dataind$};
+\node[cont] (x) at (1.5,0) {$x^\dataind$};
+\fill (0,1.5) circle (3pt) node[above](thetac) {$\theta_c$};
+\fill (1.5,1.5) circle (3pt) node[above](thetaxc) {$\theta_{x|c}$};
+\draw(c)--(x);
+\draw(thetac)--(c); \draw(thetaxc)--(x);
+\boxit{$\Dataind$}{(c)}{(x)}{0.9}
+\end{tikzpicture}}
+\subfigure[]{
+\begin{tikzpicture}[dgraph]
+\node[cont](c) at (0,0) {$c^\dataind$};
+\node[cont] (x) at (1.5,0) {$x^\dataind$};
+\fill (0,1.5) circle (3pt) node[above](thetacx) {$\theta_{c|x}$};
+\fill (1.5,1.5) circle (3pt) node[above](thetax) {$\theta_{x}$};
+\draw(thetacx)--(c); \draw(thetax)--(x);
+\draw(x)--(c);
+\boxit{$\Dataind$}{(c)}{(x)}{0.9}
+\end{tikzpicture}}
+\end{figure}
+Two generic strategies for probabilistic classification. \panel{a} Class dependent generative model of $x$. After learning parameters, classification is obtained by making $x$ evidential and inferring $p(c|x)$. \panel{b} A discriminative classification method $p(c|x)$.
+
+\end{frame}
+
+
+\iffalse
+
+\begin{frame}{Generative approach $p(\v{x},c|\theta) =  p(\v{x}|c,\theta_{x|c}) p(c|\theta_c)$}
+
+%
+For simplicity we use maximum likelihood training for the parameters $\theta$. Assuming the data $\data$ is \iid, we have a log likelihood
+\bueq
+\log p(\data|\theta) =  \sum_\dataind \log p(\v{x}^\dataind|c^\dataind,\theta_{x|c})
++ \sum_\dataind \log p(c^\dataind|\theta_c)
+\eueq
+As we see the dependence on $\theta_{x|c}$ occurs only in the first term, and $\theta_c$ only occurs in the second. This means that learning the optimal parameters is equivalent to isolating the data for the male-class and fitting a model $p(\v{x}|c=\st{male},\theta_{x|\st{male}})$. We may similarly isolate the female data and fit a separate model $p(\v{x}|c=\st{female},\theta_{x|\st{female}})$. The class distribution $p(c|\theta_c)$ is set according to the ratio of males/females in the set of training data.\newl
+
+To make a classification of a new image $\v{x}^*$ as either male or female, we use \bayes rule:
+
+\begin{align}
+p(c=\st{male}|\v{x}^*) &= \frac{p(\v{x}^*,c=\st{male}|\theta_{x|\st{male}})}
+{p(\v{x}^*,c=\st{male}|\theta_{x|\st{male}})+ p(\v{x}^*,c=\st{female}|\theta_{x|\st{female}})}
+\end{align}
+Based on zero-one loss, if this probability is greater than 0.5 we classify $\v{x}^*$ as $\st{male}$, otherwise $\st{female}$. For a general loss function, we use this probability as part of a decision process.
+\end{frame}
+\fi
+
+\begin{frame}{Generative approach}
+
+\begin{description}
+\item[Advantages] Prior information about the structure of the data is often most naturally specified through a generative model $p(x|c)$. For example, for male faces, we would expect to see heavier eyebrows, a squarer jaw, \etc
+
+\item[Disadvantages]
+The generative approach does not directly target the classification model $p(c|x)$ since
+the goal of generative training is rather to model $p(x|c)$. If the data $x$ is complex, finding a suitable generative data model $p(x|c)$ is a difficult task. Furthermore, since each generative model is separately trained for each class, there is no competition amongst the models to explain the {$x$} data. On the other hand it might be that making a model of $p(c|x)$ is simpler, particularly if the decision boundary between the classes has a simple form, even if the data distribution of each class is complex.  
+\end{description}
+
+\end{frame}
+
+\iffalse
+\begin{frame}{Discriminative approach $p(\v{x},c|\theta) = p(c|\v{x},\theta_{c|x})p(\v{x}|\theta_x)$}
+Assuming \iid data, the log likelihood is
+\bueq
+\log p(\data|\theta) =  \sum_\dataind \log p({c}^\dataind|\v{x}^\dataind,\theta_{c|x})
++ \sum_\dataind \log p(\v{x}^\dataind|\theta_x)
+\eueq
+The parameters are isolated in the two terms so that maximum likelihood training is equivalent to finding the parameters of $\theta_{c|x}$ that will best predict the class $c$ for a given training input ${x}$. The parameters $\theta_x$ for modelling the data occur only in the second term above, and setting them can therefore be treated as a separate unsupervised learning problem. This approach consequently isolates modelling the \emph{decision boundary} from modelling the input distribution.
+Classification of a new point $\v{x}^*$ is based on
+\bueq
+p(c|\v{x},\theta_{c|x}^{opt})
+\eueq
+
+As for the generative case, this approach still learns a joint distribution $p(c,x)=p(c|x)p(x)$ which can be used as part of a decision process if required.
+
+\end{frame}
+\fi
+
+\begin{frame}{Discriminative approach}
+
+\begin{description}
+\item[Advantages] The discriminative approach directly addresses finding an accurate classifier $p(c|x)$ based on modelling the decision boundary, as opposed to the class conditional data distribution in the generative approach. Whilst the data from each class may be distributed in a complex way, it could be that the decision boundary between them is relatively easy to model.
+
+\item[Disadvantages] Discriminative approaches are usually trained as `black-box' classifiers, with little prior knowledge built {used to describe how} data for a given class {is distributed}. Domain knowledge is often more easily expressed using the generative framework.
+
+\end{description}
+
+\end{frame}
+
+\iffalse
+\begin{frame}{Classification}
+\begin{figure}[t]
+\begin{center}
+\includegraphics[width=0.5\tw]{../figures/male_female}
+\end{center}
+\end{figure}
+Each point represents a high dimensional vector with an associated class label, either male or female. The point $\v{x}^*$ is a new point for which we would like to predict whether this should be male or female. In the generative approach, a male model $p(\v{x}|\st{male})$ generates data similar to the `m' points. Similarly, the female model $p(\v{x}|\st{female})$ generates points that are similar to the `f' points above. We then use Bayes' rule to calculate the probability $p(\st{male}|\v{x}^*)$ using the two fitted models, as given in the text. In the discriminative approach, we directly make a model of $p(\st{male}|\v{x}^*)$, which cares less about how the points `m' or `f' are distributed, but more about describing the boundary which can separate the two classes, as given by the line. In this case, modelling the distribution of the data is not required since our decisions are only related to which side of the decision boundary a point lies.
+\end{frame}
+\fi
+
+
+\iffalse
+\begin{frame}{Hybrid generative-discriminative approaches}
+
+One could use a generative description, $p(x|c)$, building in prior information, and use this to form a joint distribution $p(x,c)$, from which a discriminative model $p(c|x)$ may be formed, using \bayes rule. Specifically, we can use
+\[
+p(c|x,\theta) = \frac{p(x|c,\theta_{x|c})p(c|\theta_c)}{\sum_c p(x|c,\theta_{x|c})p(c|\theta_c)}
+\]
+Subsequently the parameters $\theta=\br{\theta_{x|c},\theta_c}$, for this hybrid model can be found by maximising the probability of being in the correct class. A separate model is learned for $p(x|\theta_x)$. This approach would appear to leverage the advantages of both the discriminative and generative frameworks since we can more readily incorporate domain knowledge in the generative model $p(x|c,\theta_{x|c})$ yet train this in a discriminative way. This approach is rarely taken in practice since the resulting functional form of the likelihood depends in a complex manner on the parameters. In this case no parameter separation between $\theta_c$ and $\theta_{x|c}$ occurs (as was previously the case for the generative and discriminative approaches).
+\end{frame}
+
+
+\begin{frame}{Features and preprocessing}
+
+It is often the case that in discriminative training, transforming the raw input $x$ into a form that more directly captures the relevant label information can greatly improve performance. For example, in the male-female classification case, it might be that building a classifier directly in terms of the elements of the face vector $\v{x}$ is difficult. However, using `features' which contain geometric information such as the distance between eyes, width of mouth, \etc may make finding a classifier easier. In practice data is also often preprocessed to remove noise, centre an image \etc
+\end{frame}
+\fi
+
+\iffalse
+\begin{frame}{Learning lower-dimensional representations in semi-supervised learning}
+
+One way to exploit a large amount of unlabelled training data to improve classification is to first find a lower dimensional representation $h$ of the data $x$. Based on this, the mapping from $h$ to $c$ may be rather simpler to learn than a mapping from $x$ to $c$ directly. We use $c^\dataind=\emptyset$ to indicate that the class for datapoint $\dataind$ is missing. We can then form the likelihood on the visible data using,
+\bueq
+p(\sett{C},\sett{X},\sett{H}|\theta) = \prod_\dataind \cb{p(c^\dataind|h^\dataind,\theta_{c|h})}^{\ind{c^\dataind\neq\emptyset}}
+p(x^\dataind|h^\dataind,\theta_{x|h})p(h|\theta_h)
+\eueq
+and set any parameters for example by using  maximum likelihood
+\bueq
+\theta^{opt}=\argmax{\theta}\sum_{\sett{H}}p(\sett{C},\sett{X},\sett{H}|\theta)
+\eueq
+
+\end{frame}
+\fi
+
+
+\begin{frame}{Benefits of the Bayesian decision approach}
+
+\begin{itemize}
+\item This is a conceptually `clean' approach, in which one tries ones best to model the environment {(using either a generative or discriminative approach)}, independent of the subsequent decision process. 
+\item 
+In this case learning the environment is separated from the effect this will have on the expected utility.
+
+\item The decision $c^*$ for a novel input $x^*$ can be a highly complex function of $x^*$ due to the maximisation operation.
+\item If $p(x,c|\theta)$ is the `true' model of the data, this approach is optimal.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Drawbacks of the Bayesian decision approach}
+
+\begin{itemize}
+\item If the environment model $p(c,x|\theta)$ is poor, the prediction $c^*$ could be highly inaccurate since modelling the environment is divorced from prediction.
+\item To avoid fully divorcing the learning of the model $p(c,x|\theta)$ from its effect on decisions, in practice one often includes regularisation terms in the environment model $p(c,x|\theta)$ which are set by validation based on an empirical loss.
+\end{itemize}
+\end{frame}
+
+
+\iffalse
+
+\begin{frame}{Semisupervised learning}
+
+\begin{figure}[t]
+\begin{tikzpicture}[dgraph]
+\node[cont](c) at (0,0) {$c^\dataind$};
+\node[cont] (x) at (3,0) {$x^\dataind$};
+\node[cont] (h) at (1.5,0) {$h^\dataind$};
+\fill (0,1.5) circle (3pt) node[above](thetach) {$\theta_{c|h}$};
+\fill (1.5,1.5) circle (3pt) node[above](thetah) {$\theta_{h}$};
+\fill (3,1.5) circle (3pt) node[above](thetaxh) {$\theta_{x|h}$};
+\draw(thetach)--(c); \draw(thetah)--(h); \draw(thetaxh)--(x);
+\draw(h)--(c); \draw(h)--(x);
+\boxit{$\Dataind$}{(c)}{(x)}{0.9}
+\end{tikzpicture}
+\end{figure}
+A strategy for semi-supervised learning. When $c^\dataind$ is missing, the term $p(c^\dataind|h^\dataind)$ is absent. The large amount of training data helps the model learn a good lower dimension/compressed representation $h$ of the data $x$. Fitting then a classification model $p(c|h)$ using this lower dimensional representation  may be much easier than fitting a model directly from the complex data to the class, $p(c|x)$.
+\end{frame}
+\fi
+
+\iffalse
+
+\begin{frame}{Bayes versus Empirical Decisions}
+
+
+The empirical risk and Bayesian approaches are at the extremes of the philosophical spectrum. In the empirical risk approach one makes a seemingly over-simplistic data generating assumption. However decision function parameters are set based on the task of making decisions.
+On the other hand, the  Bayesian approach attempts to learn {meaningful} $p(c,x)$ without regard to its ultimate use as part of a larger decision process. What `objective' criterion can we use to learn $p(c,x)$, particularly if we are only interested in classification with a low test-risk?
+%Whilst the Bayesian approach finds a model which `fits the data well', this is not necessarily the same as one which will help us make good decisions (although in most cases one which is a good fit will also be a good predictor).\newl
+The following example is intended to recapitulate the two generic Bayes and empirical risk approaches we've been considering. {Note that we've previously written utilities suggesting that they are both for example class labels; however the theory applies more generally, for example to utilities $u(c,d)$ where $d$ is some decision (which is not necessarily of the form of the class label $c$).}
+
+\begin{examp}[The two generic decision strategies]
+Consider a situation in which, based on patient information $\v{x}$, we need to take a decision $d$ as whether or not to operate. The utility of operating {$u(c,d)$} depends on whether or not the patient has cancer, $c$. For example
+\beq
+{\begin{array}{ll}
+u(\st{cancer},\st{operate})=100   & u(\st{benign},\st{operate})=30 \\
+u(\st{cancer},\st{don't operate})=0 & u(\st{benign},\st{don't operate})=70
+\end{array}}
+
+\eeq
+We have independent true assessments of whether or not a patient had cancer, giving rise to a set of historical records $\data=\cb{(\v{x}^\dataind,c^\dataind),\dataind=1,\ldots,\Dataind}$. Faced with a new patient with information \ddcup{$x$},\aacup{$\v{x}$}, we need to make a decision whether or not to operate.\newl
+
+In the Bayesian decision approach one would first make a model $p(c|\v{x},\data)$ (for example {using a discriminative model such as logistic regression, \secref{sec:logistic:regression}}). Using this model the decision is given by that which maximises the expected utility
+\beq
+d = \argmax{d} \sq{p(\st{cancer}|\v{x},\data){u(\st{cancer},d)}+p(\st{benign}|\v{x},\data){u(\st{benign},d)}}
+\eeq
+In this approach learning the model $p(c|\v{x},\data)$ is divorced from the ultimate use of the model in the decision making process. An advantage of this approach is that, from the viewpoint of expected utility, it is optimal -- provided the model $p(c|\v{x},\data)$ is `correct'. Unfortunately, this is rarely the case. Given the limited model resources, it might make sense to focus on ensuring the prediction of $\st{cancer}$ is correct since this has a more significant effect on the utility. However, formally, this would require a corruption of this framework.\newl
+
+The alternative empirical utility approach recognises that the task can be stated as to translate patient information $\v{x}$ into an operation decision $d$. To do so one could parameterise this as $d(\v{x})=f(\v{x}|\boldtheta)$ and then learn $\boldtheta$ under maximising the empirical utility
+\beq
+u(\boldtheta) = \sum_\dataind u(f(x^\dataind|\boldtheta),c^\dataind)
+\eeq
+For example, if $\v{x}$ is a vector representing the patient information and $\boldtheta$ the parameter, we might use a linear decision function such as
+\beq
+f(\v{x}|\boldtheta) =  \left\{ \begin{array}{ll}
+                            \boldtheta\trans\v{x}\geq 0  & d=\st{operate} \\
+                            \boldtheta\trans\v{x}<0 & d=\st{don't operate}
+                          \end{array}\right.
+\eeq
+The advantage of this approach is that the parameters of the decision are directly related to the utility of making the decision. {However,} it may be that we have a good model of $p(c|\v{x})$ and would wish to make use of this. A disadvantage is that we cannot easily incorporate \aacup{such} domain knowledge into the decision function.
+\end{examp}
+
+Both approaches are heavily used in practice and which is to be preferred depends very much on the problem.  Whilst the Bayesian approach appears formally optimal, it is prone to model mis-specification.  A pragmatic alternative Bayesian approach is to fit a parameterised distribution $p(c,x|\lambda)$ to the data $\data$, where $\lambda$ penalises complexity of the fitted distribution, setting $\lambda$ using validation on the risk. This has the potential advantage of allowing one to incorporate sensible prior information about $p(c,x)$ whilst assessing competing models in the light of their actual predictive risk. Similarly, for the empirical risk approach, one can modify the extreme empirical distribution assumption by using a more plausible model $p(c,{x})$ of the data.
+\fi
+\end{document}
+

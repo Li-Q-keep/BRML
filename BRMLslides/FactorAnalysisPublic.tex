@@ -1,0 +1,217 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Factor Analysis\titlefootnote}
+
+\begin{document}
+\frame{\titlepage}
+
+\begin{frame}{Factor Analysis}
+
+FA is essentially a probabilistic extension of Principal Components Analysis. It is very widely used in practice and one of the central tools in statistical analysis.
+
+$\v{v}$ is `visible' data vector.
+The dataset is then given by a set of vectors,
+\bueq
+\sett{V} = \cb{\v{v}^1,\ldots,\v{v}^\Dataind}
+\eueq
+where $\vdim{\v{v}}=\datadim$. Our interest is to find a lower $\dimH$-dimensional probabilistic description of this data.
+\[
+\v{v} = \m{F}\v{h} + \v{c}+ \boldepsilon \label{eq:fa:one}
+\]
+where the noise $\boldepsilon$ is Gaussian distributed,
+\[
+\boldepsilon\sim \ndist{\boldepsilon}{\v{0}}{\boldPsi}
+\]
+\begin{description}
+\item[Probabilistic PCA]
+\bueq
+\boldPsi = \sigma^2\Id
+\eueq
+\item[Factor Analysis]
+\bueq
+\boldPsi = \diag{\psi_1,\ldots,\psi_\datadim}
+\eueq
+\end{description}
+\end{frame}
+
+
+
+\begin{frame}{A probabilistic description}
+\[
+p\br{\v{v}|\v{h}} = \ndist{\v{v}}{\m{F}\v{h}+\v{c}}{\boldPsi} \propto e^{{-\half
+\br{\v{v}-\m{F}\v{h}-\v{c}}\trans\inv{\boldPsi}\br{\v{v}-\m{F}\v{h}-\v{c}}}}
+\]
+%
+To complete the model, we need to specify the hidden distribution $p(\v{h})$. A convenient choice is a Gaussian
+%
+\[
+p\br{\v{h}}=\ndist{\v{h}}{\v{0}}{\Id} \propto e^{-\v{h}\trans\v{h}/2}
+\]
+\[
+p\br{\v{v}} = \int p\br{\v{v}|\v{h}}p\br{\v{h}}d\v{h}= \ndist{\v{v}}{\v{c}}{\m{F}\m{F}\trans + \boldPsi}
+\]
+The coordinates $\v{h}$ will be preferentially concentrated around
+values close to $\v{0}$. If we sample a $\v{h}$ from $p(\v{h})$ and then draw a value for $\v{v}$ using $p(\v{v}|\v{h})$, the sampled $\v{v}$ vectors would produce a saucer or `pancake' of points in the $\v{v}$ space. Using a correlated Gaussian prior $p(\v{h})=\ndist{\v{h}}{\v{0}}{\boldSigma_H}$ has
+no effect on the complexity of the model since $\boldSigma_H$ can be absorbed into $\m{F}$.
+%
+\begin{figure}[h]
+\begin{center}
+\scalebox{0.7}{
+\begin{tikzpicture}[dgraph]
+\node[cont](h1) at (-1.5,2) {$h_1$};
+\node[cont](h2) at (0,2) {$h_2$};
+\node[cont](h3) at (1.5,2) {$h_3$};
+\node[contobs](v1) at (-3,0) {$v_1$};
+\node[contobs](v2) at (-1.5,0) {$v_2$};
+\node[contobs](v3) at (0,0) {$v_3$};
+\node[contobs](v4) at (1.5,0) {$v_4$};
+\node[contobs](v5) at (3,0) {$v_5$};
+\draw(h1)--(v1);\draw(h1)--(v2);\draw(h1)--(v3);\draw(h1)--(v4);\draw(h1)--(v5);
+\draw(h2)--(v1);\draw(h2)--(v2);\draw(h2)--(v3);\draw(h2)--(v4);\draw(h2)--(v5);
+\draw(h3)--(v1);\draw(h3)--(v2);\draw(h3)--(v3);\draw(h3)--(v4);\draw(h3)--(v5);
+\end{tikzpicture}}
+\end{center}
+\end{figure}
+
+\end{frame}
+
+
+\begin{frame}{Pancakes}
+\begin{figure}[t]
+\begin{center}
+\subfigure[]{\includegraphics[width=0.4\tw]{FAonplane}}\ocm
+\subfigure[]{\includegraphics[width=0.4\tw]{FAoffplane}}
+\end{center}
+\caption{Factor Analysis: 1000 points generated from the model. \panel{a} 1000 latent two-dimensional points $\v{h}^\dataind$ sampled from $\ndist{\v{h}}{\m{0}}{\Id}$. These are transformed to a point on the three-dimensional plane by $\v{x}^\dataind_0=\v{c}+\m{F}\v{h}^\dataind$. The covariance of $\v{x}_0$ is degenerate, with covariance matrix $\m{F}\m{F}\trans$. \panel{b} For each point $\v{x}^\dataind_0$ on the plane a random noise vector is drawn from $\ndist{\boldepsilon}{\m{0}}{\boldPsi}$ and added to the in-plane vector to form a sample $\v{x}^\dataind$, plotted in red.  The distribution of points forms a `pancake' in space. Points `underneath' the plane are not shown. \label{fig:factor:analysis:pancake}}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Maximum Likelihood}
+For a set of data $\sett{V}$ and using the usual \iid assumption, the log likelihood is
+\begin{multline*}
+\hspace{-0.6cm}\log p(\sett{V}) = \sum_{\dataind=1}^\Dataind \log p(\v{v}^\dataind)
+= -\frac{1}{2}\sum_{\dataind=1}^\Dataind \br{\v{v}^\dataind-\v{c}}\trans\inv{\boldSigma_\datadim}\br{\v{v}^\dataind-\v{c}} - \frac{\Dataind}{2}\log\det{2\pi\boldSigma_\datadim}
+\end{multline*}
+where
+\bueq
+\boldSigma_\datadim \equiv\m{F}\m{F}\trans+\boldPsi
+\label{eq:sigma:D}
+\eueq
+Differentiating  $\log p(\sett{V})$ with respect to $\v{c}$ and equating to zero,
+\bueq
+\v{c} = \frac{1}{\Dataind}\sum_{\dataind=1}^\Dataind\v{v}^\dataind \equiv \mv
+\eueq
+With this setting
+\[
+\log p(\sett{V}) = -\frac{\Dataind}{2}\br{\trace{\inv{\boldSigma_\datadim}\m{S}}+\log\det{2\pi\boldSigma_\datadim}}
+\]
+where $\m{S}$ is the sample covariance matrix
+\bueq
+\m{S}=\frac{1}{\Dataind}\sum_{\dataind=1}^\Dataind \br{\v{v}-\mv} \br{\v{v}-\mv}\trans
+\eueq
+
+\end{frame}
+
+\begin{frame}{Maximum Likelihood}
+First, let's fix $\boldPsi$ and try to find the optimal $\m{F}$.
+Define
+\[
+\tS =  \boldPsi^{-\half}\m{S}\boldPsi^{-\half}
+\]
+and consider the eigen-decomposition of $\tS$
+\[
+\tS = \m{U}\boldLambda\m{U}\trans
+\]
+Then take the eigenvectors corresponding to the largest eigenvalues, to give the non-square matrix $\m{U}_H$.
+Then one may show that, optimally
+\[
+\m{F} = \boldPsi^\half\m{U}_H\br{\boldLambda_H-\Id_H}^{\half}\m{R}
+\]
+where
+\[
+\boldLambda_H\equiv \diag{\lambda_1,\ldots,\lambda_H}
+\]
+are the $H$ largest eigenvalues of $\tS$, and $\m{R}$ is an arbitrary orthogonal matrix.
+
+\end{frame}
+
+\begin{frame}{Maximum Likelihood}
+Now, let's fix $\m{F}$ and find the optimal $\boldPsi$. One can show that this is given by
+\[
+\boldPsi = \diag{\m{S}-\m{F}\m{F}\trans}
+\]
+\head{Optimising $\m{F}$ and $\boldPsi$}
+
+A simple procedure to find the optimal $\m{F}$ and $\boldPsi$ is:
+\begin{enumerate}
+\item Update  $\m{F}$ for fixed $\boldPsi$.
+\item Update $\boldPsi$ for fixed $\m{F}$.
+\end{enumerate}
+and iterate these steps until convergence.
+\end{frame}
+
+\begin{frame}{Probabilistic PCA}
+In the special case that
+\[
+\boldPsi = \sigma^2\Id
+\]
+one may equivalently write
+\bueq
+\m{F} = \m{U}_H\br{\boldLambda_H-\sigma^2\Id_H}^{\half}\m{R}
+\eueq
+where $\m{R}$ is an arbitrary orthogonal matrix with $\m{R}\trans\m{R}=\Id$ and $\m{U}_H$, $\boldLambda_H$ are the eigenvectors and corresponding eigenvalues of the sample covariance $\m{S}$.  Classical PCA is recovered in the limit $\sigma^2\rightarrow 0$. Note that for a full correspondence with PCA, one needs to set $\m{R}=\Id$, which points $\m{F}$ along the principal directions.
+
+\head{Optimal $\sigma^2$}
+
+The \maxlik optimal setting for $\sigma^2$ is
+\bueq
+\sigma^2 = \frac{1}{\datadim-H}\sum_{j=H+1}^\datadim \lambda_j
+\eueq
+The single-shot training nature of PPCA makes it an attractive algorithm and also gives a useful initialisation for Factor Analysis.
+\end{frame}
+
+\begin{frame}{pPCA versus FA}
+
+\begin{figure}[h]
+\begin{center}
+\subfigure[Factor Analysis]{\includegraphics[width=0.45\tw]{fapca2}}\hspace{0.5cm}
+\subfigure[PPCA]{\includegraphics[width=0.45\tw]{fapca3}}
+\end{center}
+\caption{\panel{a} 25 samples from the learned FA model of a dataset of handwritten `7s'. Note how the noise variance depends on the pixel, being zero for pixels on the boundary of the image. \panel{b} 25 samples from the learned PPCA  model.}
+\end{figure}
+
+\end{frame}
+
+\begin{frame}{Canonical Correlation Analysis}
+CCA is a classical method to associate data from two different spaces $x$ and $y$ ($x$ might be a speech signal and $y$ the corresponding video). It is straightforward to show that CCA is a limiting zero-noise case of a constrained FA model:
+\bueq
+p(\v{x},\v{y}) = \int p(\v{x}|h)p(\v{y}|h)p(h) dh
+\eueq
+where
+\bueq
+p(\v{x}|h) = \ndist{\v{x}}{h\v{a}}{\boldPsi_x}, \hcm p(\v{y}|h) = \ndist{\v{y}}{h\v{b}}{\boldPsi_y},\hcm p(h) = \ndist{h}{0}{1}
+\label{eq:cca:fa}
+\eueq
+$\v{a}$, $\v{b}$ can be set by \maxlik.
+\begin{figure}[h]
+\bmp{0.35\tw}
+\begin{center}
+\scalebox{0.7}{
+\begin{tikzpicture}[dgraph]
+\node[cont](h) at (0,2) {$h$};
+\node[contobs](x) at (-1,0) {$\v{x}$};
+\node[contobs](y) at (1,0) {$\v{y}$};
+\draw(h)--(x);\draw(h)--(y);
+\end{tikzpicture}}
+\end{center}
+\emp
+\bmp{0.65\tw}
+Canonical Correlation Analysis. CCA corresponds to the latent variable model in which a common latent variable generates both the observed $x$ and $y$ variables. This is therefore a formed of constrained Factor Analysis.\label{fig:cca:explanation}
+\emp
+\label{fig:cca:gm}
+\end{figure}
+The extension to vector $\v{h}$ is clear.
+\end{frame}
+
+\end{document} 

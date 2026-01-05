@@ -1,0 +1,549 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Continuous Latent State Dynamical Models\titlefootnote}
+
+\date{}
+\begin{document}
+\frame{\titlepage}%{} \end{frame}
+
+
+
+\begin{frame}{Observed Linear Dynamical Systems}
+
+The OLDS defines the temporal evolution of a vector $\v{v}_t$ according to the discrete-time update equation
+\beq
+\v{v}_{t} = \m{A}_t\v{v}_{t-1}
+\eeq
+where $\m{A}_t$ is the transition matrix at time $t$.
+
+\head{Uses}
+
+A motivation for studying OLDSs is that many equations that describe the physical world can be written as an OLDS. OLDSs are interesting since they may be used as simple prediction models: if $\v{v}_t$ describes the state of the environment at time $t$, then $\m{A}\v{v}_t$ predicts the environment at time $t+1$. As such, these models, have widespread application in many branches of science, from engineering and physics to economics.
+\end{frame}
+
+\begin{frame}{Eigenanalysis}
+For the deterministic OLDS if we specify $\v{v}_1$, all future values $\v{v}_2,\v{v}_3,\ldots,$ are defined.
+\bueq
+\v{v}_t = \m{A}^{t-1}\v{v}_1 = \m{P}\boldLambda^{t-1}\minv{P}\v{v}_1
+\eueq
+where $\boldLambda=\diag{\lambda_1,\ldots,\lambda_V}$, is the diagonal eigenvalue matrix, and $\m{P}$ is the corresponding eigenvector matrix of $\m{A}$.
+
+
+\head{Stability criteria}
+If $\lambda_i>1$ then for large $t$, $\v{v}_t$ will explode. On the other hand, if $\lambda_i<1$, then $\lambda_i^{t-1}$ will tend to zero.
+%so that that eigenvalue does not contribute to the dynamics.
+For stable systems we require therefore no eigenvalues of magnitude greater than $1$ and only unit eigenvalues will contribute in long term.
+\end{frame}
+
+\begin{frame}{Observed Linear Dynamical System}
+More generally, we consider a system with additive Gaussian noise:
+\beq
+\v{v}_{t} = \m{A}_t\v{v}_{t-1} + \boldeta_{t}
+\label{eq:lds:noise}
+\eeq
+where $\boldeta_{t}$ is a noise vector sampled from a Gaussian distribution,
+\beq
+\ndist{\boldeta_{t}}{\boldmu_{t}}{\boldSigma_{t}}
+\eeq
+This is equivalent to a first order Markov model
+\bueq
+p(\v{v}_{t}|\v{v}_{t-1}) = \ndist{\v{v}_{t}}{\m{A}_t\v{v}_{t-1}+\boldmu_{t}}{\boldSigma_{t}}
+\eueq
+At $t=1$ we have an initial distribution $p(\v{v}_1)=\ndist{\v{v}_1}{\boldmu_1}{\boldSigma_1}$.
+For $t>1$ if the parameters are time-independent, $\boldmu_t\equiv \boldmu$, $\m{A}_t\equiv \m{A}$, $\boldSigma_t\equiv \boldSigma$, the process is called time-invariant.
+\end{frame}
+
+\begin{frame}{Stationary distribution}
+Consider the one-dimensional linear system with independent additive noise
+\bueq
+v_t = a v_{t-1} +\eta_t, \ocm \eta_t\sim\ndist{\eta_t}{0}{\sigma^2_v}
+\eueq
+Assuming $v_{t-1}\sim\ndist{v_{t-1}}{\mu_{t-1}}{\sigma^2_{t-1}}$, then using $\av{\eta_t}=0$ we have
+\begin{align*}
+\av{v_t} &= a\av{v_{t-1}}+\av{\eta_t} \Rightarrow \mu_t = a\mu_{t-1}\\
+\av{v^2_t} & = \av{av_{t-1}+\eta_t}^2 = a^2\av{v_{t-1}^2}+2a\av{v_{t-1}}{\av{\eta_t}}+\av{\eta_t^2}\\
+\Rightarrow \sigma^2_t &= a^2 \sigma^2_{t-1}+\sigma^2_v
+\end{align*}
+so that
+\bueq
+v_t\sim\ndist{v_t}{a\mu_{t-1}}{a^2 \sigma^2_{t-1}+\sigma^2_v}
+\eueq
+The stationary distribution satisfies
+\bueq
+\sigma^2_\infty = a^2 \sigma^2_\infty+\sigma^2_v \hcm \Rightarrow
+\sigma^2_\infty = \frac{\sigma^2_v}{1-a^2}, \hcm \mu_\infty=a^\infty\mu_1
+\eueq
+If $a\geq 1$ the variance increases indefinitely.  For $a<1$, the noise on average boosts the magnitude so that it remains steady in the long run.
+\end{frame}
+
+
+\begin{frame}{Auto-Regressive Models}
+%
+A scalar time-invariant auto-regressive model is defined by
+%
+\beq
+v_t = \sum_{l=1}^L a_l v_{t-l} + \eta_t, \ocm \eta_t\sim\ndist{\eta_t}{\mu}{\sigma^2}
+\eeq
+where $\v{a}=\br{a_1,\ldots,a_L}\trans$ are called the AR coefficients and $\sigma^2$ is called the innovation noise.
+The model predicts the future based on a linear combination of the previous $L$ observations. This is an $L^{th}$ order Markov model:
+\bueq
+p(v_{1:T}) = \prod_{t=1}^T p(v_t|v_{t-1},\ldots,v_{t-L}), \ocm\text{with } v_{i}=\emptyset\text{ for } i\leq 0
+\eueq
+with
+\bueq
+p(v_t|v_{t-1},\ldots,v_{t-L}) = \ndist{v_t}{\sum_{l=1}^L a_l v_{t-l}}{\sigma^2}
+\eueq
+Introducing the vector of the $L$ previous observations
+\bueq
+\vhat{v}_{t-1}\equiv \sq{{v}_{t-1},{v}_{t-2},\ldots,{v}_{t-L}}\trans
+\eueq
+we can write more compactly
+\bueq
+p(v_t|v_{t-1},\ldots,v_{t-L}) = \ndist{v_t}{\v{a}\trans \vhat{v}_{t-1}}{\sigma^2}
+\eueq
+\end{frame}
+
+\begin{frame}{Fitting a trend}
+
+\begin{figure}[t]
+\bmp{0.3\tw}
+\includegraphics[width=0.9\tw]{ARfit}
+\emp
+\bmp{0.7\tw}
+\caption{Fitting an order 3 AR model to the training points. The $x$ axis represents time, and the $y$ axis the value of the \timeseries. The solid line is the mean prediction and the dashed lines $\pm$ one standard deviation.}
+\emp
+\end{figure}
+
+AR models are heavily used in financial time-series prediction, being able to capture simple trends in the data. Another common application area is in speech processing whereby for a one-dimensional speech signal partitioned into windows of length $T$, the AR coefficients best able to describe the signal in each window are found. These AR coefficients then form a compressed representation of the signal and subsequently transmitted for each window, rather than the original signal itself. The signal can then be approximately reconstructed based on the AR coefficients. Such a representation is used for example in telephones and known as a linear predictive vocoder.
+\end{frame}
+
+\begin{frame}{Training an AR model}
+
+\maxlik training of the AR coefficients is straightforward based on
+\bueq
+\log p(v_{1:T}) = \sum_{t=1}^T \log p(v_t|\vhat{v}_{t-1})
+= -\frac{1}{2\sigma^2}\sum_{t=1}^T \br{v_t - \vhat{v}_{t-1}\trans\v{a} }^2 - \frac{T}{2}\log(2\pi\sigma^2)
+\eueq
+Differentiating \wrt $\v{a}$ and equating to zero we arrive at
+\bueq
+\sum_t  \br{v_t - \vhat{v}_{t-1}\trans\v{a} }\vhat{v}_{t-1} = 0
+\eueq
+so that optimally
+\bueq
+\v{a} = \br{\sum_t \vhat{v}_{t-1}\vhat{v}_{t-1}\trans}^{-1} \sum_t  v_t\vhat{v}_{t-1}
+\eueq
+These equations can be solved by Gaussian elimination.
+%Note that there are more efficient approaches
+Similarly, optimally,
+\bueq
+\sigma^2 = \frac{1}{T}\sum_{t=1}^T \br{v_t - \vhat{v}_{t-1}\trans\v{a} }^2
+\eueq
+Above we assume that `negative' \timesteps are available in order to keep the notation simple.
+\end{frame}
+
+\begin{frame}{AR model as an OLDS}
+We can write an OLDS using
+\bueq
+\left(
+  \begin{array}{c}
+    v_t \\
+    v_{t-1} \\
+    \vdots \\
+    v_{t-L+1} \\
+  \end{array}
+\right)= \left(
+           \begin{array}{cccc}
+             a_1 & a_2 & \ldots & a_L \\
+             1 & 0 & \ldots & 0 \\
+             \vdots & 1 & \ldots & 0 \\
+             0 & \ldots & 1 & 0 \\
+           \end{array}
+         \right)
+         \left(
+  \begin{array}{c}
+    v_{t-1} \\
+    v_{t-2}\\
+    \vdots \\
+    v_{t-L} \\
+  \end{array}
+\right)+
+\left( \begin{array}{c}
+    \eta_t \\
+    0\\
+    \vdots \\
+    0 \\
+  \end{array}
+\right)
+\eueq
+which can be written as
+\bueq
+\vhat{v}_{t} = \m{A}\vhat{v}_{t-1} + \boldeta_t, \ocm\boldeta_t\sim\ndist{\boldeta_t}{\v{0}}{\boldSigma}
+\eueq
+where we define the block matrices
+\bueq
+\m{A} = \left(
+          \begin{array}{c|c}
+            a_{1:L-1} & a_L  \\ \hline
+            \Id & \v{0}
+          \end{array}
+        \right),\ocm
+        \boldSigma =
+         \left(
+          \begin{array}{c|c}
+            \sigma^2 & 0_{1,1:L-1}  \\ \hline
+             0_{1:L-1,1} & 0_{1:L-1,1:L-1}
+          \end{array}
+        \right)
+\eueq
+In this representation, the first component of the vector is updated according to the standard AR model, with the remaining components being copies of the previous values.
+\end{frame}
+
+\begin{frame}{Time-varying AR model}
+
+\begin{figure}[t]
+\begin{center}
+\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (v1) at (0,0) {$v_1$};
+\node[cont] (v2) at (2,0) {$v_2$};
+\node[cont] (v3) at (4,0) {$v_3$};
+\node[cont] (v4) at (6,0) {$v_4$};
+\node[cont] (h1) at (0,2) {$\v{a}_1$};
+\node[cont] (h2) at (2,2) {$\v{a}_2$};
+\node[cont] (h3) at (4,2) {$\v{a}_3$};
+\node[cont] (h4) at (6,2) {$\v{a}_4$};
+\draw(h1)--(v1);\draw(h2)--(v2);\draw(h3)--(v3);\draw(h4)--(v4);
+\draw(h1)--(h2);\draw(h2)--(h3);\draw(h3)--(h4);
+\draw(v1)--(v2);\draw(v2)--(v3);\draw(v3)--(v4);
+\draw(v1) to [bend right=-30] (v2);
+\draw(v1) to [bend right=-30] (v3);
+\draw(v1) to [bend right=-30] (v4);
+\draw(v2) to [bend right=-30] (v4);
+\end{tikzpicture}}
+\end{center}
+\end{figure}
+
+If $\v{a}_t$ are the latent AR coefficients, the term
+\bueq
+{v}_t =  \vhat{v}_{t-1}\trans\v{a}_t+ \eta_t, \ocm \eta_t\sim\ndist{\eta_t}{0}{\sigma^2}
+\eueq
+can be viewed as the emission distribution of a latent LDS in which the hidden variable is $\v{a}_t$ and the time-dependent emission matrix is given by $\hat{\v{v}}_{t-1}\trans$. By placing a simple latent transition
+\bueq
+\v{a}_t = \v{a}_{t-1}+\boldeta^a_t, \ocm\boldeta^a_t\sim\ndist{\eta^a_t}{0}{\sigma^2_a\Id}
+\eueq
+we encourage the AR coefficients to change slowly with time.
+This defines a model
+\bueq
+p(v_{1:T},\v{a}_{1:T}) = \prod_t p(v_t|\v{a}_t,\vhat{v}_{t-1})p(\v{a}_t|\v{a}_{t-1})
+\eueq
+Standard smoothing algorithms can then be applied to yield the time-varying AR coefficients.
+\end{frame}
+
+
+
+\begin{frame}{Discrete Fourier Transform}
+For a sequence $x_{0:N-1}$ the DFT $f_{0:N-1}$ is defined as
+\bueq
+f_k = \sum_{n=0}^{N-1} x_n e^{-\frac{2\pi\st{i}}{N}kn}, \ocm k=0,\ldots, N-1
+\eueq
+$f_k$ is a (complex) representation as to how much frequency $k$ is present in the sequence $x_{0:N-1}$.  The power of component $k$ is defined as the absolute length of the complex $f_k$.
+
+\head{Spectrogram}
+Given a \timeseries $x_{1:T}$ the spectrogram at time $t$ is a representation of the frequencies present in a window localised around $t$. For each window one computes the Discrete Fourier Transform, from which we obtain a vector of log power in each frequency. The window is then moved (usually) one step forward and the DFT recomputed. Note that by taking the logarithm, small values in the original signal can translate to visibly appreciable values in the spectrogram.%Different spectrograms can be formed depending on the details of the windowing method.
+\end{frame}
+
+\begin{frame}{Nightingale}
+
+\begin{figure}[t]
+\begin{center}
+\bmp{0.95\tw}{\center{}\includegraphics[width=0.8\tw]{night}} (a)\emp\\
+\bmp{0.95\tw}{\includegraphics[width=0.8\tw]{nightfft}} (b)\emp\\
+\bmp{0.95\tw}{\includegraphics[width=0.8\tw]{nightfftcluster}} (c)\emp\\
+\bmp{0.95\tw}{\includegraphics[width=0.8\tw]{nightar}} (d)\emp\\
+\bmp{0.95\tw}{\includegraphics[width=0.8\tw]{nightcluster}} (e)\emp
+\end{center}
+\caption{\panel{a} The raw recording of 5 seconds of a nightingale song (with additional background birdsong). \panel{b} Spectrogram of (a) up to 20,000 Hz. \panel{c} Clustering of the results in panel (b) using an 8 component Gaussian mixture model. The index (from 1 to 8) of the component most probably responsible for the observation is indicated vertically in black. \panel{d} The 20 AR coefficients learned using $\sigma^2_v=0.001$, $\sigma^2_h=0.001$. \panel{e} Clustering the results in panel (d) using a Gaussian mixture model with 8 components. The AR components group roughly according to the different song regimes.}
+\end{figure}
+
+\end{frame}
+
+
+\begin{frame}{Latent Linear Dynamical Systems}
+
+The Latent LDS defines a stochastic linear dynamical system in a latent (or `hidden') space on a sequence of vectors $\v{h}_{1:T}$:
+\bueq
+\begin{array}{lll}
+\v{h}_{t}=\m{A}_t\v{h}_{t-1} + \boldeta^h_t & \boldeta^h_t\sim\ndist{\boldeta^h_t}{\bar{\v{h}}_t}{\SigmauH_t} & \textrm{transition model}\\
+\v{v}_t = \m{B}_t\v{h}_{t} + \boldeta^v_t & \boldeta^v_t\sim\ndist{\boldeta^v_t}{\bar{\v{v}}_t}{\SigmauV_t} &
+\textrm{emission model}
+\end{array}
+\eueq
+where $\boldeta^h_t$ and $\boldeta^v_t$ are noise vectors. $\m{A}_t$ is called the {transition matrix} and $\m{B}_t$ the {emission matrix}. The terms $\bar{\v{h}}_t$ and $\bar{\v{v}}_t$ are the hidden and output bias respectively.
+
+\head{Kalman Filter}
+Another term for the (latent) LDS is Kalman Filter, particularly in the engineering literature. A `filter' is typically some operation on a signal. We prefer here to focus on the model viewpoint from which various operations of inference will be applied.
+\end{frame}
+
+\begin{frame}{Probabilistic model description}
+\begin{figure}[t]
+\bmp{0.5\tw}
+\begin{center}
+\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (v1) at (0,0) {$v_1$};
+\node[cont] (v2) at (2,0) {$v_2$};
+\node[cont] (v3) at (4,0) {$v_3$};
+\node[cont] (v4) at (6,0) {$v_4$};
+\node[cont] (h1) at (0,2) {$\v{h}_1$};
+\node[cont] (h2) at (2,2) {$\v{h}_2$};
+\node[cont] (h3) at (4,2) {$\v{h}_3$};
+\node[cont] (h4) at (6,2) {$\v{h}_4$};
+\draw(h1)--(v1);\draw(h2)--(v2);\draw(h3)--(v3);\draw(h4)--(v4);
+\draw(h1)--(h2);\draw(h2)--(h3);\draw(h3)--(h4);
+\end{tikzpicture}}
+\end{center}
+\emp
+\bmp{0.5\tw}
+\caption{A (latent) LDS. Both hidden and visible variables are Gaussian distributed.} \label{fig:lgssm}
+\emp
+\end{figure}
+The transition and emission models define a first order Markov model
+\beq
+p(\v{h}_{1:T},\v{v}_{1:T}) = p(\v{h}_1)p(\v{v}_1|\v{h}_1)\prod_{t=2}^Tp(\v{h}_t|\v{h}_{t-1})p(\v{v}_t|\v{h}_t)
+\eeq
+with the transitions and emissions given by Gaussian distributions
+\begin{align*}
+p(\v{h}_t|\v{h}_{t-1})&=\ndist{\v{h}_t}{\m{A}_t\v{h}_{t-1}+\bar{\v{h}}_t}{\SigmauH_t}, \hspace{0.5cm}
+p(\v{h}_1)=\ndist{\v{h}_1}{\boldmu_\pi}{\SigmaP}\\
+p(\v{v}_t|\v{h}_t)&=\ndist{\v{v}_t}{\m{B}_t\v{h}_{t}+\bar{\v{v}}_t}{\SigmauV_t}
+\end{align*}
+One may also include an external input $\v{o}_t$ at each time, which will add $\m{C}\v{o}_t$ to the mean of the hidden variable and $\m{D}\v{o}_t$ to the mean of the observation.
+\end{frame}
+
+
+\begin{frame}{The emission and transition distributions}
+Explicit expressions for the transition and emission distributions are given below for the time-invariant case with $\bar{\v{v}}_t=\v{0}, \bar{\v{h}}_t=\v{0}$. Each hidden variable is a multidimensional Gaussian distributed vector $\v{h}_t$, with
+%
+\bueq
+p(\v{h}_{t}|\v{h}_{t-1})= \frac{1}{\sqrt{|2\pi\boldSigma_H|}}\exp\br{-\frac{1}{2} \br{\v{h}_{t}-\m{A}\v{h}_{t-1}}\trans \boldSigma_H^{-1}
+\br{\v{h}_{t}-\m{A}\v{h}_{t-1}}}
+\eueq
+%
+which states that $\v{h}_{t+1}$ has a mean equal to $\m{A}\v{h}_{t}$ with Gaussian fluctuations described by the covariance matrix $\boldSigma_H$. Similarly,
+%
+\bueq
+p(\v{v}_t|\v{h}_t)= \frac{1}{\sqrt{|2\pi\boldSigma_V|}}\exp\br{-\frac{1}{2} \br{\v{v}_t-\m{B}\v{h}_t}\trans \boldSigma_V^{-1}
+\br{\v{v}_t-\m{B}\v{h}_t}}
+\eueq
+describes an output $\v{v}_{t}$ with mean $\m{B}\v{h}_t$ and covariance $\boldSigma_V$.
+
+
+\end{frame}
+
+\begin{frame}{Example: Phasor}
+
+\begin{figure}[t]
+\begin{center}
+\includegraphics[width=0.45\tw]{oscillator}
+\end{center}
+\end{figure}
+Consider a dynamical system defined on two dimensional vectors $\v{h}_t$:
+\bueq
+\v{h}_{t+1}=\gamma\m{R}_\theta \v{h}_t, \hcm 0<\gamma<1 \ocm\text{with}\hcm
+%where
+%\bueq
+\m{R}_\theta = \left(
+             \begin{array}{cc}
+               \cos\theta & -\sin\theta \\
+               \sin\theta & \cos\theta \\
+             \end{array}
+           \right)
+\eueq
+$\m{R}_\theta$ rotates the vector $\v{h}_t$ through angle $\theta$ in one timestep. Under this LDS $\v{h}$ will trace out points on a circle through time. By taking a scalar projection of $\v{h}_t$, for example,
+\bueq
+{v}_t = [\v{h}_t]_1 = [1\hcm 0]\trans\v{h}_t, \eueq
+the elements $v_t$, $t=1,\ldots,T$ describe a sinusoid through time.
+% That sinusoids can be generated by LDSs is an important in signal processing in which one often wishes to find sinusoidal decompositions of signals.
+By using a block diagonal $\m{R}=\blkdiag{\m{R}_{\theta_1},\ldots,\m{R}_{\theta_m}}$ and taking a scalar projection of the extended $m\times 2$ dimensional $\v{h}$ vector, one can construct a representation of a signal in terms of $m$ sinusoidal components. %More generally, we could consider a model
+\end{frame}
+
+\begin{frame}{Inference}
+
+Given an observation sequence $\v{v}_{1:T}$ we wish to consider filtering and smoothing, as we did for the HMM. Since the LDS has the same independence structure as the HMM, we can use the same independence assumptions in deriving the updates for the LDS.
+
+\head{Dealing with continuous messages}
+The filtering recursion becomes
+%
+\beq
+p(\v{h}_t|\v{v}_{1:t})\propto \int_{\v{h}_{t-1}} p(\v{v}_t|\v{h}_t)p(\v{h}_t|\v{h}_{t-1})p(\v{h}_{t-1}|\v{v}_{1:t-1}), \ocm t>1
+\label{eq:lds:filt}
+\eeq
+Since the product of two Gaussians is another Gaussian, and the integral of a Gaussian is another Gaussian, the resulting $p(\v{h}_t|\v{v}_{1:t})$ is also Gaussian. This closure property of Gaussians means that we may represent $p(\v{h}_{t-1}|\v{v}_{1:t-1})=\ndist{\v{h}_{t-1}}{\v{f}_{t-1}}{\m{F}_{t-1}}$ with mean $\v{f}_{t-1}$ and covariance $\m{F}_{t-1}$. The effect of a message update is equivalent to updating the mean $\v{f}_{t-1}$ and covariance $\m{F}_{t-1}$ into a mean $\v{f}_t$ and covariance $\m{F}_t$  for $p(\v{h}_t|\v{v}_{1:t})$.
+\end{frame}
+
+
+\begin{frame}{Filtering}
+We represent the filtered distribution as a Gaussian with mean $\v{f}_t$ and covariance $\m{F}_t$,
+\bueq
+p(\v{h}_t|\v{v}_{1:t})\sim \ndist{\v{h}_t}{\v{f}_t}{\m{F}_t}
+\eueq
+Our task is then to find a recursion for $\v{f}_t,\m{F}_t$ in terms of $\v{f}_{t-1}$, $\m{F}_{t-1}$.
+
+
+\head{The big picture}
+A convenient approach is to first find the joint distribution $p(\v{h}_t,\v{v}_t|\v{v}_{1:t-1})$ and then condition on $\v{v}_t$ to find the distribution $p(\v{h}_t|\v{v}_{1:t})$.
+%
+\end{frame}
+
+\begin{frame}{Filtering}
+ $p(\v{h}_t,\v{v}_t|\v{v}_{1:t-1})$ is a Gaussian whose statistics can be found from
+%
+\bueq
+\v{v}_t=\m{B}\v{h}_t+\boldeta^{v}_t, \hspace{1cm}
+\v{h}_t=\m{A}\v{h}_{t-1}+\boldeta^{h}_t
+\eueq
+Using the above, and assuming time-invariance and zero biases, we readily find
+\bueq
+\av{\Delta \v{h}_t \Delta \v{h}_t\trans|\v{v}_{1:t-1}}=\m{A}\av{\Delta \v{h}_{t-1}\Delta
+\v{h}_{t-1}\trans|\v{v}_{1:t-1}}\m{A}\trans+\SigmaH
+\eueq
+\bueq
+\av{\Delta \v{v}_t \Delta \v{h}_t\trans|\v{v}_{1:t-1}}=\m{B}\av{\Delta \v{h}_t \Delta
+\v{h}_{t}\trans|\v{v}_{1:t-1}}
+\eueq
+\bueq
+\av{\Delta \v{v}_t \Delta \v{v}_t\trans|\v{v}_{1:t-1}}=\m{B}\av{\Delta \v{h}_t \Delta
+\v{h}_t\trans|\v{v}_{1:t-1}}\m{B}\trans+\SigmaV
+\eueq
+\bueq
+\av{\v{v}_t|\v{v}_{1:t-1}}=\m{B}\m{A}\av{\v{h}_{t-1}|\v{v}_{1:t-1}}, \hspace{1cm}
+\av{\v{h}_t|\v{v}_{1:t-1}}=\m{A}\av{\v{h}_{t-1}|\v{v}_{1:t-1}}
+\eueq
+In the above, using our moment representation of the forward messages
+\bueq
+\av{\v{h}_{t-1}|\v{v}_{1:t-1}}\equiv \v{f}_{t-1}, \hspace{1cm}
+\av{\Delta \v{h}_{t-1}\Delta \v{h}_{t-1}\trans|\v{v}_{1:t-1}}\equiv \m{F}_{t-1}
+\eueq
+%
+\end{frame}
+\begin{frame}{Filtering update}
+Then, using conditioning
+\bueq
+\v{f}_t = \m{A}\v{f}_{t-1} +\m{P}\m{B}\trans\inv{\br{\m{B}\m{P}\m{B}\trans+\SigmaV}}\br{\v{v}_t-\m{B}\m{A}\v{f}_{t-1}}
+\eueq
+and covariance
+\beq
+\m{F}_t = \m{P}+\SigmaH - \m{P}\m{B}\trans\inv{\br{\m{B}\m{P}\m{B}\trans+\SigmaV}}\m{B}\m{P}
+\label{eq:lds:Ft:recursion}
+\eeq
+where
+\beq
+\m{P} \equiv \m{A}\m{F}_{t-1}\m{A}\trans +\SigmaH
+\eeq
+One can write the covariance update as
+\bueq
+\m{F}_t = \br{\Id- \m{K} \m{B}}\m{P}
+\label{eq:kf:F:update:standard}
+\eueq
+where we define the Kalman gain matrix
+\beq
+\m{K} = \m{P}\m{B}\trans\br{\boldSigma_V + \m{B} \m{P} \m{B}\trans}^{-1}
+\label{eq:lds:kdef}
+\eeq
+\end{frame}
+
+
+\begin{frame}{Smoothing}
+By representing the posterior as a Gaussian with mean $\v{g}_t$ and covariance $\m{G}_t$,
+\bueq
+p(\v{h}_t|\v{v}_{1:T})\sim \ndist{\v{h}_t}{\v{g}_t}{\m{G}_t}
+\eueq
+we can form a recursion for $\v{g}_t$ and $\m{G}_t$ as follows:
+%
+\begin{align*}
+p(\v{h}_t|\v{v}_{1:T}) & = \int_{\v{h}_{t+1}} p(\v{h}_t,\v{h}_{t+1}|\v{v}_{1:T})\\
+&=\int_{\v{h}_{t+1}}p(\v{h}_{t}|\v{v}_{1:T},\v{h}_{t+1})p(\v{h}_{t+1}|\v{v}_{1:T})\\
+&=\int_{\v{h}_{t+1}}p(\v{h}_{t}|\v{v}_{1:t},\v{h}_{t+1})p(\v{h}_{t+1}|\v{v}_{1:T})
+\end{align*}
+
+The term $p(\v{h}_{t}|\v{v}_{1:t},\v{h}_{t+1})$ can be found by conditioning the joint distribution
+\bueq
+p(\v{h}_{t},\v{h}_{t+1}|\v{v}_{1:t})=p(\v{h}_{t+1}|\v{h}_t,\cancel{\v{v}_{1:t}})p(\v{h}_{t}|\v{v}_{1:t})
+\eueq
+This procedure is the Rauch-Tung-Striebel Kalman smoother. This is called a `correction' method since it takes the filtered estimate $p(\v{h}_t|\v{v}_{1:t})$ and `corrects' it to form a smoothed estimate $p(\v{h}_t|\v{v}_{1:T})$.
+\end{frame}
+
+
+\begin{frame}{Newtonian Trajectory Analysis}
+A toy rocket with unknown mass and initial velocity is launched in the air. In addition, the constant accelerations from the rocket's propulsion system are unknown.  Based on noisy measurements of $x(t)$ and $y(t)$, our task is to infer the position of the rocket at each time. Although this is perhaps most appropriately considered from the using continuous time dynamics, we will translate this into a discrete time approximation.
+
+\head{Newton's laws}
+\bueq
+\frac{d^2}{dt^2} x = \frac{f_x(t)}{m}, \hspace{0.5cm}
+\frac{d^2}{dt^2} y = \frac{f_y(t)}{m}
+\eueq
+where $m$ is the mass of the object and $f_x(t),f_y(t)$ are the horizontal and vertical forces respectively.
+\end{frame}
+
+\begin{frame}{Discretising time}
+%
+A naive approach is to reparameterise time to use the variable $\tilde{t}$ such that $t\equiv\tilde{t}\Delta$, where $\tilde{t}$ is integer and $\Delta$ is a unit of time. The dynamics is then
+%
+\bueq
+x((\tilde{t}+1)\Delta) = x(\tilde{t}\Delta) + \Delta
+x'(\tilde{t}\Delta)
+\eueq
+\bueq
+y((\tilde{t}+1)\Delta) =y(\tilde{t}\Delta)+\Delta
+y'(\tilde{t}\Delta)
+\eueq
+where $y'(t)\equiv \frac{dy}{dt}$. We can write an update equation
+for the $x'$ and $y'$ as
+\bueq
+x'((\tilde{t}+1)\Delta) = x'(\tilde{t}\Delta)+  f_x\Delta/m,
+\hspace{0.5cm} y'((\tilde{t}+1)\Delta) = y'(\tilde{t}\Delta) +
+f_y\Delta/m
+\eueq
+%
+The instrument which measures $x(t)$ and $y(t)$ is not completely accurate.  For simplicity, we relabel $a_x(t)=f_x(t)/m(t)$, $a_y(t)=f_y(t)/m(t)$ -- these accelerations will be assumed to be roughly constant, but unknown :
+%
+\bueq
+a_x((\tilde{t}+1)\Delta) = a_x(\tilde{t}\Delta) + \eta_x, \hcm
+a_y((\tilde{t}+1)\Delta) = a_y(\tilde{t}\Delta) + \eta_y,
+\eueq
+where $\eta_x$ and $\eta_y$ are small noise terms.
+\end{frame}
+
+\begin{frame}{Description as an LDS}
+We describe the above model by considering $x'(t)$, $x(t)$, $y'(t)$, $y(t)$, $a_x(t)$, $a_y(t)$ as hidden variables, giving rise to a $H=6$ dimensional LDS with transition and emission matrices as below:
+\beq
+\m{A} =\left(
+  \begin{array}{cccccc}
+    1 & 0 & 0 & 0 & \Delta & 0 \\
+    \Delta & 1 & 0 & 0 & 0 & 0 \\
+    0 & 0 & 1 & 0 & 0 & \Delta \\
+    0 & 0 & \Delta & 1 & 0 & 0 \\
+    0 & 0 & 0 & 0 & 1 &  0\\
+  0 & 0 & 0 & 0 & 0 & 1 \\
+  \end{array}
+\right),\ocm
+\m{B}=\left(
+  \begin{array}{cccccc}
+   0 & 1 & 0 & 0 & 0 & 0 \\
+  0 & 0 & 0 & 1 & 0 & 0 \\
+  \end{array}
+\right)
+\eeq
+We place a large variance on their initial values, and attempt to infer the unknown trajectory.
+\end{frame}
+
+\begin{frame}{Example}
+
+\begin{figure}[t]
+\includegraphics[width=0.95\tw]{LDsnewton}
+\caption{Estimate of the trajectory of a Newtonian ballistic object based on noisy observations (small circles). All time labels are known but omitted in the plot. The `x' points are the true positions of the object, and the crosses `+' are the estimated smoothed mean positions $\av{x_t,y_t|\v{v}_{1:T}}$ of the object plotted every several time steps.}
+\end{figure}
+\end{frame}
+
+\end{document} 

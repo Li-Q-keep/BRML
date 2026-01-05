@@ -1,0 +1,556 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Learning Bayesian Network Tables\titlefootnote}
+
+\date{}
+\begin{document}
+\frame{\titlepage}%{} \end{frame}
+
+
+\begin{frame}{Learning the bias of a coin}
+
+\[
+v^\dataind =\left\{
+\begin{array}{ll}
+  1 &  \text{if on toss $\dataind$ the coin comes up heads}\\
+  0 & \text{if on toss $\dataind$ the coin comes up tails}
+\end{array}\right.
+\]
+Our aim is to estimate the probability $\theta$ that the coin will be a head, $p(v^\dataind=1|\theta) = \theta$ -- called the `bias' of the coin.
+
+\head{Building a model}
+The variables are $v^1,\ldots,v^\Dataind$ and $\theta$ and we require a model of the probabilistic interaction of the variables, $p(v^1,\ldots,v^\Dataind,\theta)$.
+%If $\theta$ is the probability that on any coin toss, the coin will be Heads, and a
+Assuming there is no dependence between the observed tosses, except through $\theta$, we have the \bnet
+\bueq
+p(v^1,\ldots,v^\Dataind,\theta) = p(\theta)\prod_{\dataind=1}^\Dataind p(v^\dataind|\theta)
+\eueq
+\begin{figure}[h]
+\bmp{0.6\tw}
+\begin{center}
+\subfigure[]{
+\scalebox{0.5}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (theta) at (0,2) {$\theta$};
+\node[cont] (v1) at (-2,0) {$v^1$};
+\node[cont] (v2) at (-1,0) {$v^2$};
+\node[cont] (vmu) at (0,0) {$v^3$};
+\node[cont] (vpm) at (1,0) {$\cdots$};
+\node[cont] (vp) at (2,0) {$v^{\Dataind}$};
+\draw(theta) -- (v1);
+\draw(theta) -- (v2);
+\draw(theta) -- (vmu);
+\draw(theta) -- (vpm);
+\draw(theta) -- (vp);
+\end{tikzpicture}
+}}
+\hspace{1cm}
+\subfigure[]{
+\scalebox{0.5}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (theta) at (0,2) {$\theta$};
+\node[cont] (vmu) at (0,0) {$v^\dataind$};
+\boxit{$\Dataind$}{(vmu)}{(vmu)}{0.9}
+\draw(theta) -- (vmu);
+\end{tikzpicture}
+}}
+\end{center}
+\emp
+\bmp{0.4\tw}
+\caption{\panel{a} Belief network for coin tossing model. \panel{b} Plate notation equivalent of (a). A plate replicates the quantities inside the plate a number of times as specified in the plate.}
+\emp
+\end{figure}
+\end{frame}
+
+%\begin{frame}{Learning the coin bias}
+%%
+%\bueq
+%p(\theta|v^1,\ldots,v^\Dataind) =\frac{p(v^1,\ldots,v^\Dataind,\theta)}{p(v^1,\ldots,v^\Dataind)}=\frac{p(v^1,\ldots,v^\Dataind|\theta)p(\theta)}{p(v^1,\ldots,v^\Dataind)}
+%\eueq
+%\end{frame}
+\begin{frame}{The prior}
+We still need to fully specify the prior $p(\theta)$.  To avoid complexities resulting from continuous variables, we'll consider a discrete $\theta$ with only three possible states, $\theta\in\cb{0.1,0.5,0.8}$. Specifically, we assume
+\bueq
+ p(\theta=0.1)=0.15, \ p(\theta = 0.5)=0.8, \ p(\theta=0.8)=0.05
+\eueq
+\begin{center}
+\btz[scale=3]
+\draw (0,0)--(1,0)--(1,1)--(0,1)--(0,0);
+\node at (0.5,-0.25) {$\theta$};
+\node at (0.1,-0.1) {$0.1$};
+\node at (0.5,-0.1) {$0.5$};
+\node at (0.8,-0.1) {$0.8$};
+\draw plot[ycomb,greenball] coordinates{(0.1,0.15) (0.5,0.8) (0.8,0.05)};
+\etz
+\end{center}
+\end{frame}
+\begin{frame}{The posterior}
+\begin{align*}
+p(\theta|v^1,\ldots,v^\Dataind) &\propto p(\theta)\prod_{\dataind=1}^\Dataind p(v^\dataind|\theta)\\
+ &= p(\theta)\prod_{\dataind=1}^\Dataind \theta^{\ind{v^\dataind=1}}\br{1- \theta}^{\ind{v^\dataind=0}}\\
+ &\propto  p(\theta) \theta^{\sum_{\dataind=1}^\Dataind \ind{v^\dataind=1}} \br{1-\theta}^{\sum_{\dataind=1}^\Dataind \ind{v^\dataind=0}}
+\end{align*}
+Hence
+\bueq
+p(\theta|v^1,\ldots,v^\Dataind) \propto p(\theta)\theta^{N_H}\br{1-\theta}^{N_T}
+\eueq
+$N_H=\sum_{\dataind=1}^\Dataind \ind{v^\dataind=1}$ is the number of occurrences of heads. $N_T=\sum_{\dataind=1}^\Dataind \ind{v^\dataind=0}$ is the number of tails.
+\end{frame}
+\begin{frame}{Coin posterior}
+For an experiment with $N_H=2$, $N_T=8$, the posterior distribution is
+\begin{center}
+\btz[scale=3]
+\draw (0,0)--(1,0)--(1,1)--(0,1)--(0,0);
+\node at (0.5,-0.25) {$\theta$};
+\node at (0.1,-0.1) {$0.1$};
+\node at (0.5,-0.1) {$0.5$};
+\node at (0.8,-0.1) {$0.8$};
+\draw plot[ycomb,greenball] coordinates{(0.1,0.15) (0.5,0.8) (0.8,0.05)};
+\etz
+\btz[scale=3]
+\draw (0,0)--(1,0)--(1,1)--(0,1)--(0,0);
+\node at (0.5,-0.25) {$\theta$};
+\node at (0.1,-0.1) {$0.1$};
+\node at (0.5,-0.1) {$0.5$};
+\node at (0.8,-0.1) {$0.8$};
+\draw plot[ycomb,redball] coordinates{(0.1,0.4525) (0.5,0.547) (0.8,0.001)};
+\etz
+\end{center}
+If we were asked to choose a single \aposteriori most likely value for $\theta$, it would be $\theta=0.5$, although our confidence in this is low since the posterior belief that $\theta=0.1$ is also appreciable. This result is intuitive since, even though we observed more Tails than Heads, our prior belief was that it was more likely the coin is fair.
+\end{frame}
+\begin{frame}{The coin posterior}
+Repeating the above with $N_H=20$, $N_T=80$, the posterior changes to
+\begin{center}
+\btz[scale=3]
+\draw (0,0)--(1,0)--(1,1)--(0,1)--(0,0);
+\node at (0.5,-0.25) {$\theta$};
+\node at (0.1,-0.1) {$0.1$};
+\node at (0.5,-0.1) {$0.5$};
+\node at (0.8,-0.1) {$0.8$};
+\draw plot[ycomb,greenball] coordinates{(0.1,0.15) (0.5,0.8) (0.8,0.05)};
+\etz
+\btz[scale=3]
+\draw (0,0)--(1,0)--(1,1)--(0,1)--(0,0);
+\node at (0.5,-0.25) {$\theta$};
+\node at (0.1,-0.1) {$0.1$};
+\node at (0.5,-0.1) {$0.5$};
+\node at (0.8,-0.1) {$0.8$};
+\draw plot[ycomb,redball] coordinates{(0.1,1.0) (0.5,0.0) (0.8,0.0)};
+\etz
+\end{center}
+so that the posterior belief in $\theta=0.1$ dominates. There are so many more tails than heads that this is unlikely to occur from a fair coin. Even though we \apriori thought that the coin was fair, \aposteriori we have enough evidence to change our minds.
+\head{The posterior effect}
+
+Note that in both examples, $N_T/N_H=4$, although in the latter we are much more confident that $\theta=0.1$
+
+\end{frame}
+
+\begin{frame}{Continuous Parameters}
+
+We first examine the case of a `flat' prior $p(\theta)=k$  for some constant $k$. For continuous variables, normalisation requires
+\bueq
+\int_{0}^1 p(\theta) d\theta = k = 1
+\eueq
+Repeating the previous calculations with this flat continuous prior, we have
+\bueq
+p(\theta|{\cal{V}}) = \frac{1}{c} \theta^{N_H}\br{1-\theta}^{N_T}
+\eueq
+where $c$ is a constant to be determined by normalisation,
+\bueq
+c = \int_{0}^1 \theta^{N_H}\br{1-\theta}^{N_T}d\theta \equiv B(N_H+1,N_T+1)
+\eueq
+where $B(\alpha,\beta)$ is the Beta function.
+
+\begin{figure}[t]
+\bmp{0.4\tw}
+\includegraphics[width=0.9\textwidth]{coin}
+\emp
+\bmp{0.6\tw}
+\caption{Posterior $p(\theta|{\cal{V}})$ assuming a flat prior on $\theta$.  (blue) $N_H=2$, $N_T=8$ and (red) $N_H=20$, $N_T=80$. The Maximum A Posteriori setting is $\theta=0.2$ in both cases, this being the value of $\theta$ for which the posterior attains its highest value.}
+\emp
+\end{figure}
+
+\end{frame}
+
+
+\begin{frame}{Using a conjugate prior}
+ For the coin tossing case, it is clear that if the prior is of the form of a Beta distribution, then the posterior will be of the same parametric form:
+\bueq
+p(\theta) = \frac{1}{B(\alpha,\beta)}\theta^{\alpha-1}\br{1-\theta}^{\beta-1}
+\eueq
+the posterior is
+\bueq
+p(\theta|{\cal{V}}) \propto \theta^{\alpha-1}\br{1-\theta}^{\beta-1}\theta^{N_H}\br{1-\theta}^{N_T}
+\eueq
+so that
+\begin{align*}
+p(\theta|{\cal{V}}) &= \frac{1}{B(\alpha+N_H,\beta+N_T)} \theta^{\alpha+N_H-1}\br{1-\theta}^{\beta+N_T-1}\\
+ &\equiv B(\theta|\alpha+N_H,\beta+N_T)
+\end{align*}
+The prior and posterior are of the same form (both Beta distributions) but simply with different parameters. Hence the Beta distribution is `conjugate' to the Binomial distribution.
+
+\end{frame}
+
+\begin{frame}{Maximum Likelihood Training of Belief Networks}
+
+
+Consider the following model of the relationship between exposure to asbestos (a), being a smoker (s)
+ and the incidence of lung cancer (c)
+\bueq
+p(a,s,c) = p(c|a,s)p(a)p(s)
+\eueq
+Each variable is binary,
+$\dom{a}=\cb{0,1}$, $\dom{s}=\cb{0,1}$, $\dom{c}=\cb{0,1}$.
+%We assume that there is no direct relationship between Smoking and exposure to Asbestos. This is the kind of assumption that we may be able to elicit from medical
+%experts.
+Furthermore, we assume that we have a list of patient records, where each row represents a patient's data.
+%
+%This is perhaps taken from hospital records or a general survey of the population.
+\bmp{0.2\tw}
+\begin{small}
+\begin{tabular}{|c|c|c|}
+\hline a  & s  & c \\ \hline 1 & 1 & 1 \\ \hline 1 & 0 & 0 \\
+\hline 0 & 1 & 1 \\ \hline 0 & 1 & 0 \\ \hline 1 & 1 & 1 \\ \hline
+0 & 0 & 0 \\ \hline 1 & 0 & 1 \\ \hline
+\end{tabular}
+\end{small}
+\emp
+\bmp{0.7\tw}
+A database containing information about the Asbestos exposure (1 signifies exposure), being a Smoker (1 signifies the individual is a smoker), and lung Cancer (1 signifies the individual has lung Cancer). Each row contains the information for an individual, so that there are 7 individuals in the database.
+\emp
+\end{frame}
+\begin{frame}{Learning the table}
+\bmp{0.5\tw}
+\begin{small}
+\begin{tabular}{|c|c|c|}
+\hline a  & s  & c \\ \hline 1 & 1 & 1 \\ \hline 1 & 0 & 0 \\
+\hline 0 & 1 & 1 \\ \hline 0 & 1 & 0 \\ \hline 1 & 1 & 1 \\ \hline
+0 & 0 & 0 \\ \hline 1 & 0 & 1 \\ \hline
+\end{tabular}
+\end{small}
+\emp
+\bmp{0.5\tw}
+\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (c) at (0,0) {$c^\dataind$};
+\node[cont] (a) at (-1,1) {$a^\dataind$};
+\node[cont] (s) at (1,1) {$s^\dataind$};
+\fill (0,-1.5) circle (3pt) node[below](thetac) {$\theta_c$};
+\fill (-1,2.5) circle (3pt) node[above](thetaa) {$\theta_a$};
+\fill (1,2.5) circle (3pt) node[above](thetas) {$\theta_s$};
+\boxit{$\dataind=1:\Dataind$}{(c-|a)}{(s)}{0.9}
+\draw(a) -- (c); \draw(s)--(c); \draw(thetaa)--(a); \draw(thetas)--(s);\draw(thetac)--(c);
+\etz}
+\emp\\
+To learn the table entries $p(c|a,s)$ we can do so by counting the number of times $c$ is in state 1 for each of the 4 parental states of $a$ and $s$:
+\bueq
+\begin{array}{ll}
+  % after \\: \hline or \cline{col1-col2} \cline{col3-col4} ...
+  p(c=1 | a=0,s=0)=0, & p(c=1 | a=0,s=1)=0.5\\
+  p(c=1 | a=1,s=0)=0.5 &  p(c=1 | a=1,s=1)=1\\
+ \end{array}
+\eueq
+Similarly, based on counting, $p(a=1)=4/7$, and $p(s=1)=4/7$. These three CPTs then complete the full distribution specification.
+\end{frame}
+
+
+\begin{frame}{Maximum Likelihood and the KL divergence}
+\[
+\kl{q(x)}{p(x|\theta)}=\av{\log \frac{q(x)}{p(x|\theta)}}_{q(x)} \geq 0
+\]
+Let $q$ be the empirical distribution:
+\[
+q(x)=\frac{1}{N}\sum_{n=1}^N \ind{x=x^n}
+\]
+ Then
+\begin{align*}
+\kl{q}{p(x|\theta)}&=\av{\log q(x)}_{q(x)} - \av{\log p(x|\theta)}_{q(x)}\\
+&= -\frac{1}{N}\sum_{n=1}^N \log p(x^n|\theta) + \const
+\end{align*}
+Hence setting parameters of $p$ that maximise the likelihood is equivalent to setting parameters of $p$ that minimise the $KL$ divergence between the empirical distribution and $p$.
+
+\end{frame}
+
+
+\begin{frame}{Maximum Likelihood BN training and counting}
+A BN takes the form:
+\bueq
+p(x) = \prod_{i=1}^\numv p(x_i|\pa{x_i})
+\eueq
+%We can equivalently minimise the \KL divergence between the empirical distribution $q(x)$ and $p(x)$. %\newl
+For the BN $p(x)$, and empirical distribution $q(x)$ we have
+\begin{align*}
+\kl{q}{p} &= -\av{\sum_{i=1}^\numv\log  p\br{x_i|\pa{x_i}}}_{q(x)}+ \const\\
+&=-\sum_{i=1}^\numv \av{\log  p\br{x_i|\pa{x_i}}}_{q(x_i,\pa{x_i})}+ \const\\
+&= \sum_{i=1}^\numv\sq{\av{\log q(x_i|\pa{x_i})}_{q(x_i,\pa{x_i})} -\av{\log  p\br{x_i|\pa{x_i}}}_{q(x_i,\pa{x_i})}}+ \const\\
+&=\sum_{i=1}^\numv \av{\kl{q(x_i|\pa{x_i})}{p(x_i|\pa{x_i})}}_{q(\pa{x_i})}+ \const
+\end{align*}
+\end{frame}
+\begin{frame}{Maximum Likelihood BN training and counting}
+\begin{align*}
+\kl{q}{p} &= \sum_{i=1}^\numv \av{\kl{q(x_i|\pa{x_i})}{p(x_i|\pa{x_i})}}_{q(\pa{x_i})}+ \const
+\end{align*}
+The minimal \KL setting, is therefore
+\bueq
+p(x_i|\pa{x_i}) = q(x_i|\pa{x_i})
+\eueq
+Maximum likelihood corresponds to setting $q$ to the empirical distribution, so that the optimal BN terms are given by 
+\bueq
+p(x_i=\st{s}|\pa{x_i}=\st{t}) \propto \sum_{\dataind=1}^\Dataind  \ind{x_i^n=\st{s}}\prod_{x_j\in{\pa{x_i}}} \ind{x_j^n=\st{t}^j}
+\eueq
+The table entry $p(x_i|\pa{x_i})$ can be set by counting the number of
+times the state $\cb{x_i=\st{s},\pa{x_i}=\st{t}}$ occurs in the dataset (where $\st{t}$ is a vector of
+parental states).
+%For each vector state $\st{t}$ one does this for each child state $\st{s}$.
+The table is then given by the relative number of counts of being in state $\st{s}$ compared to
+the other states $\st{s}'$, for fixed joint parental state $\st{t}$.
+\end{frame}
+
+
+\begin{frame}{Naive Bayes Classifier}
+
+A joint model of observations $\v{x}$ and the corresponding class label $c$ using a Belief network of the form
+\[
+p(\v{x},c) = p(c)\prod_{i=1}^\datadim p(x_i|c)
+\]
+\begin{figure}[b]
+\bmp{0.5\tw}
+\begin{center}
+\subfigure[]{
+\scalebox{0.7}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (c) at (0,2) {$c$};
+\node[cont] (x1) at (-1,0) {$x_1$};
+\node[cont] (x2) at (0,0) {$x_2$};
+\node[cont] (x3) at (1,0) {$x_3$};
+\draw(c)--(x1);\draw(c)--(x2);\draw(c)--(x3);
+\end{tikzpicture}}}
+\subfigure[]{
+\scalebox{0.6}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (c) at (0,2) {$c^\dataind$};
+\node[cont] (xni) at (0,0) {$x_i^\dataind$};
+\draw(c)--(xni);
+\coordinate (lowerleft) at (-0.5,-1);
+\coordinate (upperright) at (0.5,2.0);
+\boxit{$\dataind=1:\Dataind$}{(lowerleft)}{(upperright)}{0.9}
+\fill (2,2) circle (3pt) node[right](thetac) {$\theta_c$};
+\fill (2,0) circle (3pt) node[right](thetaic) {$\theta_{i,c}$};
+\draw(thetac)--(c);
+\draw(thetaic)--(xni);
+\boxit{$i=1:\datadim$}{(xni)}{(thetaic)}{0.9}
+\end{tikzpicture}}}
+\end{center}
+\emp
+\bmp{0.5\tw}
+\caption{Naive Bayes classifier. \panel{a} The central assumption is that given the class $c$, the attributes $x_i$ are independent. \panel{b} Assuming the data is \iid, \maxlik learns the optimal parameters of the distribution $p(c)$ and the class-dependent attribute distributions $p(x_i|c)$.}
+\label{fig:naive:bayes}
+\emp
+\end{figure}
+Coupled with a suitable choice for each conditional distribution $p(x_i|c)$, we can then use \bayes rule to form a classifier for a novel attribute vector $\v{x}^*$:
+\[
+p(c|\v{x}^*)=\frac{p(\v{x}^*|c)p(c)}{p(\v{x}^*)}=\frac{p(\v{x}^*|c)p(c)}{\sum_{c}p(\v{x}^*|c)p(c)}
+\]
+%
+\end{frame}
+
+\begin{frame}{Naive Bayes example}
+Consider the following vector of attributes:
+\[
+\begin{footnotesize}
+(\text{likes shortbread, likes lager, drinks whiskey, eats porridge, watched England play football})
+\end{footnotesize}
+\]
+Together with each vector $\v{x}$, there is a label $nat$ describing the nationality of the person, $\dom{nat}=\cb{\st{scottish},\st{english}}$.
+
+We can use \bayes rule to calculate the probability that $\v{x}$ is Scottish or English:
+%
+\begin{align*}
+p(\st{scottish}| \v{x}) &= \frac{p(\v{x}|\st{scottish})p(\st{scottish})}{p(\v{x})}\\
+&= \frac{p(\v{x}|\st{scottish})p(\st{scottish})}{p(\v{x}|\st{scottish})p(\st{scottish}) +p(\v{x}|\st{english})p(\st{english})}
+\end{align*}
+%
+For $p(\v{x}|nat)$ under the Naive Bayes assumption:
+%
+\bueq
+p(\v{x} | nat) = p(x_1 |nat)p(x_2 |nat)p(x_3|nat)p(x_4|nat)p(x_5|nat)
+\eueq
+\end{frame}
+\begin{frame}
+\begin{figure}[t]
+\subfigure[English]{
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+0& 1& 1& 1& 0 &0\\
+0& 0& 1& 1& 1 &0\\
+1& 1& 0& 0& 0 &0\\
+1& 1& 0& 0& 0 &1\\
+1& 0& 1& 0& 1 &0\\
+\hline
+\end{tabular}
+}
+\subfigure[Scottish]{
+\begin{tabular}{|c|c|c|c|c|c|c|}
+\hline
+1& 1& 1& 1& 1 &1 &1\\
+0& 1& 1& 1& 1 &0 &0\\
+0& 0& 1& 0& 0 &1 &1\\
+1& 0& 1& 1& 1 &1 &0\\
+1& 1& 0& 0& 1 &0 &0\\
+\hline
+\end{tabular}
+}
+\end{figure}
+Using \maxlik we have: $p(\st{scottish})=7/13$ and $p(\st{english})=6/13$.
+\bueq
+\begin{array}{llcll}
+p(x_1=1|\st{english})&=1/2  && p(x_1=1|\st{scottish})&=1\\
+p(x_2=1|\st{english})&=1/2 && p(x_2=1|\st{scottish})&=4/7\\
+p(x_3=1|\st{english})&=1/3 && p(x_3=1|\st{scottish})&=3/7\\
+p(x_4=1|\st{english})&=1/2 && p(x_4=1|\st{scottish})&=5/7\\
+p(x_5=1|\st{english})&=1/2 &&p(x_5=1|\st{scottish})&=3/7
+\end{array}
+\eueq
+For $\v{x}=(1, 0, 1, 1, 0)\trans$, we get
+%
+\bueq
+p(\st{scottish}|\v{x})=\frac{1\times\frac{3}{7}\times\frac{3}{7}\times\frac{5}{7}\times\frac{4}{7}\times\frac{7}{13}}
+{1\times\frac{3}{7}\times\frac{3}{7}\times\frac{5}{7}\times\frac{4}{7}\times\frac{7}{13}+\frac{1}{2}\times\frac{1}{2}\times\frac{1}{3}\times\frac{1}{2}\times\frac{1}{2}\times\frac{6}{13}}=0.8076
+\eueq
+Since this is greater than 0.5, we would classify this person as being Scottish.
+\end{frame}
+
+
+\begin{frame}{Bayesian Belief Net training}
+
+We continue with the Asbestos, Smoking, Cancer scenario,
+\bueq
+p(a,c,s)=p(c|a,s)p(a)p(s)
+\eueq
+%So far we've only specified the independence structure, but not the entries of the tables $p(c|a,s)$, $p(a)$, $p(s)$.
+%%We could write $\theta$ to parameterise the entries of each table.
+and a set of visible observations, $\sett{V}=\cb{\br{a^\dataind,s^\dataind,c^\dataind},\dataind=1,\ldots,\Dataind}$.
+%
+With all variables binary we have parameters such as
+\bueq
+p(a=1|\theta_a) = \theta_a, \hcm
+p(c={1}|a={0},s={1},\theta_c) = \theta_c^{{0},{1}}
+\eueq
+The parameters are
+\beq
+{\theta_a,\theta_s,\underbrace{\theta_c^{0,0},\theta_c^{0,1},\theta_c^{1,0},\theta_c^{1,1}}_{\theta_c}}
+\eeq
+In Bayesian learning of BNs, we need to specify a prior on the joint table entries. Since in general dealing with multi-dimensional continuous distributions is computationally problematic, it is useful to specify only uni-variate distributions in the prior. As we show below, this has a pleasing consequence that for \iid data the posterior also factorises into uni-variate distributions.
+
+\end{frame}
+\begin{frame}{Global parameter independence}
+A convenient assumption is that the prior factorises over parameters. For our Asbestos, Smoking, Cancer example, we assume
+\bueq
+p(\theta_a,\theta_s,\theta_c) = p(\theta_a)p(\theta_s)p(\theta_c)
+\eueq
+
+Assuming the data is \iid, we then have the joint model
+\bueq
+p(\theta_a,\theta_s,\theta_c,\sett{V}) = p(\theta_a)p(\theta_s)p(\theta_c)\prod_\dataind p(a^\dataind|\theta_a)p(s^\dataind|\theta_s)p(c^\dataind|s^\dataind,a^\dataind,\theta_c)
+\eueq
+Learning then corresponds to inference of
+\bueq
+p(\theta_a,\theta_s,\theta_c|\sett{V}) = \frac{p(\sett{V}|\theta_a,\theta_s,\theta_c)p(\theta_a,\theta_s,\theta_c)}{p(\sett{V})}
+=
+\frac{p(\sett{V}|\theta_a,\theta_s,\theta_c)p(\theta_a)p(\theta_s)p(\theta_c)}{p(\sett{V})}
+\eueq
+The posterior  also factorises, since
+\begin{align*}
+p&(\theta_a,\theta_s,\theta_c|\sett{V})\propto p(\theta_a,\theta_s,\theta_c,\sett{V})\nn\\
+&=\cb{p(\theta_a)\prod_\dataind p(a^\dataind|\theta_a)}\cb{p(\theta_s)\prod_\dataind p(s^\dataind|\theta_s)}\cb{p(\theta_c)\prod_\dataind p(c^\dataind|s^\dataind,a^\dataind,\theta_c)}\nn\\
+&\propto p(\theta_a|\sett{V}_a)p(\theta_s|\sett{V}_s)p(\theta_c|\sett{V}_c)
+\end{align*}
+%so that one can consider each parameter posterior separately. In this case, `learning' involves computing the posterior distributions $p(\theta_i|\sett{V}_i)$ where $\sett{V}_i$ is the set of training data restricted to the family of variable $i$.\newl
+
+%The global independence assumption conveniently results in a posterior distribution that factorises over the conditional tables. However, the parameter $\theta_c$ is itself 4 dimensional. To simplify this we need to make a further assumption as to the structure of each local table.
+
+
+
+\end{frame}
+\begin{frame}{Local parameter independence}
+
+If we further assume that the prior for the table factorises over all states $a,c$:
+\bueq
+p(\theta_c) = p(\theta_c^{0,0})p(\theta_c^{1,0})p(\theta_c^{0,1})p(\theta_c^{1,1})
+\eueq
+then the posterior
+\begin{align*}
+&p(\theta_c|\sett{v}_c)\propto p(\sett{v}_c|\theta_c)p(\theta_c^{0,0})p(\theta_c^{1,0})p(\theta_c^{0,1})p(\theta_c^{1,1})\nn\\
+& = \underbrace{\sq{\theta_c^{0,0}}^{\datacount{a=0,s=0}}p(\theta_c^{0,0})}_{\propto p(\theta_c^{0,0}|\sett{v}_c)}
+\underbrace{\sq{\theta_c^{0,1}}^{\datacount{a=0,s=1}}p(\theta_c^{0,1})}_{\propto p(\theta_c^{0,1}|\sett{v}_c)}\\
+&\times \underbrace{\sq{\theta_c^{1,0}}^{\datacount{a=1,s=0}}p(\theta_c^{1,0})}_{\propto p(\theta_c^{1,0}|\sett{v}_c)}
+\underbrace{\sq{\theta_c^{1,1}}^{\datacount{a=1,s=1}}p(\theta_c^{1,1})}_{\propto p(\theta_c^{1,1}|\sett{v}_c)}
+\end{align*}
+so that the posterior also factorises over the parental states of the local conditional table.
+\end{frame}
+\begin{frame}{Global and Local independence}
+\begin{center}
+\begin{tikzpicture}[dgraph]
+\node[cont] (c) at (0,0) {$c^\dataind$};
+\node[cont] (a) at (-1,1) {$a^\dataind$};
+\node[cont] (s) at (1,1) {$s^\dataind$};
+\node[cont](thetac) at (0,-2.65) {$\theta_{c}^{a,s}$};
+\node[cont](thetaa) at (-1,3) {$\theta_{a}$};
+\node[cont](thetas) at (1,3) {$\theta_{s}$};
+\boxit{$\dataind=1:\Dataind$}{(c-|a)}{(s)}{1.2};
+\boxit{$\br{a,s}\in{\sett{p}}$}{(0.2,-2)}{(1,-3.2)}{1.3};
+\draw(a) -- (c); \draw(s)--(c); \draw(thetaa)--(a); \draw(thetas)--(s);\draw(thetac)--(c);
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+\begin{frame}{Using a Beta prior}
+\[
+p(\theta_a)=\betadist{\theta_a}{\alpha_a}{\beta_a}=\frac{1}{B(\alpha_a,\beta_a)}\theta_a^{\alpha_a-1}\br{1-\theta_a}^{\beta_a-1}
+\]
+for which the posterior is also a Beta distribution:
+\[
+p(\theta_a|\sett{V}_a) = \betadist{\theta_a}{\alpha_a+\datacount{a=1}}{\beta_a+\datacount{a=0}}
+\]
+%\subsubsection{Marginal table}\idxx{marginal!table}\idxx{Bayesian!learning!marginal table}
+The marginal table is given by
+\begin{align*}
+p(a=1|\sett{V}_a) &= \int_{\theta_a} p(\theta_a|\sett{V}_a) \theta_a  = \frac{\alpha_a+\datacount{a=1}}{\alpha_a+\datacount{a=1}+ \beta_a+\datacount{a=0}}
+\end{align*}
+\head{hyperparameters}
+The prior parameters $\alpha_a,\beta_a$ are called hyperparameters. If one had no preference, one would set $\alpha_a=\beta_b=1$.
+
+\end{frame}
+\begin{frame}{Bayes vs ML}
+\begin{align*}
+p(a=1|\sett{V}_a) &= \int_{\theta_a} p(\theta_a|\sett{V}_a) \theta_a  = \frac{\alpha_a+\datacount{a=1}}{\alpha_a+\datacount{a=1}+ \beta_a+\datacount{a=0}}
+\end{align*}
+Corresponds in this case to adding `pseudo counts' to the data.
+\head{No data limit}
+The marginal probability table corresponds to the prior ratios:
+\bueq
+p(a=1)=\frac{\alpha_a}{\alpha_a+\beta_a}
+\eueq
+For a flat prior $\alpha=\beta=1$, $p(a=1)=0.5$.
+\head{Infinite data limit}
+
+The marginal probability tables are dominated by the data counts:
+\bueq
+p(a=1|\sett{V})\rightarrow \frac{\datacount{a=1}}{\datacount{a=1}+\datacount{a=0}}
+\eueq
+which corresponds to the \maxlik solution.
+\end{frame}
+
+\begin{frame}{Summary}
+\begin{itemize}
+\item \maxlik in general corresponds to the intuitive use of `counting' to set tables
+\item When there are no counts of a particular configuration, the learned probabilities are zero. This can have severe effects in classifiers such as Naive Bayes.
+\item The Bayesian approach places priors on the tables.
+\item Convenient to assume global parameter independence since then the posterior factorises over the tables (assuming \iid)
+\item Convenient also to assume local parameter independence of each conditional since then the posterior table factorises over its parental states.
+\item A very simple classifier is Naive Bayes. A Bayesian treatment is equivalent to using `pseudo counts' and avoids overfitting.
+\item Naive Bayes is extremely popular. (Spam filtering, credit scoring, ....)
+\end{itemize}
+\end{frame}
+\end{document} 

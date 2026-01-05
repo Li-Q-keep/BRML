@@ -1,0 +1,974 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Junction Tree Algorithm\titlefootnote}
+
+\begin{document}
+\frame{\titlepage}%{} \end{frame}
+
+\begin{frame}{A general purpose inference algorithm (?)}
+
+\head{Applicability}
+\begin{itemize}
+\item The JTA deals with `marginal' inference in multiply-connected structures.
+\item The JTA can handle both Belief and Markov Networks.
+\end{itemize}
+
+\head{Efficiency}
+\begin{itemize}
+\item The complexity of the JTA can be very high if the graph is multiply connected.
+\item Provides an upper bound on the computational complexity.
+\item May be that there are some problems for which much more efficient algorithms exist than the JTA.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Clique Graph}
+A clique graph consists of a set of potentials, $\phi_1(\myset{X}^1),\ldots,\phi_n(\sett{X}^n)$ each defined on a set of variables $\sett{X}^i$. For neighbouring cliques on the graph, defined on sets of variables $\sett{x}^i$ and $\sett{x}^j$,  the intersection $\sett{x}^s = \sett{x}^i\cap \sett{x}^j$ is called the separator and has a corresponding potential $\phi_s(\sett{X}^s)$. A clique graph represents the function
+\[
+\frac{\prod_c \phi_c(\sett{X}^c)}{\prod_s \phi_s(\sett{X}^s)}
+\]
+\head{Example}
+\begin{center}
+\begin{tikzpicture}[ugraph]
+\node[oval] (abc) at (-2,0) {$\sett{X}^1$};
+\node[sep] (bc) at (0,0) {$\sett{X}^1\cap \sett{X}^2$};
+\node[oval] (bcd) at (2,0) {$\sett{X}^2$};
+\draw(abc) -- (bc);\draw(bc) -- (bcd);
+\end{tikzpicture}
+\end{center}
+\[
+\frac{\phi(\sett{X}^1)\phi(\sett{X}^2)}{\phi(\sett{X}^1\cap \sett{X}^2)}
+\]
+\end{frame}
+
+\begin{frame}{Markov Net $\rightarrow$ Clique Graph}
+
+
+\[
+p(a,b,c,d)=\frac{\phi(a,b,c)\phi(b,c,d)}{Z}
+\]
+\begin{figure}[h]
+%\begin{center}
+\begin{minipage}[c]{0.9\linewidth}
+\subfigure[]{
+\begin{tikzpicture}[ugraph]
+\node[cont] (d) at (1,0) {$d$};
+\node[cont] (b) at (0,1) {$b$};
+\node[cont] (c) at (0,-1) {$c$};
+\node[cont] (a) at (-1,0) {$a$};
+\draw(a) -- (b);\draw(b) -- (d);\draw(c)--(d);\draw(a)--(c);\draw(b)--(c);
+\end{tikzpicture}
+}
+\subfigure[]{
+\begin{tikzpicture}[ugraph]
+\node[oval] (abc) at (-1.5,0) {$a,b,c$};
+\node[sep] (bc) at (0,0) {$b,c$};
+\node[oval] (bcd) at (1.5,0) {$b,c,d$};
+\draw(abc) -- (bc);\draw(bc) -- (bcd);
+\end{tikzpicture}
+}
+\end{minipage}
+\caption{(a) Markov network $\phi(a,b,c)\phi(b,c,d)$. (b) Clique graph representation of (a).}
+\end{figure}
+%which contains two clique potentials sharing the variables $b,c$.
+\head{Clique potential assignments}
+\begin{itemize}
+\item
+The separator potential may be set to the normalisation constant $Z$.
+\item Cliques have potentials $\phi(a,b,c)$ and $\phi(b,c,d)$.
+\end{itemize}
+\end{frame}
+\begin{frame}{Transformation}
+\vspace{-0.5cm}
+\[
+p(a,b,c,d)=\frac{\phi(a,b,c)\phi(b,c,d)}{Z}
+\]
+By summing we have
+\[
+Z p(a,b,c)=\phi(a,b,c)\sum_d \phi(b,c,d), \hspace{0.5cm} Z p(b,c,d)=\phi(b,c,d)\sum_a \phi(a,b,c)
+\]
+\vspace{-0.15cm}
+Multiplying the two expressions, we have
+\begin{align*}
+Z^2 p(a,b,c)p(b,c,d)&=\br{\phi(a,b,c)\sum_d \phi(b,c,d)}\br{\phi(b,c,d)\sum_a \phi(a,b,c)}\\
+&= Z^2 p(a,b,c,d)\sum_{a,d}p(a,b,c,d)
+\end{align*}
+%\vspace{-0.5cm}
+In other words
+\[
+p(a,b,c,d)=\frac{p(a,b,c)p(b,c,d)}{p(c,b)}
+\]
+\vspace{-0.3cm}
+\head{Clique potential assignments}
+\begin{itemize}
+\item
+The separator potential may be set to $p(b,c)$.
+\item Cliques have potentials $p(a,b,c)$ and $p(b,c,d)$.
+\end{itemize}
+The cliques and separators contain the marginal distributions.
+\end{frame}
+
+
+\begin{frame}{Markov $\rightarrow$ Clique Graph}
+
+\head{The transformation}
+%We transformed
+\begin{align*}
+\phi(a,b,c)&\rightarrow p(a,b,c)\\
+\phi(b,c,d)&\rightarrow p(b,c,d)\\
+Z&\rightarrow p(c,b)
+\end{align*}
+The usefulness of this representation is that if we are interested in the marginal $p(a,b,c)$, this can be read off from the transformed clique potential.
+
+\head{JTA}
+\begin{itemize}
+\item
+The JTA is a systematic way of transforming the clique graph potentials so that at the end of the transformation the new potentials contain the marginals of the distribution.
+\item The JTA will work by a sequence of local transformations
+\item Each local transformation will leave the Clique representation invariant.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Absorption}
+
+Consider neighbouring cliques $\sett{v}$ and $\sett{w}$, sharing the variables $\sett{s}$ in common.  In this case, the distribution on the variables $\sett{x}=\sett{v}\cup\sett{w}$ is
+
+\begin{minipage}{0.5\textwidth}
+\[
+p(\sett{x}) = \frac{\cpot{\sett{v}}\cpot{\sett{w}}}{\cpot{\sett{s}}}
+\]
+\end{minipage}
+\hfill
+\begin{minipage}{0.4\textwidth}
+\scalebox{0.8}{
+\begin{tikzpicture}[ugraph]
+\node[oval] (v) at (-2,0) {$\cpot{\sett{V}}$};
+\node[sep] (s) at (0,0) {$\cpot{\sett{S}}$};
+\node[oval] (w) at (2,0) {$\cpot{\sett{W}}$};
+\draw(v) -- (s);\draw(s) -- (w);
+\end{tikzpicture}}
+\end{minipage}\\
+
+and our aim is to find a new representation\\
+\begin{minipage}{0.5\textwidth}
+\[
+p(\sett{x}) = \frac{\cpotp{\sett{v}}\cpotp{\sett{w}}}{\cpotp{\sett{s}}}
+\label{eq:jta:new:rep}
+\]
+\end{minipage}
+\hfill
+\begin{minipage}{0.4\textwidth}
+\scalebox{0.8}{
+\begin{tikzpicture}[ugraph]
+\node[oval] (v) at (-2,0) {$\cpotp{\sett{V}}$};
+\node[sep] (s) at (0,0) {$\cpotp{\sett{S}}$};
+\node[oval] (w) at (2,0) {$\cpotp{\sett{W}}$};
+\draw(v) -- (s);\draw(s) -- (w);
+\end{tikzpicture}}
+\end{minipage}\\
+
+in which the potentials are given by
+\[
+\cpotp{\sett{v}}=p(\sett{v}),\hcm \cpotp{\sett{w}}=p(\sett{w}),\hcm \cpotp{\sett{s}}=p(\sett{s})
+\]
+We can explicitly work out the new potentials as function of the old potentials:
+\[
+p(\sett{w}) = \sum_{\sett{v}\minus\sett{s}} p(\sett{x}) = \sum_{\sett{v}\minus\sett{s}}  \frac{\cpot{\sett{v}}\cpot{\sett{w}}}{\cpot{\sett{s}}} = \cpot{\sett{w}} \frac{\sum_{\sett{v}\minus\sett{s}}\cpot{\sett{v}}}{\cpot{\sett{s}}}
+\label{eq:jta:pw}
+\]
+and
+\[
+p(\sett{v}) = \sum_{\sett{w}\minus\sett{s}} p(\sett{x}) = \sum_{\sett{w}\minus\sett{s}}  \frac{\cpot{\sett{v}}\cpot{\sett{w}}}{\cpot{\sett{s}}} = \cpot{\sett{v}} \frac{\sum_{\sett{w}\minus\sett{s}}\cpot{\sett{w}}}{\cpot{\sett{s}}}
+\label{eq:jta:pv}
+\]
+\end{frame}
+\begin{frame}{Absorption}
+We say that the cluster $\sett{w}$ `absorbs' information from cluster $\sett{v}$. First we define a new separator\\
+\begin{minipage}{0.45\tw}
+\[
+\cpots{\sett{s}} = \sum_{\sett{v}\minus\sett{s}} \cpot{\sett{v}}
+\]
+and refine the $\sett{w}$ potential using
+\[
+\cpots{\sett{w}} = \cpot{\sett{w}} \frac{\cpots{\sett{s}}}{\cpot{\sett{s}}}
+\]
+\end{minipage}
+\begin{minipage}{0.5\textwidth}
+\scalebox{0.9}{
+\begin{tikzpicture}[ugraph]
+\node[oval] (v) at (-2,0) {$\cpot{\sett{V}}$};
+\node[sep] (s) at (0,0) {$\cpots{\sett{S}}$};
+\node[oval] (w) at (2,0) {$\cpots{\sett{W}}$};
+\draw(v) -- (s);\draw(s) -- (w);
+\end{tikzpicture}}
+\end{minipage}
+
+\head{Invariance}
+The advantage of this interpretation is that the new representation is still a valid clique graph representation of the distribution since
+\[
+\frac{\cpot{\sett{v}}\cpots{\sett{w}}}{\cpots{\sett{s}}} =  \frac{\cpot{\sett{v}}\cpot{\sett{w}} \frac{\cpots{\sett{s}}}{\cpot{\sett{s}}}}{\cpots{\sett{s}}} = \frac{\cpot{\sett{v}}\cpot{\sett{w}}}{\cpot{\sett{s}}} = p(\sett{x})
+\]
+\end{frame}
+\begin{frame}{Absorption}
+After $\sett{w}$ absorbs information from $\sett{v}$ then $\cpots{\sett{w}}$ contains the marginal $p(\sett{w})$. Similarly, after $\sett{v}$ absorbs information from $\sett{w}$ then $\cpots{\sett{v}}$ contains the marginal $p(\sett{v})$.
+After the separator $\sett{s}$ has participated in absorption along both directions, then the separator potential will contain $p(\sett{s})$.
+
+\head{Proof}
+\[
+\cpotss{\sett{s}} = \sum_{\sett{w}\minus\sett{s}} \cpots{\sett{w}}
+= \sum_{\sett{w}\minus\sett{s}} \frac{\cpot{\sett{w}}\cpots{\sett{s}}}{\cpot{\sett{s}}}
+=  \sum_{\cb{\sett{w}\cup\sett{v}}\minus\sett{s}} \frac{\cpot{\sett{w}}\cpot{\sett{v}}}{\cpot{\sett{s}}}=p(\sett{s})
+\]
+Continuing, we have the new potential $\cpots{\sett{v}}$ given by
+\begin{align*}
+\cpots{\sett{v}}&=
+\frac{\cpot{\sett{v}}\cpotss{\sett{s}}}{\cpots{\sett{s}}}
+=\frac{\cpot{\sett{v}}\sum_{\sett{w}\minus\sett{s}}\cpot{\sett{w}}\cpots{\sett{s}}/\cpot{\sett{s}}}{\cpots{\sett{s}}}\\
+&=\frac{\sum_{\sett{w}\minus\sett{s}}\cpot{\sett{v}}\cpot{\sett{w}}}{\cpot{\sett{s}}}
+=p(\sett{v})
+\end{align*}
+\end{frame}
+
+
+\begin{frame}{Absorption Schedule on a Clique Tree}
+
+%\begin{figure}[t]
+%\begin{minipage}{0.5\textwidth}
+\begin{center}
+\begin{tikzpicture}[ugraph]
+\node[oval] (a) at (-2,2) {$\sett{A}$};
+\node[oval] (b) at (2,2) {$\sett{B}$};
+\node[oval] (c) at (-4,0) {$\sett{C}$};
+\node[oval] (d) at (0,0) {$\sett{D}$};
+\node[oval] (e) at (-2,-2) {$\sett{E}$};
+\node[oval] (f) at (2,-2) {$\sett{F}$};
+\node[sep] (ad) at ($(a)!0.5!(d)$) {};
+\draw(a) -- (ad); \draw(ad) -- (d);
+\node[sep] (ce) at ($(c)!0.5!(e)$) {};
+\draw(c) -- (ce); \draw(ce) -- (e);
+\node[sep] (de) at ($(d)!0.5!(e)$) {};
+\draw(d) -- (de); \draw(de) -- (e);
+\node[sep] (df) at ($(d)!0.5!(f)$) {};
+\draw(d) -- (df); \draw(df) -- (f);
+\node[sep] (bd) at ($(b)!0.5!(d)$) {};
+\draw(b) -- (bd); \draw(bd) -- (d);
+%\begin{scope}[->,red!50,shorten >=18pt];
+\begin{scope}[red!50];
+\draw(c.east)  to [bend left=30] node[above,midway,sloped] {$1\rightarrow$}  (e.north);
+\draw(e.north)  to [bend left=30] node[above,midway,sloped] {$2\rightarrow$}  (d.west);
+\draw(a.east)  to [bend left=30]  node[above,midway,sloped] {$3\rightarrow$} (d.north);
+\draw(b.west)  to [bend right=30]  node[above,midway,sloped] {$\leftarrow 4$} (d.north);
+\draw(f.north)  to [bend right=30]  node[above,midway,sloped] {$\leftarrow 5$} (d.east);
+\draw(d.west)  to [bend left=30]  node[below,midway,sloped] {$6\leftarrow$} (a.south);
+\draw(d.east)  to [bend right=30] node[below,midway,sloped] {$7\rightarrow$} (b.south) ;
+\draw(d.south)  to [bend right=30] node[below,midway,sloped] {$8\rightarrow$}  (f.west);
+\draw(d.south)  to [bend left=30] node[below,midway,sloped] {$\leftarrow 9$}  (e.east);
+\draw(e.west)  to [bend left=30]  node[below,midway,sloped] {$\leftarrow 10$} (c.south);
+\end{scope};
+%% only works in older tikz:
+%\begin{scope}[red!50];
+%\draw(c.east)  to [bend left=30] (e.north) node[above,midway,sloped] {$1\rightarrow$};
+%\draw(e.north)  to [bend left=30] (d.west) node[above,midway,sloped] {$2\rightarrow$};
+%\draw(a.east)  to [bend left=30] (d.north) node[above,midway,sloped] {$3\rightarrow$};
+%\draw(b.west)  to [bend right=30] (d.north) node[above,midway,sloped] {$\leftarrow 4$};
+%\draw(f.north)  to [bend right=30] (d.east) node[above,midway,sloped] {$\leftarrow 5$};
+%\draw(d.west)  to [bend left=30] (a.south) node[below,midway,sloped] {$6\leftarrow$};
+%\draw(d.east)  to [bend right=30] (b.south) node[below,midway,sloped] {$7\rightarrow$};
+%\draw(d.south)  to [bend right=30] (f.west) node[below,midway,sloped] {$8\rightarrow$};
+%\draw(d.south)  to [bend left=30] (e.east) node[below,midway,sloped] {$\leftarrow 9$};
+%\draw(e.west)  to [bend left=30] (c.south) node[below,midway,sloped] {$\leftarrow 10$};
+%\end{scope}
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+\item For a valid schedule, messages can only be passed to a neighbour when all other messages have been received.
+\item More than one valid schedule may exist.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Forming a Clique Tree}
+\begin{figure}[t]
+\begin{center}
+\subfigure[]{
+\begin{tikzpicture}[ugraph]
+\node[cont] (x1) at (0,1.5) {$x_1$};
+\node[cont] (x2) at (1,-1) {$x_2$};
+\node[cont] (x3) at (-1,-1) {$x_3$};
+\node[cont] (x4) at (0,0) {$x_4$};
+\draw(x1)--(x4);\draw(x2)--(x4);\draw(x3)--(x4);
+\end{tikzpicture}}
+\hcm
+\subfigure[]{
+\begin{tikzpicture}[ugraph]
+\node[oval] (x14) at (0,1.5) {$x_1,x_4$};
+\node[oval] (x24) at (1.5,-1) {$x_2,x_4$};
+\node[oval] (x34) at (-1.5,-1) {$x_3,x_4$};
+\drawsep{s14}{x14}{x24}{$x_4$}
+\drawsep{s24}{x34}{x14}{$x_4$}
+\drawsep{s34}{x34}{x24}{$x_4$}
+\end{tikzpicture}}
+\end{center}
+\end{figure}
+\[
+p(x_1,x_2,x_3,x_4) = \phi(x_1,x_4)\phi(x_2,x_4)\phi(x_3,x_4)
+\label{eq:jta:mn:one}
+\]
+\begin{itemize}
+\item
+The clique graph of this singly-connected Markov network is multiply-connected, where the separator potentials are all set to unity.
+
+\item For absorption to work, we need a singly-connected clique graph.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Forming a Clique Tree}
+\[
+p(x_1,x_2,x_3,x_4) = \phi(x_1,x_4)\phi(x_2,x_4)\phi(x_3,x_4)
+\]
+Reexpress the Markov network in terms of marginals. First we have the relations
+\begin{align*}
+p(x_1,x_4) &=  \sum_{x_2,x_3} p(x_1,x_2,x_3,x_4) = \phi(x_1,x_4)\sum_{x_2}\phi(x_2,x_4)\sum_{x_3}\phi(x_3,x_4)\\
+p(x_2,x_4) &=  \sum_{x_1,x_3} p(x_1,x_2,x_3,x_4) = \phi(x_2,x_4)\sum_{x_1}\phi(x_1,x_4)\sum_{x_3}\phi(x_3,x_4)\\
+p(x_3,x_4) &=  \sum_{x_1,x_2} p(x_1,x_2,x_3,x_4) = \phi(x_3,x_4)\sum_{x_1}\phi(x_1,x_4)\sum_{x_2}\phi(x_2,x_4)
+\end{align*}
+Taking the product of the three marginals, we have
+\begin{multline*}
+p(x_1,x_4)p(x_2,x_4)p(x_3,x_4)\\=\phi(x_1,x_4) \phi(x_2,x_4)\phi(x_3,x_4)\underbrace{\br{\sum_{x_1}\phi(x_1,x_4)\sum_{x_2}\phi(x_2,x_4)\sum_{x_3}\phi(x_3,x_4)}^2}_{p(x_4)^2}
+\end{multline*}
+\end{frame}
+\begin{frame}{Forming a Clique Tree}
+This means that the Markov network can be expressed in terms of marginals as
+\[
+p(x_1,x_2,x_3,x_4)=\frac{p(x_1,x_4)p(x_2,x_4)p(x_3,x_4)}{p(x_4)p(x_4)}
+\]
+Hence a valid clique graph is also given by
+\begin{center}
+\begin{tikzpicture}[ugraph]
+\node[oval] (x14) at (0,1.5) {$x_1,x_4$};
+\node[oval] (x24) at (1.5,-1) {$x_2,x_4$};
+\node[oval] (x34) at (-1.5,-1) {$x_3,x_4$};
+\drawsep{s14}{x14}{x24}{$x_4$}
+\drawsep{s24}{x34}{x14}{$x_4$}
+\drawsep{s34}{x34}{x24}{$x_4$}
+\end{tikzpicture}
+\hcm
+\begin{tikzpicture}[ugraph]
+\node[oval] (x14) at (0,1.5) {$x_1,x_4$};
+\node[oval] (x24) at (1.5,-1) {$x_2,x_4$};
+\node[oval] (x34) at (-1.5,-1) {$x_3,x_4$};
+\drawsep{s14}{x14}{x24}{$x_4$}
+\drawsep{s24}{x34}{x14}{$x_4$}
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+\item If a variable (here $x_4$) occurs on every separator in a clique graph loop, one can remove that variable from an arbitrarily chosen separator in the loop.
+
+\item Provided that the original Markov network is singly-connected, one can always form a clique tree in this manner.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Junction Tree}
+\begin{center}
+\scalebox{0.8}{
+\begin{tikzpicture}[ugraph]
+\node[oval] (dce) at (0,0) {$dce$};
+\node[oval] (abc) at (2,2) {$abc$};
+\node[oval] (cf) at (4,0) {$cf$};
+\node[oval] (eg) at (-2,-2) {$eg$};
+\node[oval] (eh) at (2,-2) {$eh$};
+%
+\node[sep] (dceSabc) at ($(dce)!0.5!(abc)$) {c};
+\draw(dce) -- (dceSabc); \draw(dceSabc) -- (abc);
+\draw(dce) -- (dceSabc);
+\node[sep] (cfSabc) at ($(cf)!0.5!(abc)$) {c};
+\draw(cf) -- (cfSabc); \draw(cfSabc) -- (abc);
+%
+\node[sep] (dceSeg) at ($(dce)!0.5!(eg)$) {e};
+\draw(dce) -- (dceSeg); \draw(dceSeg) -- (eg);
+%
+\node[sep] (dceSeh) at ($(dce)!0.5!(eh)$) {e};
+\draw(dce) -- (dceSeh); \draw(dceSeh) -- (eh);
+%
+\end{tikzpicture}}
+\end{center}
+
+\head{Running Intersection Property}
+\begin{itemize}
+\item A Clique Tree is a Junction Tree if, for each pair of nodes, $\sett{v}$ and $\sett{w}$, all nodes on the path between
+$\sett{v}$ and $\sett{w}$ contain the intersection $\sett{v}\insect\sett{w}$.
+\item Any singly-connected Markov Network can be transformed into a Junction Tree.
+\item Thanks to the running intersection property, local consistency of marginals propagates to global marginal consistency.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Belief Net $\rightarrow$ Markov Net}
+
+\begin{center}
+\begin{tikzpicture}[dgraph]
+\node[cont] (c) at (0,0) {$c$};
+\node[cont] (a) at (-1,1) {$a$};
+\node[cont] (b) at (1,1) {$b$};
+\node[cont] (d) at (-2,0) {$d$};
+\node[cont] (e) at (-1,-1) {$e$};
+\node[cont] (f) at (1,-1) {$f$};
+\node[cont] (g) at (-2,-2) {$g$};
+\node[cont] (h) at (0,-2) {$h$};
+\draw(a)--(c);\draw(b)--(c);\draw(c)--(e);\draw(d)--(e);\draw(e)--(g);\draw(e)--(h);\draw(c)--(f);
+\end{tikzpicture}
+\hcm
+\begin{tikzpicture}[ugraph]
+\node[cont] (c) at (0,0) {$c$};
+\node[cont] (a) at (-1,1) {$a$};
+\node[cont] (b) at (1,1) {$b$};
+\node[cont] (d) at (-2,0) {$d$};
+\node[cont] (e) at (-1,-1) {$e$};
+\node[cont] (f) at (1,-1) {$f$};
+\node[cont] (g) at (-2,-2) {$g$};
+\node[cont] (h) at (0,-2) {$h$};
+\draw(a)--(c);\draw(b)--(c);\draw(c)--(e);\draw(d)--(e);\draw(e)--(g);\draw(e)--(h);\draw(c)--(f);\draw(a)--(b);\draw(d)--(c);
+\end{tikzpicture}
+\end{center}
+\head{Moralisation}
+Form a link between all unmarried parents.
+
+\end{frame}
+
+\begin{frame}{Markov Net $\rightarrow$ Junction Tree}
+\begin{center}
+\scalebox{0.8}{
+\begin{tikzpicture}[ugraph]
+\node[oval] (dce) at (0,0) {$dce$};
+\node[oval] (abc) at (2,2) {$abc$};
+\node[oval] (cf) at (4,0) {$cf$};
+\node[oval] (eg) at (-2,-2) {$eg$};
+\node[oval] (eh) at (2,-2) {$eh$};
+%
+\node[sep] (dceSabc) at ($(dce)!0.5!(abc)$) {c};
+\draw(dce) -- (dceSabc); \draw(dceSabc) -- (abc);
+\node[sep] (dceScf) at ($(dce)!0.5!(cf)$) {c};
+\draw(dce) -- (dceSabc); \draw(dceScf) -- (cf); \draw(dce)--(dceScf) ;
+\node[sep] (cfSabc) at ($(cf)!0.5!(abc)$) {c};
+\draw(cf) -- (cfSabc); \draw(cfSabc) -- (abc);
+%
+\node[sep] (dceSeg) at ($(dce)!0.5!(eg)$) {e};
+\draw(dce) -- (dceSeg); \draw(dceSeg) -- (eg);
+%
+\node[sep] (dceSeh) at ($(dce)!0.5!(eh)$) {e};
+\draw(dce) -- (dceSeh); \draw(dceSeh) -- (eh);
+%
+\node[sep] (egSeh) at ($(eg)!0.5!(eh)$) {e};
+\draw(eg) -- (egSeh); \draw(egSeh) -- (eh);
+\end{tikzpicture}}
+\hcm
+\scalebox{0.8}{
+\begin{tikzpicture}[ugraph]
+\node[oval] (dce) at (0,0) {$dce$};
+\node[oval] (abc) at (2,2) {$abc$};
+\node[oval] (cf) at (4,0) {$cf$};
+\node[oval] (eg) at (-2,-2) {$eg$};
+\node[oval] (eh) at (2,-2) {$eh$};
+%
+\node[sep] (dceSabc) at ($(dce)!0.5!(abc)$) {c};
+\draw(dce) -- (dceSabc); \draw(dceSabc) -- (abc);
+\draw(dce) -- (dceSabc);
+\node[sep] (cfSabc) at ($(cf)!0.5!(abc)$) {c};
+\draw(cf) -- (cfSabc); \draw(cfSabc) -- (abc);
+%
+\node[sep] (dceSeg) at ($(dce)!0.5!(eg)$) {e};
+\draw(dce) -- (dceSeg); \draw(dceSeg) -- (eg);
+%
+\node[sep] (dceSeh) at ($(dce)!0.5!(eh)$) {e};
+\draw(dce) -- (dceSeh); \draw(dceSeh) -- (eh);
+%
+\end{tikzpicture}}
+\end{center}
+\begin{itemize}
+\item Form the clique graph
+\item Identify a maximal weight spanning tree of the clique graph. (The weight of the edge is the number of variables in the separator)
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Absorption}
+\begin{center}
+\begin{tikzpicture}[dgraph]
+\node[cont] (c) at (0,0) {$c$};
+\node[cont] (a) at (-1,1) {$a$};
+\node[cont] (b) at (1,1) {$b$};
+\node[cont] (d) at (-2,0) {$d$};
+\node[cont] (e) at (-1,-1) {$e$};
+\node[cont] (f) at (1,-1) {$f$};
+\node[cont] (g) at (-2,-2) {$g$};
+\node[cont] (h) at (0,-2) {$h$};
+\draw(a)--(c);\draw(b)--(c);\draw(c)--(e);\draw(d)--(e);\draw(e)--(g);\draw(e)--(h);\draw(c)--(f);
+\end{tikzpicture}
+\hcm
+\scalebox{0.8}{
+\begin{tikzpicture}[ugraph]
+\node[oval] (dce) at (0,0) {$dce$};
+\node[oval] (abc) at (2,2) {$abc$};
+\node[oval] (cf) at (4,0) {$cf$};
+\node[oval] (eg) at (-2,-2) {$eg$};
+\node[oval] (eh) at (2,-2) {$eh$};
+%
+\node[sep] (dceSabc) at ($(dce)!0.5!(abc)$) {c};
+\draw(dce) -- (dceSabc); \draw(dceSabc) -- (abc);
+\draw(dce) -- (dceSabc);
+\node[sep] (cfSabc) at ($(cf)!0.5!(abc)$) {c};
+\draw(cf) -- (cfSabc); \draw(cfSabc) -- (abc);
+%
+\node[sep] (dceSeg) at ($(dce)!0.5!(eg)$) {e};
+\draw(dce) -- (dceSeg); \draw(dceSeg) -- (eg);
+%
+\node[sep] (dceSeh) at ($(dce)!0.5!(eh)$) {e};
+\draw(dce) -- (dceSeh); \draw(dceSeh) -- (eh);
+%
+\end{tikzpicture}}
+\end{center}
+
+\begin{itemize}
+\item Assign potentials to JT cliques.
+\[
+\begin{array}{lll}
+  \cpot{abc} & =&  p(a)p(b)p(c|a,b), \hcm
+  \cpot{dce}  =  p(d)p(e|d,c)\\
+  \cpot{cf} & = & p(f|c), \hcm
+  \cpot{eg}  =  p(g|e), \hcm
+   \cpot{eh}  =  p(h|e)
+\end{array}
+\]
+All separator potentials are initialised to unity. Note that in some instances it can be that a junction tree clique is assigned to unity.
+\item Carry out absorption using a valid schedule.
+\item Marginals can then be read of the transformed potentials.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Multiply-Connected Markov Nets}
+%\begin{itemize}
+%\item So far the algorithm works only when the Markov Net is singly-connected.
+%\item For a multiply-connected Markov Net we need to form a new singly-connected representation based on clustering variables.
+%\end{itemize}
+\bmp{0.4\tw}
+\begin{center}
+\scalebox{0.6}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (a) at (0,0) {$a$};
+\node[cont] (b) at (2,0) {$b$};
+\node[cont] (c) at (2,-2) {$c$};
+\node[cont] (d) at (0,-2) {$d$};
+%\node[sep] (dceSabc) at ($(dce)!0.5!(abc)$) {c};
+\draw(a) -- (b); \draw(b) -- (c);
+\draw(c) -- (d);\draw(d) -- (a);
+\end{tikzpicture}}
+\end{center}
+\emp
+\bmp{0.6\tw}
+\[
+p(a,b,c,d) = \phi(a,b)\phi(b,c)\phi(c,d)\phi(d,a)
+\]
+\emp\\
+Let's first try to make a clique graph. We have a choice about which variable first to marginalise over. Let's choose $d$:
+\[
+p(a,b,c) =
+\phi(a,b)\phi(b,c){\sum_{d}\phi(c,d)\phi(d,a)}%_{\phi(b,c)}
+\]
+%The remaining subgraph therefore has an extra connection between $a$ and $c$.
+We can express the joint in terms of the marginals using
+\[
+p(a,b,c,d) =  \frac{p(a,b,c)}{\sum_{d}\phi(c,d)\phi(d,a)}
+\phi(c,d)\phi(d,a)
+\]
+Furthermore,
+%
+\[
+p(a,c,d)=\phi(c,d)\phi(d,a)\sum_{b}\phi(a,b)\phi(b,c)
+\]
+Plugging this into the above equation, we have
+\begin{align*}
+p(a,b,c,d) &= \frac{p(a,b,c)p(a,c,d)}{\sum_{d}\phi(c,d)\phi(d,a)\sum_{b}\phi(a,b)\phi(b,c)}= \frac{p(a,b,c)p(a,c,d)}{p(a,c)}.
+\end{align*}
+%This means that a valid clique graph for the distribution \figrefm{fig:triang}{a} must contain cliques larger than those in the original distribution.
+%To form a JT based on products of cliques divided by products of separators, we could start from the \mem{induced representation}\index{induced representation} \figrefm{fig:triang}{c}.  Alternatively, we could have marginalised over variables $a$ and $c$, and ended up with the equivalent representation \figrefm{fig:triang}{d}.\newl
+
+\end{frame}
+
+
+\begin{frame}{Induced representation}
+
+\begin{center}
+\begin{tikzpicture}[ugraph]
+\node[cont] (a) at (0,0) {$a$};
+\node[cont] (b) at (2,0) {$b$};
+\node[cont] (c) at (2,-2) {$c$};
+\node[cont] (d) at (0,-2) {$d$};
+\draw(a) -- (b); \draw(b) -- (c);
+\draw(c) -- (d);\draw(d) -- (a);
+\end{tikzpicture}
+\hcm
+\begin{tikzpicture}[ugraph]
+\node[cont] (a) at (0,0) {$a$};
+\node[cont] (b) at (2,0) {$b$};
+\node[cont] (c) at (2,-2) {$c$};
+\draw(a) -- (b); \draw(b) -- (c);\draw(a)--(c);
+\end{tikzpicture}
+\hcm
+\begin{tikzpicture}[ugraph]
+\node[cont] (a) at (0,0) {$a$};
+\node[cont] (b) at (2,0) {$b$};
+\node[cont] (c) at (2,-2) {$c$};
+\node[cont] (d) at (0,-2) {$d$};
+%\node[sep] (dceSabc) at ($(dce)!0.5!(abc)$) {c};
+\draw(a) -- (b); \draw(b) -- (c);
+\draw(c) -- (d);\draw(d) -- (a); \draw(a)--(c);
+\end{tikzpicture}
+\end{center}
+\begin{description}
+\item[left] An undirected graph with a loop.
+\item[middle] Eliminating node $d$ adds a link between $a$ and $c$ in the marginal subgraph.
+\item[right] Induced representation of the joint.
+\item[below] Junction tree.
+\end{description}
+
+\begin{center}
+\begin{tikzpicture}[ugraph]
+\node[oval] (abc) at (0,0) {$abc$};
+\node[oval] (acd) at (4,0) {$acd$};
+\node[sep] (ac) at ($(abc)!0.5!(acd)$) {$ac$};
+\draw(abc) -- (ac); \draw(ac) -- (acd);
+\end{tikzpicture}
+\end{center}
+\end{frame}
+
+\begin{frame}{Triangulation}
+In a triangulated graph, every loop of length 4 or more must have a chord (a shortcut). Such graphs are called decomposable.
+\begin{center}
+\begin{tikzpicture}[ugraph]
+\node[cont] (a) at (0,0) {$a$};
+\node[cont] (b) at (2,0) {$b$};
+\node[cont] (c) at (4,0) {$c$};
+\node[cont] (d) at (4,-2) {$d$};
+\node[cont] (e) at (2,-2) {$e$};
+\node[cont] (f) at (0,-2) {$f$};
+\draw(a)--(b);\draw(b)--(c);\draw(c)--(d);\draw(d)--(e);\draw(e)--(f);\draw(f)--(a);\draw(b)--(e);
+\end{tikzpicture}
+\hcm
+\begin{tikzpicture}[ugraph]
+\node[cont] (a) at (0,0) {$a$};
+\node[cont] (b) at (2,0) {$b$};
+\node[cont] (c) at (4,0) {$c$};
+\node[cont] (d) at (4,-2) {$d$};
+\node[cont] (e) at (2,-2) {$e$};
+\node[cont] (f) at (0,-2) {$f$};
+\draw(a)--(b);\draw(b)--(c);\draw(c)--(d);\draw(d)--(e);\draw(e)--(f);\draw(f)--(a);
+\draw(a)--(e);\draw(b)--(d);\draw(b)--(e);
+\end{tikzpicture}
+\end{center}
+Left: a non-decomposable graph. Right: triangulated version.
+\end{frame}
+
+\begin{frame}{Triangulation via Variable Elimination}
+
+\begin{itemize}
+\item Repeat:
+\item Select any non-deleted node $x$ in the graph
+\item Add links to all the neighbours of $x$.
+\item Delete node $x$ is then deleted.
+\item Until all nodes have been deleted
+\end{itemize}
+This procedure guarantees a triangulated graph. There are many other triangulation algorithms. No known way to find the `best' triangulation (the one with the smallest cliques).
+
+\end{frame}
+
+\begin{frame}{Triangulation via Variable Elimination}
+
+\begin{center}
+\scalebox{0.55}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (a) at (0,0) {$a$};
+\node[cont] (b) at (2,0) {$b$};
+\node[cont] (c) at (4,0) {$c$};
+\node[cont] (d) at (6,0) {$d$};
+\node[cont] (e) at (8,0) {$e$};
+\node[cont] (f) at (1,-2) {$f$};
+\node[cont] (g) at (3,-2) {$g$};
+\node[cont] (h) at (5,-2) {$h$};
+\node[cont] (i) at (7,-2) {$i$};
+\node[cont] (j) at (2,-4) {$j$};
+\node[cont] (k) at (6,-4) {$k$};
+\node[cont] (l) at (4,-6) {$l$};
+\draw(a)--(b);\draw(b)--(c);\draw(c)--(d);\draw(d)--(e);
+\draw(f)--(g);\draw(h)--(i);
+\draw(j)--(k); \draw(j)--(g);
+\draw(a)--(f);\draw(f)--(b);\draw(b)--(g);\draw(g)--(c);
+\draw(c)--(h);\draw(h)--(d);\draw(d)--(i);\draw(i)--(e);
+\draw(f)--(j);\draw(h)--(k);\draw(i)--(k);
+\draw(j)--(l);\draw(k)--(l);
+\end{tikzpicture}}\hcm
+\scalebox{0.55}{
+\begin{tikzpicture}[ugraph]
+\node[celim] (a) at (0,0) {$a$};
+\node[cont] (b) at (2,0) {$b$};
+\node[cont] (c) at (4,0) {$c$};
+\node[cont] (d) at (6,0) {$d$};
+\node[celim] (e) at (8,0) {$e$};
+\node[cont] (f) at (1,-2) {$f$};
+\node[cont] (g) at (3,-2) {$g$};
+\node[cont] (h) at (5,-2) {$h$};
+\node[cont] (i) at (7,-2) {$i$};
+\node[cont] (j) at (2,-4) {$j$};
+\node[cont] (k) at (6,-4) {$k$};
+\node[celim] (l) at (4,-6) {$l$};
+\draw[delim](a)--(b);
+\draw(b)--(c);\draw(c)--(d);\draw[delim](d)--(e);
+\draw(f)--(g);\draw(h)--(i);
+\draw(j)--(k); \draw(j)--(g);
+\draw[delim](a)--(f);
+\draw(f)--(b);\draw(b)--(g);\draw(g)--(c);
+\draw(c)--(h);\draw(h)--(d);\draw(d)--(i);\draw[delim](i)--(e);
+\draw(f)--(j);\draw(h)--(k);\draw(i)--(k);
+\draw[delim](j)--(l);\draw[delim](k)--(l);
+\end{tikzpicture}}\\
+\scalebox{0.55}{
+\begin{tikzpicture}[ugraph]
+\node[celim] (a) at (0,0) {$a$};
+\node[celim] (b) at (2,0) {$b$};
+\node[cont] (c) at (4,0) {$c$};
+\node[celim] (d) at (6,0) {$d$};
+\node[celim] (e) at (8,0) {$e$};
+\node[cont] (f) at (1,-2) {$f$};
+\node[cont] (g) at (3,-2) {$g$};
+\node[cont] (h) at (5,-2) {$h$};
+\node[cont] (i) at (7,-2) {$i$};
+\node[cont] (j) at (2,-4) {$j$};
+\node[cont] (k) at (6,-4) {$k$};
+\node[celim] (l) at (4,-6) {$l$};
+\draw[delim](a)--(b);
+\draw[delim](b)--(c);\draw[delim](c)--(d);\draw[delim](d)--(e);
+\draw(f)--(g);\draw(h)--(i);
+\draw(j)--(k); \draw(j)--(g);
+\draw[delim](a)--(f);
+\draw[delim](f)--(b);\draw[delim](b)--(g);\draw(g)--(c);
+\draw(c)--(h);\draw[delim](h)--(d);\draw[delim](d)--(i);\draw[delim](i)--(e);
+\draw(f)--(j);\draw(h)--(k);\draw(i)--(k);
+\draw[delim](j)--(l);\draw[delim](k)--(l);
+\draw(f)--(c); \draw(c)--(i);
+\end{tikzpicture}}
+\end{center}
+\end{frame}
+
+\begin{frame}{Triangulation via Variable Elimination}
+
+\begin{center}
+\scalebox{0.55}{
+\begin{tikzpicture}[ugraph]
+\node[celim] (a) at (0,0) {$a$};
+\node[celim] (b) at (2,0) {$b$};
+\node[cont] (c) at (4,0) {$c$};
+\node[celim] (d) at (6,0) {$d$};
+\node[celim] (e) at (8,0) {$e$};
+\node[celim] (f) at (1,-2) {$f$};
+\node[cont] (g) at (3,-2) {$g$};
+\node[cont] (h) at (5,-2) {$h$};
+\node[celim] (i) at (7,-2) {$i$};
+\node[cont] (j) at (2,-4) {$j$};
+\node[cont] (k) at (6,-4) {$k$};
+\node[celim] (l) at (4,-6) {$l$};
+\draw[delim](a)--(b);
+\draw[delim](b)--(c);\draw[delim](c)--(d);\draw[delim](d)--(e);
+\draw[delim](f)--(g);\draw[delim](h)--(i);
+\draw(j)--(k); \draw(j)--(g);
+\draw[delim](a)--(f);
+\draw[delim](f)--(b);\draw[delim](b)--(g);\draw(g)--(c);
+\draw(c)--(h);\draw[delim](h)--(d);\draw[delim](d)--(i);\draw[delim](i)--(e);
+\draw[delim](f)--(j);\draw(h)--(k);\draw[delim](i)--(k);
+\draw[delim](j)--(l);\draw[delim](k)--(l);
+\draw[delim](f)--(c); \draw[delim](c)--(i);
+\draw(c) to [bend left=20] (j);
+\draw(c) to [bend right=20] (k);
+\end{tikzpicture}}
+\scalebox{0.55}{
+\begin{tikzpicture}[ugraph]
+\node[celim] (a) at (0,0) {$a$};
+\node[celim] (b) at (2,0) {$b$};
+\node[cont] (c) at (4,0) {$c$};
+\node[celim] (d) at (6,0) {$d$};
+\node[celim] (e) at (8,0) {$e$};
+\node[celim] (f) at (1,-2) {$f$};
+\node[celim] (g) at (3,-2) {$g$};
+\node[celim] (h) at (5,-2) {$h$};
+\node[celim] (i) at (7,-2) {$i$};
+\node[cont] (j) at (2,-4) {$j$};
+\node[cont] (k) at (6,-4) {$k$};
+\node[celim] (l) at (4,-6) {$l$};
+\draw[delim](a)--(b);
+\draw[delim](b)--(c);\draw[delim](c)--(d);\draw[delim](d)--(e);
+\draw[delim](f)--(g);\draw[delim](h)--(i);
+\draw(j)--(k); \draw[delim](j)--(g);
+\draw[delim](a)--(f);
+\draw[delim](f)--(b);\draw[delim](b)--(g);\draw[delim](g)--(c);
+\draw[delim](c)--(h);\draw[delim](h)--(d);\draw[delim](d)--(i);\draw[delim](i)--(e);
+\draw[delim](f)--(j);\draw[delim](h)--(k);\draw[delim](i)--(k);
+\draw[delim](j)--(l);\draw[delim](k)--(l);
+\draw[delim](f)--(c); \draw[delim](c)--(i);
+\draw(c) to [bend left=20] (j);
+\draw(c) to [bend right=20] (k);
+\end{tikzpicture}}
+\scalebox{0.55}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (a) at (0,0) {$a$};
+\node[cont] (b) at (2,0) {$b$};
+\node[cont] (c) at (4,0) {$c$};
+\node[cont] (d) at (6,0) {$d$};
+\node[cont] (e) at (8,0) {$e$};
+\node[cont] (f) at (1,-2) {$f$};
+\node[cont] (g) at (3,-2) {$g$};
+\node[cont] (h) at (5,-2) {$h$};
+\node[cont] (i) at (7,-2) {$i$};
+\node[cont] (j) at (2,-4) {$j$};
+\node[cont] (k) at (6,-4) {$k$};
+\node[cont] (l) at (4,-6) {$l$};
+\draw(a)--(b);\draw(b)--(c);\draw(c)--(d);\draw(d)--(e);
+\draw(f)--(g);\draw(h)--(i);
+\draw(j)--(k); \draw(j)--(g);
+\draw(a)--(f);\draw(f)--(b);\draw(b)--(g);\draw(g)--(c);
+\draw(c)--(h);\draw(h)--(d);\draw(d)--(i);\draw(i)--(e);
+\draw(f)--(j);\draw(h)--(k);\draw(i)--(k);
+\draw(j)--(l);\draw(k)--(l);
+\node[cont] (a) at (0,0) {$a$};
+\node[cont] (b) at (2,0) {$b$};
+\node[cont] (c) at (4,0) {$c$};
+\node[cont] (d) at (6,0) {$d$};
+\node[cont] (e) at (8,0) {$e$};
+\node[cont] (f) at (1,-2) {$f$};
+\node[cont] (g) at (3,-2) {$g$};
+\node[cont] (h) at (5,-2) {$h$};
+\node[cont] (i) at (7,-2) {$i$};
+\node[cont] (j) at (2,-4) {$j$};
+\node[cont] (k) at (6,-4) {$k$};
+\node[cont] (l) at (4,-6) {$l$};
+\draw(a)--(b);\draw(b)--(c);\draw(c)--(d);\draw(d)--(e);
+\draw(f)--(g);\draw(h)--(i);
+\draw(j)--(k); \draw(j)--(g);
+\draw(a)--(f);\draw(f)--(b);\draw(b)--(g);\draw(g)--(c);
+\draw(c)--(h);\draw(h)--(d);\draw(d)--(i);\draw(i)--(e);
+\draw(f)--(j);\draw(h)--(k);\draw(i)--(k);
+\draw(j)--(l);\draw(k)--(l);
+\draw(c)--(f);\draw(c)--(i);
+\draw(c) to [bend left=20] (j);
+\draw(c) to [bend right=20] (k);
+\end{tikzpicture}}
+\end{center}
+\end{frame}
+
+
+\begin{frame}{The Junction Tree}
+\begin{center}
+\scalebox{0.75}{
+\begin{tikzpicture}[ugraph]
+\node[oval] (abf) at (-5,0) {$abf$};
+\node[oval] (bcfg) at (-2,0) {$bcfg$};
+\node[oval] (cdhi) at (2,0) {$cdhi$};
+\node[oval] (dei) at (5,0) {$dei$};
+\node[sep] (bf) at ($(abf)!0.5!(bcfg)$) {$bf$};
+\node[sep] (di) at ($(cdhi)!0.5!(dei)$) {$di$};
+\node[oval] (cfgj) at (-2,-3) {$cfgj$};
+\node[oval] (chik) at (2,-3) {$chik$};
+\node[oval] (cjk) at (0,-5) {$cjk$};
+\node[oval] (jkl) at (0,-8) {$jkl$};
+\node[sep] (cfg) at ($(bcfg)!0.5!(cfgj)$) {$cfg$};
+\node[sep] (chi) at ($(cdhi)!0.5!(chik)$) {$chi$};
+\node[sep] (cj) at ($(cfgj)!0.5!(cjk)$) {$cj$};
+\node[sep] (ck) at ($(chik)!0.5!(cjk)$) {$ck$};
+\node[sep] (jk) at ($(cjk)!0.5!(jkl)$) {$jk$};
+\draw(abf)--(bf);\draw(bf)--(bcfg);
+\draw(bcfg)--(cfg);\draw(cfg)--(cfgj);
+\draw(cfgj)--(cj);\draw(cj)--(cjk);
+\draw(dei)--(di);\draw(di)--(cdhi);
+\draw(cdhi)--(chi);\draw(chi)--(chik);
+\draw(chik)--(ck);\draw(ck)--(cjk);
+\draw(cjk)--(jk);\draw(jk)--(jkl);
+\end{tikzpicture}}
+\end{center}
+This satisfies the running intersection property.
+\end{frame}
+
+\begin{frame}{The JTA}
+
+\begin{description}
+\item[Moralisation] Marry the parents. This is required only for directed distributions. Note that all the parents of a variable are married together -- a common error is to marry only the `neighbouring' parents.
+
+\item[Triangulation] Ensure that  every loop of length 4 or more has a chord.
+
+\item[Junction Tree] Form a junction tree from cliques of the  triangulated graph, removing any unnecessary links in a loop on the cluster graph. Algorithmically, this can be achieved by finding a tree with maximal spanning weight with weight $w_{ij}$ given by the number of variables in the separator between cliques $i$ and $j$.
+
+\item[Potential Assignment] Assign potentials to junction tree cliques and set the separator potentials to unity.
+
+\item[Message Propagation] Carry out absorption until updates have been passed along both directions of every link on the JT.
+\end{description}
+The clique marginals can then be read off from the JT.
+\end{frame}
+
+
+\begin{frame}{Example}
+
+\begin{center}
+\scalebox{0.7}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (c) at (0,0) {$c$};
+\node[cont] (a) at (0,2) {$a$};
+\node[cont] (b) at (-2,1) {$b$};
+\node[cont] (d) at (2,1) {$d$};
+\node[cont] (e) at (-2,-2) {$e$};
+\node[cont] (f) at (0,-2) {$f$};
+\node[cont] (g) at (2,-2) {$g$};
+\node[cont] (h) at (-1,-3) {$h$};
+\node[cont] (i) at (1,-3) {$i$};
+\draw(a) -- (b); \draw(a) -- (d); \draw(a)--(c);
+\draw(b)--(e);\draw(c)--(f);\draw(d)--(g);\draw(e)--(h);\draw(f)--(h);\draw(f)--(i);\draw(g)--(i);
+\draw(c)--(e); \draw(c)--(g);
+\end{tikzpicture}
+}
+\hspace{0.5cm}
+\scalebox{0.7}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (c) at (0,0) {$c$};
+\node[cont] (a) at (0,2) {$a$};
+\node[cont] (b) at (-2,1) {$b$};
+\node[cont] (d) at (2,1) {$d$};
+\node[cont] (e) at (-2,-2) {$e$};
+\node[cont] (f) at (0,-2) {$f$};
+\node[cont] (g) at (2,-2) {$g$};
+\node[cont] (h) at (-1,-3) {$h$};
+\node[cont] (i) at (1,-3) {$i$};
+\draw(a) -- (b); \draw(a) -- (d); \draw(a)--(c);
+\draw(b)--(e);\draw(c)--(f);\draw(d)--(g);\draw(e)--(h);\draw(f)--(h);\draw(f)--(i);\draw(g)--(i);
+\draw[red](b)--(d); \draw[blue,dashed](b)--(c);\draw[blue,dashed](d)--(c);\draw[red](b)--(f);\draw[red](d)--(f);\draw[blue,dashed](e)--(f);\draw[blue,dashed](f)--(g);
+\draw(c)--(e); \draw(c)--(g);
+\end{tikzpicture}
+}
+\end{center}
+Left: Original loopy Belief Network.
+
+Right: The moralisation links (dashed) are between nodes $e$ and $f$ and between nodes $f$ and $g$. The other additional links come from triangulation. The clique size of the resulting clique tree (not shown) is four.
+\end{frame}
+
+\begin{frame}{Remarks}
+\begin{itemize}
+\item For discrete variables, the computational complexity of the JTA is exponential in the largest clique size.
+\item
+There may exist more efficient algorithms in particular cases. One particular special case is that of marginal inference for a binary variable MRF on a two-dimensional lattice containing only pure quadratic interactions. In this case the complexity of computing a marginal inference is $O(n^3)$ where $n$ is the number of variables in the distribution. This is in contrast to the pessimistic exponential complexity suggested by the JTA.
+
+\item One might think that the only class of distributions for which essentially a linear time algorithm is available are singly-connected distributions.  However, there are decomposable graphs for which the cliques have limited size meaning that inference is tractable. For example an extended version of the `ladder'graph has a simple induced decomposable representation. These structures are hyper trees.
+
+\item By replacing summation with maximisation, we can perform max-absorption to compute the most likely joint state -- this is the union of the most likely clique states.
+\end{itemize}
+\end{frame}
+
+
+\end{document} 

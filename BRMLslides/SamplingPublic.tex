@@ -1,0 +1,623 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Sampling\titlefootnote}
+\date{}
+
+\begin{document}
+\frame{\titlepage}%{} \end{frame}
+
+
+
+\begin{frame}{Sampling}
+
+Sampling concerns drawing realisations $\sett{X}=\cb{{x}^1,\ldots,{x}^\numsamp}$ from a distribution $p(x)$.
+
+For a discrete variable $x$, in the limit of a large number of samples, the fraction of samples in state $\st{x}$ tends to $p(x=\st{x})$.  That is,
+\bueq
+\lim_{\sampnum\rightarrow\infty}\frac{1}{\sampnum}\sum_{\sampind=1}^\sampnum \ind{{x}^\sampind=\st{x}}= p(x=\st{x})
+\eueq
+
+In the continuous case, one can consider a small region $\Delta$ such that the probability that the samples occupy $\Delta$ tends to the integral of $p({x})$ over $\Delta$.
+
+\head{Using sampling to approximate averages}
+
+Given a finite set of samples, one can then approximate expectations using
+\bueq
+\av{f(x)}_{p(x)}\approx \frac{1}{\sampnum}\sum_{\sampind=1}^\sampnum f({x}^\sampind)\equiv \hat{f}_{\sett{X}}
+\eueq
+The subscript in $\hat{f}_{\sett{X}}$ emphasises that the approximation is dependent on the set of samples drawn.
+\end{frame}
+
+\begin{frame}{Sampling as an approximation techniques}
+
+\begin{itemize}
+\item If we have a procedure that in some sense `faithfully' draws samples from $p(x)$, then we can use this to approximate averages.
+\item This suggests a general class of approximation methods for computing averages with respect to otherwise computationally intractable distributions.
+\item The art therefore is in finding sampling procedures that can indeed draw samples from distributions that are both analytically and computationally intractable.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{The marginal requirement}
+
+A sampling procedure produces realisations of the set $\sett{X}$ and can be considered as a distribution $\psamp(\sett{X})$. Provided the marginals of the sampling distribution are equal to the marginals of the target distribution,  $\psamp(x^l)=p(x^l)$, then the average of the approximation with respect to draws of the sample set $\sett{X}$ is
+\beq
+\av{\hat{f}_{\sett{X}}}_{\psamp(\sett{X})} =
+\frac{1}{\sampnum}\sum_{\sampind=1}^\sampnum\av{ f({x}^\sampind)}_{\psamp({x}^\sampind)}
+=\av{f(x)}_{p(x)}
+\eeq
+Hence the mean of the sample approximation is the exact mean of $f$ provided only that the marginals of $\psamp(\sett{X})$ correspond to the required marginals $p(x)$.
+
+\head{Dependent samples?}
+Even if the individual samples $x^1,\ldots,x^L$ are
+dependent, that is $\psamp(\sett{X})$ does not factorise into $\prod_l \psamp(x^l)$, provided that the marginal $\psamp(x^l)=p(x)$, then the sample average is unbiased.
+\end{frame}
+
+\begin{frame}{The variance desideratum}
+
+For any sampling method, an important issue is the variance of the sample estimate. If this is low only a small number of samples are required since the sample mean must be close to the true mean (since it is unbiased). Defining
+\beq
+\Delta \hat{f}_{\sett{X}} =\hat{f}_{\sett{X}} -\av{\hat{f}_{\sett{X}}}_{\psamp(\sett{X})}, \ocm
+\Delta f(x) =f(x) -\av{f(x)}_{p(x)}
+\eeq
+the variance of the approximation is (assuming $\psamp(x^l)=p(x)$, for all $l$)
+\begin{align*}
+\av{\Delta^2 \hat{f}_{\sett{X}}}_{\psamp(\sett{X})} &=
+\frac{1}{L^2}\sum_{l,l'}\av{\Delta f({x}^l)\Delta f({x}^{l'})}_{\psamp(x^l,x^{l'})}\\
+& = \frac{1}{L^2}\br{L \av{\Delta^2 f(x)}_{\psamp(x)} + \sum_{l\neq l'}\av{\Delta f({x}^{l})\Delta f({x}^{l'})}_{\psamp(x^l,x^{l'})}}
+\label{eq:samp:del:squared}
+\end{align*}
+\end{frame}
+
+\begin{frame}{The property of independent samples}
+Provided the samples are independent
+\[
+\psamp(\sett{X})=\prod_{l=1}^L \psamp(x^l)
+\]
+and $\psamp(x)=p(x)$, then $\psamp(x^l,x^{l'})=p(x^l)p(x^{l'})$. The  term above  $\av{\Delta f({x}^{l})}\av{\Delta f({x}^{l'})}$ is zero since $\av{\Delta f(x)}=0$. Hence
+\begin{align*}
+\av{\Delta^2 \hat{f}_{\sett{X}}}_{\psamp(\sett{X})} & = \frac{1}{L}\av{\Delta^2 f(x)}_{p(x)}
+\end{align*}
+and the variance of the approximation scales inversely with the number of samples. In principle, therefore, provided the samples are independently drawn from $p(x)$, only a small number of samples is required to accurately estimate the expectation. Importantly, this result is independent of the dimension of $x$.
+\end{frame}
+
+\begin{frame}{Drawing independent samples}
+
+\begin{itemize}
+\item
+The critical difficulty is in actually generating independent samples from $p(x)$.
+
+\item Drawing samples from high-dimensional distributions is generally difficult and few guarantees exist to ensure that in a practical timeframe the samples produced are independent.
+
+\item
+Whilst a dependent sampling scheme may be unbiased, the variance of the estimate can be high such that a large number of samples may be required for expectations to be approximated accurately.
+
+\item
+There are many different sampling algorithms, all of which work in principle, but each working in practice only when the distribution satisfies particular properties; for example many schemes such as Markov chain Monte Carlo methods do not produce independent samples and a large number of samples may be necessary to produce a satisfactory approximation.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Univariate sampling: discrete distributions}
+Consider the one dimensional discrete distribution $p(x)$ where $\dom{x}=\cb{1,2,3}$, with
+\beq
+p(x)=\left\{
+\begin{array}{ll}
+  0.6 & x=1\\
+  0.1 & x=2\\
+  0.3 &x=3
+\end{array}
+\right.
+\label{eq:samp:p}
+\eeq
+
+\begin{figure}[t]
+\begin{center}
+\scalebox{0.8}{
+\begin{tabular}{|cccccccccccc|c|ccccccc|}
+  \hline
+  % after \\: \hline or \cline{col1-col2} \cline{col3-col4} ...
+   &  &  &  &  & 1 &  &  &  & $\times$ &  & & 2 &  &  &  & 3 & &  &  \\
+  \hline
+\end{tabular}}
+\end{center}
+\end{figure}
+We then draw a sample uniformly from $[0,1]$, say $u=0.66$. Then the sampled state would be state $2$, since this is in the interval $(c_1,c_2]$.
+\end{frame}
+
+\begin{frame}{Continuous case}
+
+\begin{itemize}
+\item
+First we calculate the cumulant density function
+\bueq
+C(y)=\int_{-\infty}^{y}p(x)dx
+\eueq
+\item
+Then we sample $u$ uniformly from $[0,1]$, and obtain the corresponding sample $x$ by solving $C(x)=u \Rightarrow x=C^{-1}(u)$.
+\end{itemize}
+
+\head{Special cases}
+
+For certain distributions, such as Gaussians, numerically efficient alternative procedures exist, usually based on co-ordinate transformations.
+
+\end{frame}
+
+\begin{frame}{Rejection Sampling}
+
+Assume we have an efficient sampling procedure for $q(x)$. Can we use this to help us sample from another distribution $p(x)$?\newl
+
+We assume $p(x)$ is known only up to a normalisation constant $Z$,
+\beq
+p(x)=p^*(x)/Z
+\eeq
+
+\head{Using an auxiliary variable}
+
+Consider a binary auxiliary variable $y\in\cb{0,1}$ and define $q(x,y) = q(x)q(y|x)$ with
+\beq
+q(x,y=1) = q(x)q(y=1|x)
+\eeq
+We can use the term $q(y=1|x)$ to our advantage if we set
+\[
+q(y=1|x)\propto p(x)/q(x)
+\]
+since then
+\[
+q(x,y=1)\propto p(x)
+\]
+and sampling from $q(x,y)$ gives us a procedure for sampling from $p(x)$.
+\end{frame}
+
+
+\begin{frame}{Rejection Sampling}
+We assume we can find a positive $M$ such that
+\beq
+q(y=1|x) = \frac{p^*(x)}{Mq(x)} \leq 1 \hcm \forall x
+\eeq
+\head{Drawing from $p(x)$}
+\begin{itemize}
+\item We first draw a candidate $x^{cand}$ from $q(x)$
+\item Then draw $y$ from $q(y|x^{cand})$.
+\item To do this we draw a value $u$ uniformly between $0$ and $1$. If this value is less then $q(y=1|x)$, we set $y=1$, otherwise we set $y=0$.
+
+\item If $y=1$ we take $x^{cand}$ as an independent sample from $p(x)$ -- otherwise no sample is made (it is `rejected').
+
+\end{itemize}
+
+
+\end{frame}
+
+\begin{frame}{Expected acceptance rate}
+The expected rate that we accept a sample is
+\beq
+q(y=1)=\int_x q(y=1|x)q(x)= \frac{Z}{M}
+\eeq
+so that, to increase the acceptance rate, we seek the minimal $M$ subject to $p^*(x)\leq Mq(x)$.
+
+\head{High dimensions}
+In high dimensions for vector $\v{x}$,  $q(y=1|\v{x})$ will often decrease exponentially with the number of dimensions of $\v{x}$. Rejection sampling is therefore a potentially useful method of drawing independent samples in very low dimensions, but is likely to be impractical in higher dimensions.
+\end{frame}
+
+
+\begin{frame}{Multi-variate sampling}
+
+\begin{itemize}
+\item
+One way to generalise the one dimensional discrete case to a higher dimensional distribution $p(x_1,\ldots,x_n)$ is to translate this into an equivalent one-dimensional distribution.
+
+\item We enumerate all the possible joint states $(x_1,\ldots,x_n)$, giving each a unique integer $i$ from 1 to the total number of states, and construct a univariate distribution with probability $p(i)=p(\st{x})$ for $i$ corresponding to the \multivariate state $\st{x}$.
+
+
+\item In general, this procedure is impractical since the number of states grows exponentially with the number of variables $x_1,\ldots,x_n$.\newl
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Ancestral Sampling for Belief Nets}
+
+
+\begin{figure}[t]
+\begin{center}
+\scalebox{0.7}{
+\btz[dgraph]
+\node[cont] (x1) at (0,0) {$x_1$};
+\node[cont] (x2) at (2,0) {$x_2$};
+\node[cont] (x3) at (4,0) {$x_3$};
+\node[cont] (x4) at (6,0) {$x_4$};
+\node[cont] (x5) at (8,0) {$x_5$};
+\node[cont] (x6) at (10,0) {$x_6$};
+\draw(x1) to [bend left=35] (x3);
+\draw(x2) to  (x3);
+\draw(x3) to  (x4);
+\draw(x3) to [bend left=35] (x5);
+\draw(x4) to [bend left=35] (x6);
+\draw(x5) to (x6);
+\etz}
+\end{center}
+\end{figure}
+
+\begin{itemize}
+\item
+We first rename the variable indices so that parent variables always come before their children
+%
+\beq
+p(x_1,\ldots,x_6)=p(x_1)p(x_2)p(x_3|x_1,x_2)p(x_4|x_3)p(x_5|x_3)p(x_6|x_4,x_5)
+\label{eq:samp:six}
+\eeq
+%
+\item
+One can sample first from those nodes that do not have any parents (here, $x_1$ and $x_2$). Given these values, one can then sample $x_3$, and then $x_4$ and $x_5$ and finally $x_6$.
+\item
+Despite the presence of loops in the graph, such a procedure is straightforward. This procedure holds for both discrete and continuous variables.
+
+\item
+
+Ancestral or `forward' sampling is a case of perfect sampling since each sample is indeed independently drawn from the required distribution.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Ancestral sampling with evidence}
+
+\begin{itemize}
+\item
+Consider sampling from $p(x_1,x_2,x_3,x_4,x_5|{x}_6)$. Using \bayes rule, this is
+\beq
+\frac{p(x_1)p(x_2)p(x_3|x_1,x_2)p(x_4|x_3)p(x_5|x_3)p(x_6|x_4,x_5)}{\sum_{x_1,x_2,x_3,x_4,x_5}p(x_1)p(x_2)p(x_3|x_1,x_2)p(x_4|x_3)p(x_5|x_3)p(x_6|x_4,x_5)}
+\eeq
+Now $x_4$ and $x_5$ are coupled. One could attempt to work out an equivalent new forward sampling structure, although generally this will be as complex as running an exact inference approach.\newl
+
+\item
+An alternative is to proceed with forward sampling from the non-evidential distribution, and discard any samples which do not match the evidential states. This is generally not recommended since the probability that a sample will be consistent with the evidence is typically very small.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Gibbs Sampling}
+\begin{itemize}
+\item
+We consider a particular variable, $x_i$, for which we wish to draw a sample. Using \bayes rule we may write
+%
+\bueq
+p({x})=p(x_i|x_1,\ldots,x_{i-1},x_{i+1},\ldots,x_n)p(x_1,\ldots,x_{i-1},x_{i+1},\ldots,x_n)
+\eueq
+\item
+Given a joint initial state ${x}^1$, from which we can read off the `parental' state $x_1^1,\ldots,x_{i-1}^1,x_{i+1}^1,\ldots,x_n^1$, we then draw a sample ${x}^2_i$ from
+\bueq
+p(x_i|{x}_1^1,\ldots,{x}_{i-1}^1,{x}_{i+1}^1,\ldots,{x}_n^1)\equiv p(x_i|{x}_{\backslash i})
+\eueq
+We assume this distribution is easy to sample from since it is univariate. We call this new joint sample (in which only $x_i$ has been updated) ${x}^2=\br{{x}_1^1,\ldots,{x}_{i-1}^1,{x}_i^2,{x}_{i+1}^1,\ldots,{x}_n^1}$.
+\item
+One then selects another variable $x_j$ to sample and, by continuing this procedure, generates a set ${x}^1,\ldots,{x}^\sampnum$ of samples in which each ${x}^{l+1}$ differs from ${x}^l$ in only a single component.
+\end{itemize}
+\end{frame}
+
+
+
+
+\begin{frame}{Gibbs Sampling}
+
+\begin{figure}[t]
+\bmp{0.3\tw}
+\begin{center}
+\scalebox{0.7}{
+\btz[dgraph]
+\node[cont] (x1) at (-1,1) {$x_1$};
+\node[cont] (x2) at (1,1) {$x_2$};
+\node[contobs] (x3) at (0,0) {$x_3$};
+\node[cont] (x4) at (-1,-1) {$x_4$};
+\node[contobs] (x5) at (1,-1) {$x_5$};
+\node[contobs] (x6) at (0,-2) {$x_6$};
+\draw(x1) to  (x3);
+\draw(x2) to  (x3);
+\draw(x3) to  (x4);
+\draw(x3) to  (x5);
+\draw(x4) to (x6);
+\draw(x5) to (x6);
+\etz}
+\end{center}
+\emp
+\bmp{0.7\tw}
+\caption{The shaded nodes are the Markov blanket of $x_4$ for the \bnet. To draw a sample from $p(x_4|x_{\backslash 4})$ we clamp $x_3,x_5,x_6$ into their evidential states and draw a sample from $p(x_4|x_3)p(x_6|x_4,x_5)/Z$ where $Z$ is a normalisation constant.\label{fig:samp:markov:blanket}}
+\emp
+\end{figure}
+
+\begin{itemize}
+\item
+$p(x_i|x_{\backslash i})$ is defined by the Markov blanket of $x_i$:
+\bueq
+p(x_i|x_{\backslash i}) \propto p(x_i|\pa{x_i})\prod_{j\in\ch{i}} p(x_j|\pa{x_j})
+\eueq
+\item For continuous variable $x_i$ the summation is replaced with integration.
+\item
+Evidence is readily dealt with by clamping for all samples the evidential variables into their evidential states. There is also no need to sample for these variables, since their states are known.
+
+\item Whilst Gibbs sampling is particularly straightforward to implement, a drawback is that the samples are strongly dependent.
+
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Gibbs sampling as a Markov chain}
+We can write Gibbs sampling as a procedure that draws from
+\bueq
+x^{\sampind+1}\sim q(x^{l+1}|x^\sampind)
+\eueq
+for some distribution $q(x^{l+1}|x^\sampind)$. If we choose the variable to update, $x_i$, at random from a distribution $q(i)$, then Gibbs sampling corresponds to the Markov transition
+\bueq
+q(x^{l+1}|x^\sampind) = \sum_{i}q(x^{l+1}|x^\sampind,i)q(i), \hcm
+q(x^{l+1}|x^\sampind,i) = p(x_i^{l+1}|x^\sampind_{\backslash i})\prod_{j\neq i}\delta\br{x^{l+1}_j, {x}^\sampind_j}
+\eueq
+Then
+\begin{align*}
+\int_x q(x'|x)p(x)&= \sum_i q(i) \int_x q(x'|x,i)p(x)\\
+& =  \sum_i q(i) \int_x \prod_{j\neq i}\delta\br{x_j',x_j}p(x_i'|x_{\backslash i})p(x_i,x_{\backslash i})\\
+& =  \sum_i q(i) \int_{x_i}p(x_i'|x'_{\backslash i})p(x_i,x'_{\backslash i})\\
+& =  \sum_i q(i) p(x_i'|x'_{\backslash i})p(x'_{\backslash i})=   \sum_i q(i) p(x') = p(x')
+\end{align*}
+Hence, drawing from $q(x'|x)$ will, for $l\gg 1$, draw samples from $p(x)$.
+\end{frame}
+
+
+\begin{frame}{Markov Chain Monte Carlo (MCMC)}
+
+\begin{itemize}
+\item
+We assume we have a \multivariate distribution in the form
+%
+\bueq
+p(x)=\frac{1}{Z}p^*(x)
+\eueq
+where $p^*(x)$ is the unnormalised distribution and $Z=\int_x p^*(x)$ is the normalisation constant.
+\item
+We assume we are able to evaluate $p^*(x=\st{x})$, for any state $\st{x}$, but not $p(x=\st{x})$ since $Z$ is intractable.
+\item
+The idea in MCMC sampling is to sample, not directly from $p(x)$, but from a different distribution such that, in the limit of a large number of samples, effectively the samples will be from $p(x)$.
+\item
+To achieve this we forward sample from a Markov transition whose stationary distribution is equal to $p(x)$.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Markov chains}
+
+\begin{itemize}
+\item
+Consider the conditional distribution $q(x^{\sampind+1}|x^\sampind)$. After a long time $\sampnum \gg 1$, the samples are from $q_\infty(x)$ which is defined as
+\bueq
+q_\infty(x')=\int_{x} q(x'|x)q_\infty(x)
+\eueq
+\item
+The idea is, for a given distribution $p(x)$, to find a transition $q(x'|x)$ which has $p(x)$ as its stationary distribution.  If we can do so, then we can draw samples from the Markov chain by forward sampling and take these as samples from $p(x)$ as the chain converges towards its stationary distribution.
+
+\item
+Note that for every distribution $p(x)$ there will be more than one transition $q(x'|x)$ with $p(x)$ as its stationary distribution. This is why there are very many different MCMC sampling methods, each with different characteristics and varying suitability for the particular distribution at hand.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Metropolis-Hastings sampling}
+
+Consider the following transition
+\beq
+q(x'|x)=\tq(x'|x)f(x',x)+\delta(x',x)\br{1-\int_{x''}\tq(x''|x)f(x'',x)}
+\label{eq:samp:qtrans}
+\eeq
+where $\tq(x'|x)$ is a so-called proposal distribution and $0<f(x',x)\leq 1$ a positive function.
+Our interest is to set $f(x,x')$ such that the stationary distribution of $q(x'|x)$ is equal to $p(x)$ for any proposal  $\tq(x'|x)$.  That is
+\begin{align*}
+p(x')&=\int_{x}q(x'|x)p(x)\\
+&=\int_{x}\tq(x'|x)f(x',x)p(x)  + p(x')\br{1-\int_{x''}\tq(x''|x')f(x'',x')}
+\end{align*}
+In order that this holds, we require (changing the integral variable from $x''$ to $x$)
+\beq
+\int_{x}\tq(x'|x)f(x',x)p(x) = \int_{x}\tq(x|x')f(x,x')p(x')
+\label{eq:samp:fratio}
+\eeq
+This can be achieved by using the acceptance function
+\bueq
+f(x',x)=\min\br{1,\frac{\tq(x|x')p(x')}{\tq(x'|x)p(x)}}=\min\br{1,\frac{\tq(x|x')p^*(x')}{\tq(x'|x)p^*(x)}}
+\label{eq:met:accept}
+\eueq
+\end{frame}
+
+\begin{frame}{Metropolis-Hastings sampling}
+%
+\begin{algorithmic}[1]
+%\Procedure{}{}
+\State Choose a starting point $x^1$.%\Comment{}
+\For{$i =2$ to $\sampnum$}%\Comment{}
+\State Draw a candidate sample $x^{cand}$ from the proposal $\tq(x'|x^{l-1})$.
+\State Let $a=\frac{\tq(x^{l-1}|x^{cand})p(x^{cand})}{\tq(x^{cand}|x^{l-1})p(x^{l-1})}$%
+\If {$a\geq1$}
+$x^{l}=x^{cand}$  \Comment{Accept the candidate}
+\Else
+\State draw a random value $u$ uniformly from the unit interval $\sq{0,1}$.
+\If {$u<a$}
+$x^{l}=x^{cand}$ \Comment{Accept the candidate}
+\Else
+\State $x^{l}=x^{l-1}$ \Comment{Reject the candidate}
+\EndIf
+\EndIf
+\EndFor\label{}
+%\EndProcedure
+\end{algorithmic}
+
+\end{frame}
+
+\begin{frame}{Gaussian proposal distribution}
+A common proposal distribution for vector $\v{x}$ is
+%
+\bueq
+\tq(\v{x}'|\v{x})=\ndist{\v{x}'}{\v{x}}{\sigma^2\Id} \propto e^{-\frac{1}{2\sigma^2}(\v{x}'-\v{x})^2}
+\eueq
+for which $\tq(\v{x}'|\v{x})=\tq(\v{x}|\v{x}')$ and the acceptance criterion becomes
+\bueq
+f(\v{x}',\v{x}) =\min\br{1,\frac{p^*(\v{x}')}{p^*(\v{x})}}
+\label{eq:met:gauss:accept}
+\eueq
+If the unnormalised probability $p^*(x')$ of the candidate state is higher than the current state, $p^*(x)$, we therefore accept the candidate. Otherwise, we accept the candidate only with probability $p^*(\v{x}')/p^*(\v{x})$. If the candidate is rejected, the new sample is taken to be a copy of the previous sample $\v{x}$.
+\end{frame}
+
+\begin{frame}{Gaussian proposal distribution in high dimensions}
+
+\begin{itemize}
+\item
+In high dimensions it is unlikely that a random candidate sampled from a Gaussian will result in a candidate probability higher than the current value.
+
+\item
+Because of this, only very small jumps ($\sigma^2$ small) are likely to be accepted. This limits the speed at which we explore the space $\v{x}$ and increases the dependency between samples.
+\end{itemize}
+
+\head{Optimisation versus Sampling}
+
+The acceptance function highlights that sampling is different from finding the optimum. Provided $\v{x}'$ has a higher probability than $\v{x}$, we accept $\v{x}'$. However, we may also accept candidates that have a \emph{lower} probability than the current sample.
+\end{frame}
+
+\begin{frame}{Importance Sampling}
+Consider $p(x) = \frac{p^*(x)}{Z}$ where $p^*(x)$ can be evaluated but $Z = \int_x p^*(x)$ is an intractable normalisation constant. The average of $f(x)$ with respect to $p(x)$ is given by
+%
+\beq
+\int_x  f(x)p({x}) = \frac{\int_x  f(x)p^*(x)}{\int_x p^*(x)} = \frac{\int_x f(x)\frac{p^*(x)}{q(x)}q(x) }{\int_x \frac{p^*(x)}{q(x)}q(x)}
+\eeq
+Let $x^1,\ldots, x^\sampnum$ be samples from $q(x)$, then we can approximate the average by
+\bueq
+\int_x f(x)p(x) \approx \frac{\sum_{\sampind=1}^\sampnum f(x^\sampind)\frac{p^*(x^\sampind)}{q(x^\sampind)}}{\sum_{\sampind=1}^\sampnum \frac{p^*(x^\sampind)}{q(x^\sampind)}}=\sum_{\sampind=1}^\sampnum
+f(x^\sampind)w^\sampind
+\eueq
+where we define the normalised importance weights
+\bueq
+w^\sampind=\frac{{p^*(x^\sampind)}/{q(x^\sampind)}}{\sum_{\sampind=1}^\sampnum
+{p^*(x^\sampind)}/{q(x^\sampind)}}, \ocm\text{with }\sum_{\sampind=1}^\sampnum w^\sampind=1
+\eueq
+\end{frame}
+
+
+\begin{frame}{Dynamic Bayes networks}
+\bueq
+p(v_{1:t},h_{1:t})=p(v_1|h_1)p(h_1)\prod_{t=2}^t p(v_t|h_t)p(h_t|h_{t-1})
+\eueq
+where $v_{1:t}$ are observations and $h_{1:t}$ are the random variables. Our interest is to draw sample paths $h_{1:t}$ given the observations $v_{1:t}$. In some models, such as the HMM, this is straightforward. However, in other cases, for example when the observation distribution $p(v_t|h_t)$ is intractable to normalise, we can approximate sampling instead.
+
+\begin{figure}[t]
+\bmp{0.5\tw}
+\begin{center}
+\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (v1) at (0,0) {$v_1$};
+\node[cont] (v2) at (2,0) {$v_2$};
+\node[cont] (v3) at (4,0) {$v_3$};
+\node[cont] (v4) at (6,0) {$v_4$};
+\node[cont] (h1) at (0,2) {$h_1$};
+\node[cont] (h2) at (2,2) {$h_2$};
+\node[cont] (h3) at (4,2) {$h_3$};
+\node[cont] (h4) at (6,2) {$h_4$};
+\draw(h1)--(v1);\draw(h2)--(v2);\draw(h3)--(v3);\draw(h4)--(v4);
+\draw(h1)--(h2);\draw(h2)--(h3);\draw(h3)--(h4);
+\end{tikzpicture}}
+\end{center}
+\emp
+\bmp{0.5\tw}
+\caption{A Dynamic Bayesian Network.  In many applications of interest, the emission distribution $p(v_t|h_t)$ is non-Gaussian, leading to the formal intractability of filtering/smoothing.} \label{fig:sampling:temporal}
+\emp
+\end{figure}
+
+\end{frame}
+
+\begin{frame}{Particle filtering}
+Using $\rho$ to represent the filtered distribution,
+\bueq
+\rho(h_t)\propto p(h_t|v_{1:t})
+\eueq
+the exact filtering recursion is
+%
+\begin{equation*}
+\rho(h_t)\propto p(v_t|h_t) \int_{h_{t-1}}p(h_{t}|h_{t-1})\rho(h_{t-1})
+\label{eq:sampling:rho:def}
+\end{equation*}
+A PF can be viewed as an approximation of the above in which $\rho(h_{t-1})$ is approximated by a sum of $\delta$-peaks:
+%
+\begin{equation*}
+\rho(h_{t-1}) \approx \sum_{\sampind=1}^\sampnum {w_{t-1}^\sampind\delta\br{h_{t-1},h_{t-1}^\sampind } }
+\label{eq:sampling:rho:delta}
+\end{equation*}
+where $w_{t-1}^\sampind$ are the normalised importance weights $\sum_{\sampind=1}^\sampnum w_{t-1}^\sampind=1$, and $h_{t-1}^\sampind$ are the particles.
+\end{frame}
+
+
+\begin{frame}{Particle filtering}
+The $\rho$ message is represented as a weighted mixture of delta-spikes where the weight and position of the spikes are the parameters of the distribution. Using the PF approximation, we have
+\begin{equation*}
+\rho(h_t)=  \frac{1}{Z} p(v_t|h_t) \sum_{\sampind=1}^\sampnum p(h_t|h_{t-1}^\sampind)w_{t-1}^\sampind
+\label{eq:sampling:rho:update}
+\end{equation*}
+The constant $Z$ is used to normalise the distribution $\rho(h_t)$. Although $\rho(h_{t-1})$ was a simple sum of delta peaks, in general $\rho(h_t)$ will not be -- the delta-peaks get `broadened' by the hidden-to-hidden and hidden-to-observation factors. Our task is then to approximate $\rho(h_{t})$ as a new sum of delta-peaks. Below we discuss a method to achieve this for which explicit knowledge of the normalisation $Z$ is not required. This is useful since in many tracking applications the normalisation of the emission $p(v_t|h_t)$ is unknown.
+\end{frame}
+
+\begin{frame}{A Monte-Carlo sampling approximation}
+A simple approach to forming an approximate mixture-of-delta functions representation of $\rho(h_t)$ is to generate a set of sample points using importance sampling and use these as the new particles. That is we generate a set of samples $h_t^1,\ldots,h_t^\sampnum$ from some importance distribution $q(h_t)$ which gives the unnormalised importance weights
+\bueq
+\tilde{w}_t^\sampind = \frac{p(v_t|h_t^\sampind)\sum_{\sampindp=1}^\sampnum p(h_t^\sampind|h_{t-1}^\sampindp)w_{t-1}^\sampindp}{q(h_t^\sampind)}
+\eueq
+Defining the normalised weights:
+\bueq
+w_t^\sampind = \frac{\tilde{w}_t^\sampind}{\sum_{\sampindp}\tilde{w}_t^\sampindp}
+\eueq
+we obtain an approximation
+\bueq
+\rho(h_t) \approx \sum_{\sampind=1}^\sampnum w_t^\sampind\delta\br{h_t,h_t^\sampind}
+\eueq
+\end{frame}
+
+\begin{frame}{A Monte-Carlo sampling approximation}
+Ideally one would use the importance distribution that makes the importance weights unity, namely
+\bueq
+q(h_t) \propto p(v_t|h_t)\sum_{\sampind=1}^\sampnum p(h_t|h_{t-1}^\sampind)w_{t-1}^\sampind
+\eueq
+However, this is often difficult to sample from directly due to the unknown normalisation of the emission $p(v_t|h_t)$. A simpler alternative is to sample from the transition mixture:
+\bueq
+q(h_t) =\sum_{\sampind=1}^\sampnum p(h_t|h_{t-1}^\sampind)w_{t-1}^\sampind
+\eueq
+To do so, one first samples a component $\sampind^*$ from the histogram with weights $w_{t-1}^1,\ldots,w_{t-1}^\sampnum$. Given this sample index, say $l^*$, one then draws a sample from $p(h_t|h_{t-1}^{l^*})$. In this case the unnormalised weights become simply
+\bueq
+\tilde{w}_t^\sampind = p(v_t|h_t^\sampind)
+\eueq
+\end{frame}
+
+\begin{frame}{A toy face-tracking example}
+At time $t$ a binary face template is in a two-dimensional location $\v{h}_t$, which describes the upper-left corner of the template. The face moves randomly according to
+\bueq
+\v{h}_t = \v{h}_{t-1}+\sigma\boldeta_t
+\eueq
+where $\boldeta_t\sim\ndist{\boldeta_t}{\v{0}}{\Id}$. In addition, a fraction of the binary pixels in the whole image are selected at random and their states flipped.  The aim is to try to track the upper-left corner of the face through time.
+\end{frame}
+
+
+\begin{frame}{A toy face-tracking example}
+We need to define the emission distribution $p(\v{v}_t|\v{h}_t)$ on the binary pixels with $v_i\in\cb{0,1}$. Consider the following compatibility function
+\bueq
+\phi(\v{v}_t,\v{h}_t) =  \v{v}_t\trans\tilde{\v{v}}(\v{h}_t)
+\eueq
+where $\tilde{\v{v}}(\v{h}_t)$ is the vector representing the whole image with a clean face placed at position $\v{h}_t$ and zeros outside of the face template. Then $\phi(\v{v}_t,\v{h}_t)$ measures the overlap between the face template at a specific location and the noisy image restricted to the template pixels.  The compatibility function is maximal when the observed image $\v{v}_t$ has the face placed at position $\v{h}_t$. We  therefore  define
+\bueq
+p(\v{v}_t|\v{h}_t)\propto \phi(\v{v}_t,\v{h}_t)
+\eueq
+\end{frame}
+
+
+\begin{frame}{A Monte-Carlo sampling approximation}
+\begin{figure}[t]
+\bmp{0.65\tw}
+\begin{center}
+\subfigure[]{\includegraphics[width=0.95\tw]{PFstart}}\\
+\subfigure[]{\includegraphics[width=0.95\tw]{PFmiddle}}
+\end{center}
+\emp
+\bmp{0.35\tw}
+\caption{Tracking an object with a particle filter containing 50 particles. The small circles are the particles, scaled by their weights. The correct corner position of the face is given by the `$\times$', the filtered average by the large circle `o', and the most likely particle by `+'. \panel{a} Initial position of the face without noise and corresponding weights of the particles. \panel{b} Face with noisy background and the tracked corner position after 20 timesteps. The Forward-Sampling-Resampling PF method is used to maintain a healthy proportion of non-zero weights.}
+\label{fig:face:track}
+\emp
+\end{figure}
+\end{frame}
+
+
+
+\end{document} 

@@ -1,0 +1,776 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Efficient Inference in Trees\titlefootnote}
+
+\date{}
+\begin{document}
+\frame{\titlepage}%{} \end{frame}
+
+\begin{frame}{Inference}
+Inference corresponds to using the distribution to answers questions about the environment.
+
+\head{examples}
+\begin{itemize}
+\item What is the probability $p(x=4|y=1,z=2)$?
+\item What is the most likely joint state of the distribution $p(x,y)$?
+\item What is the entropy of the distribution $p(x,y,z)$?
+\item What is the probability that this example is in class 1?
+\item What is the probability the stock market will do down tomorrow?
+\end{itemize}
+\head{Computational Efficiency}
+\begin{itemize}
+\item
+Inference can be computationally very expensive and we wish to characterise situations in which inferences can be computed efficiently.
+\item
+For singly-connected graphical models, and certain inference questions, there (usually) exist efficient algorithms based on the concept of message passing.
+\item In general, the case of multiply-connected models is computationally inefficient.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Sum-Product Algorithm - Non Branching Tree}
+\[
+p(a,b,c,d)\propto\fphi{1}{a,b}\fphi{2}{b,c}\fphi{3}{c,d}\fphi{4}{d} \hskip0.3cm a,b,c,d\text{ binary variables}
+\]
+\begin{center}
+\scalebox{0.8}{
+\only<-3>{
+\begin{tikzpicture}[ugraph]
+{\mywhite \node[font=\large] at (3,-1.3) {Passing variable-to-variable messages from $d$ up to $a$};}
+{\mywhite \node at (3,0.7) {$\fxmess{d}{c}$};}
+{\mywhite \node at (1,0.7) {$\fxmess{c}{b}$};}
+{\mywhite \node at (-1,0.7) {$\fxmess{b}{a}$};}
+{\mywhite \node[font=\Huge] at (3,-0.7) {$\leftarrow$};}
+{\mywhite \node[font=\Huge] at (1,-0.7) {$\leftarrow$};}
+{\mywhite \node[font=\Huge] at (-1,-0.7) {$\leftarrow$};}
+\node[cont] (a) at (-2,0) {$a$};
+\node[cont] (b) at (0,0) {$b$};
+\node[cont] (c) at (2,0) {$c$};
+\node[cont] (d) at (4,0) {$d$};
+\node[fact] (ab) at (-1,0) {}; \node[anchor=south] at (ab) {$f_1$};
+\node[fact] (bc) at (1,0) {}; \node[anchor=south] at (bc) {$f_2$};
+\node[fact] (cd) at (3,0) {};\node[anchor=south] at (cd) {$f_3$};
+\node[fact] (dd) at (5,0) {};\node[anchor=south] at (dd) {$f_4$};
+\draw(a)--(ab); \draw(ab)--(b);
+\draw(b) -- (bc); \draw(bc)--(c); \draw(c)--(cd);\draw(cd)--(d);\draw(d)--(dd);
+\end{tikzpicture}}
+\only<4>{
+\hspace{-0.33cm}
+\begin{tikzpicture}[ugraph]
+\node[font=\large] at (3,-1.3) {{\myred Passing variable-to-variable messages from $d$ up to $a$}};
+\node at (3,0.7) {{\myred $\fxmess{d}{c}$}};
+\node at (1,0.7) {{\myred $\fxmess{c}{b}$}};
+\node at (-1,0.7) {{\myred $\fxmess{b}{a}$}};
+\node[font=\Huge] at (3,-0.7) {{\myred $\leftarrow$}};
+\node[font=\Huge] at (1,-0.7) {{\myred $\leftarrow$}};
+\node[font=\Huge] at (-1,-0.7) {{\myred $\leftarrow$}};
+\node[cont] (a) at (-2,0) {$a$};
+\node[cont] (b) at (0,0) {$b$};
+\node[cont] (c) at (2,0) {$c$};
+\node[cont] (d) at (4,0) {$d$};
+\node[fact] (ab) at (-1,0) {}; \node[anchor=south] at (ab) {$f_1$};
+\node[fact] (bc) at (1,0) {}; \node[anchor=south] at (bc) {$f_2$};
+\node[fact] (cd) at (3,0) {};\node[anchor=south] at (cd) {$f_3$};
+\node[fact] (dd) at (5,0) {};\node[anchor=south] at (dd) {$f_4$};
+\draw(a)--(ab); \draw(ab)--(b);
+\draw(b) -- (bc); \draw(bc)--(c); \draw(c)--(cd);\draw(cd)--(d);\draw(d)--(dd);
+\end{tikzpicture}}
+}
+\end{center}
+\only<1>{
+\begin{align*}
+p(a)&=\sum_{b,c,d} p(a,b,c,d)\\
+&\propto\sum_{b,c,d}\fphi{1}{a,b}\fphi{2}{b,c}\fphi{3}{c,d}\fphi{4}{d} \Rightarrow 2^3 \textrm{ sums}\\
+&{\mywhite {=\mywhite \underbrace{\sum_b\fphi{1}{a,b}\underbrace{ \sum_c\fphi{2}{b,c}\underbrace{ \sum_d \fphi{3}{c,d}\fphi{4}{d} \Rightarrow 2\times 3 \textrm{ sums}}_{\fxmess{d}{c}}}_{\fxmess{c}{b}}}_{\fxmess{b}{a}}}}
+\end{align*}
+{\mywhite \hskip0.4cm $\Rightarrow$ Passing variable-to-variable messages from $d$ up to $a$.
+}
+}
+\only<2>{
+\begin{align*}
+p(a)&=\sum_{b,c,d} p(a,b,c,d)\\
+&\propto\sum_{b,c,d}\fphi{1}{a,b}\fphi{2}{b,c}\fphi{3}{c,d}\fphi{4}{d} \Rightarrow 2^3 \textrm{ sums}\\
+&\hspace{0.1cm}{=\mywhite \underbrace{{\myblack \sum_b\fphi{1}{a,b}}\underbrace{{\myblack \sum_c\fphi{2}{b,c}}\underbrace{{\myblack \sum_d \fphi{3}{c,d}\fphi{4}{d} \Rightarrow 2\times 3 \textrm{ sums}}}_{\fxmess{d}{c}}}_{\fxmess{c}{b}}}_{\fxmess{b}{a}}}
+\end{align*}
+{\mywhite \hskip0.4cm $\Rightarrow$ Passing variable-to-variable messages from $d$ up to $a$.
+}
+}
+\only<3->{
+\begin{align*}
+p(a)&=\sum_{b,c,d} p(a,b,c,d)\\
+&\propto\sum_{b,c,d}\fphi{1}{a,b}\fphi{2}{b,c}\fphi{3}{c,d}\fphi{4}{d}\\
+&=\underbrace{\sum_b\fphi{1}{a,b}\underbrace{\sum_c\fphi{2}{b,c}\underbrace{\sum_d \fphi{3}{c,d}\fphi{4}{d}}_{\fxmess{d}{c}}}_{\fxmess{c}{b}}}_{\fxmess{b}{a}}
+\end{align*}
+{\mywhite \hskip0.4cm $\Rightarrow$ Passing variable-to-variable messages from $d$ up to $a$.}
+}
+\end{frame}
+
+
+\begin{frame}{Sum-Product Algorithm - Non Branching Tree}
+For $p(c)$ need to send messages in both directions
+\vskip1cm
+\begin{center}
+\scalebox{0.8}{
+\only<1>{
+\hspace{-0.33cm}
+\begin{tikzpicture}[ugraph]
+\node at (3,0.7) {{\myred $\fxmess{d}{c}$}};
+\node at (1,0.7) {{\myred $\fxmess{b}{c}$}};
+\node at (-1,0.7) {{\myred $\fxmess{a}{b}$}};
+\node[font=\Huge] at (3,-0.7) {{\myred $\leftarrow$}};
+\node[font=\Huge] at (1,-0.7) {{\myred $\rightarrow$}};
+\node[font=\Huge] at (-1,-0.7) {{\myred $\rightarrow$}};
+\node[cont] (a) at (-2,0) {$a$};
+\node[cont] (b) at (0,0) {$b$};
+\node[cont] (c) at (2,0) {$c$};
+\node[cont] (d) at (4,0) {$d$};
+\node[fact] (ab) at (-1,0) {}; \node[anchor=south] at (ab) {$f_1$};
+\node[fact] (bc) at (1,0) {}; \node[anchor=south] at (bc) {$f_2$};
+\node[fact] (cd) at (3,0) {};\node[anchor=south] at (cd) {$f_3$};
+\node[fact] (dd) at (5,0) {};\node[anchor=south] at (dd) {$f_4$};
+\draw(a)--(ab); \draw(ab)--(b);
+\draw(b) -- (bc); \draw(bc)--(c); \draw(c)--(cd);\draw(cd)--(d);\draw(d)--(dd);
+\end{tikzpicture}}
+}
+\end{center}
+\vskip0.7cm
+\only<1>{
+\begin{align*}
+p(c)&\propto\sum_{a,b,d}\fphi{1}{a,b}\fphi{2}{b,c}\fphi{3}{c,d}\fphi{4}{d}\\
+&=\underbrace{\sum_b\underbrace{\sum_a\fphi{1}{a,b}}_{\fxmess{a}{b}}\fphi{2}{b,c}}_{\fxmess{b}{c}}\underbrace{ \sum_d \fphi{3}{c,d}\fphi{4}{d}}_{\fxmess{d}{c}}
+\end{align*}}
+
+\end{frame}
+
+
+\begin{frame}{Sum-Product Algorithm -- Branching Tree}
+\bmp{0.3\tw}
+\vskip-3cm
+\begin{align*}
+&p(a,b,c,d,e)\propto\fphi{1}{a,b}\fphi{2}{b,c,d}\fphi{3}{c}\fphi{4}{d,e}\fphi{5}{d}
+\end{align*}
+\emp
+\bmp{0.8\tw}
+\hskip-2.5cm
+\scalebox{0.85}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (a) at (-2,0) {$a$};
+\node[cont] (b) at (0,0) {$b$};
+\node[cont] (c) at (2,1) {$c$};
+\node[cont] (d) at (2,-1) {$d$};
+\node[cont] (e) at (4,-1) {$e$};
+\node[fact] (f1) at (-1,0) {}; \node[anchor=north] at (f1) {$f_1$};
+\node[fact] (f2) at (1,0) {}; \node[anchor=north] at (f2) {$f_2$};
+\node[fact] (f3) at (3,1) {};\node[anchor=south] at (f3) {$f_3$};
+\node[fact] (f4) at (3,-1) {};\node[anchor=north] at (f4) {$f_4$};
+\node[fact] (f5) at (2,-2) {};\node[anchor=west] at (f5) {$f_5$};
+\draw(a)--(f1); \draw(f1)--(b);
+\draw(b) -- (f2); \draw(f2)--(c); \draw(f2)--(d);\draw(c)--(f3);
+\draw(d)--(f4);\draw(f4)--(e);\draw(d)--(f5);
+\end{tikzpicture}}
+\emp\\
+
+Define factor-to-variable messages and variable-to-factor messages
+\begin{align*}
+p(a)\propto\underbrace{\sum_b\fphi{1}{a,b}\underbrace{\sum_{c,d}\fphi{2}{b,c,d}
+\underbrace{\fphi{3}{c}}_{\xfmess{c}{f_2}=\fxmess{f_3}{c}}\underbrace{\underbrace{\fphi{5}{d}}_{\fxmess{f_5}{d}}\underbrace{\sum_e\fphi{4}{d,e}}_{\fxmess{f_4}{d}}}_{\xfmess{d}{f_2}}
+}_{\xfmess{b}{f_1}=\fxmess{f_2}{b}}}_{\fxmess{f_1}{a}}
+\end{align*}
+\vskip0.1cm
+${\Huge \Rightarrow} $ \textbf{ Marginal inference for a singly-connected structure is `easy'}.
+\end{frame}
+
+\begin{frame}{Sum-Product Algorithm for Factor Graphs}
+\begin{minipage}{0.57\textwidth}
+\textbf{Variable to factor message}\\
+$$\xfmess{v}{f}=\prod_{f_i\sim v \setminus f}\fxmess{f_i}{v}$$
+Messages from extremal variables are set to 1
+\end{minipage}
+\hcm
+\begin{minipage}{0.38\textwidth}
+\scalebox{0.85}{
+\begin{tikzpicture}[ugraph]
+\node[fact] (f) at (-1,0) {}; \node[anchor=east] at (f) {$\hskip-0.2cm f$};
+\node[fact] (f1) at (3.3,1) {}; \node[anchor=west] at (f1) {$\hskip0.1cm f_1$};
+\node[fact] (f2) at (3.3,-1) {}; \node[anchor=west] at (f2) {$\hskip0.1cm f_2$};
+\node[cont] (v) at (1,0) {$v$};
+\path[rotate=180] (f1) edge node[midway,sloped,above] {$\fxmess{f_1}{v}$} (v);
+\path[rotate=180] (f2) edge node[midway,sloped,below] {$\fxmess{f_2}{v}$} (v);
+\path[rotate=180] (f) edge node[midway,sloped,below] {$\xfmess{v}{f}$} (v);
+\draw(v) -- (f); \draw(v)--(f1); \draw(v)--(f2);%\draw(c)--(f3);
+\end{tikzpicture}}
+\end{minipage}
+\vskip0.2cm
+\hrule
+\vskip0.2cm
+\begin{minipage}{0.57\textwidth}
+\textbf{Factor to variable message}\\
+$$\fxmess{f}{v}=\sum_{\cb{v_i}}f(v,\{v_i\})\prod_{v_i\sim f\setminus v}\xfmess{v_i}{f}$$
+Messages from extremal factors are set to the factor
+\end{minipage}
+\hcm
+\begin{minipage}{0.38\textwidth}
+\scalebox{0.85}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (v) at (-1,0) {$v$};
+\node[cont] (v1) at (3.3,1) {$v_1$};
+\node[cont] (v2) at (3.3,-1) {$v_2$};
+\node[fact] (f) at (1,0) {}; \node[anchor=south] at (f) {$f$};
+\path[rotate=180] (v1) edge node[midway,sloped,above] {$\xfmess{v_1}{f}$} (f);
+\path[rotate=180] (v2) edge node[midway,sloped,below] {$\xfmess{v_2}{f}$} (f);
+\path[rotate=180] (f) edge node[midway,sloped,below] {$\fxmess{f}{v}$} (v);
+\draw(v) -- (f); \draw(f)--(v1); \draw(f)--(v2);%\draw(c)--(f3);
+\end{tikzpicture}}
+\end{minipage}
+\vskip0.2cm
+\hrule
+\vskip0.2cm
+\textbf{Marginal}
+\vskip0.2cm
+$p(v)\propto\prod_{f_i\sim v}\fxmess{f_i}{v}$
+\end{frame}
+
+
+\begin{frame}{Max Product algorithm}
+\[
+p(a,b,c,d)\propto\fphi{1}{a,b}\fphi{2}{b,c}\fphi{3}{c,d}\fphi{4}{d} \hskip0.3cm a,b,c,d\text{ binary variables}
+\]
+\begin{center}
+\scalebox{0.8}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (a) at (-2,0) {$a$};
+\node[cont] (b) at (0,0) {$b$};
+\node[cont] (c) at (2,0) {$c$};
+\node[cont] (d) at (4,0) {$d$};
+\node[fact] (ab) at (-1,0) {}; \node[anchor=south] at (ab) {$f_1$};
+\node[fact] (bc) at (1,0) {}; \node[anchor=south] at (bc) {$f_2$};
+\node[fact] (cd) at (3,0) {};\node[anchor=south] at (cd) {$f_3$};
+\node[fact] (dd) at (5,0) {};\node[anchor=south] at (dd) {$f_4$};
+\draw(a)--(ab); \draw(ab)--(b);
+\draw(b) -- (bc); \draw(bc)--(c); \draw(c)--(cd);\draw(cd)--(d);\draw(d)--(dd);
+\end{tikzpicture}}
+\end{center}
+\begin{align*}
+\max_{a,b,c,d} p(a,b,c,d)&=\max_{a,b,c,d}\fphi{1}{a,b}\fphi{2}{b,c}\fphi{3}{c,d}\fphi{4}{d}\\
+&=\max_a\underbrace{\max_{b}\fphi{1}{a,b}\underbrace{\max_c\fphi{2}{b,c}\underbrace{\max_d \fphi{3}{c,d}\fphi{4}{d}}_{\fxmess{d}{c}}}_{\fxmess{c}{b}}}_{\fxmess{b}{a}}
+\end{align*}
+\end{frame}
+
+
+
+\begin{frame}{Max Product Algorithm for Factor Graphs}
+\begin{minipage}{0.57\textwidth}
+\textbf{Variable to factor message}\\
+$$\xfmess{v}{f}=\prod_{f_i\sim v \setminus f}\fxmess{f_i}{v}$$
+\end{minipage}
+\hcm
+\begin{minipage}{0.38\textwidth}
+\scalebox{0.85}{
+\begin{tikzpicture}[ugraph]
+\node[fact] (f) at (-1,0) {}; \node[anchor=east] at (f) {$\hskip-0.2cm f$};
+\node[fact] (f1) at (3.3,1) {}; \node[anchor=west] at (f1) {$\hskip0.1cm f_1$};
+\node[fact] (f2) at (3.3,-1) {}; \node[anchor=west] at (f2) {$\hskip0.1cm f_2$};
+\node[cont] (v) at (1,0) {$v$};
+\path[rotate=180] (f1) edge node[midway,sloped,above] {$\fxmess{f_1}{v}$} (v);
+\path[rotate=180] (f2) edge node[midway,sloped,below] {$\fxmess{f_2}{v}$} (v);
+\path[rotate=180] (f) edge node[midway,sloped,below] {$\xfmess{v}{f}$} (v);
+\draw(v) -- (f); \draw(v)--(f1); \draw(v)--(f2);
+\end{tikzpicture}}
+\end{minipage}
+\vskip0.2cm
+\hrule
+\vskip0.2cm
+\begin{minipage}{0.57\textwidth}
+\textbf{Factor to variable message}\\
+$$\fxmess{f}{v}=\max_{\cb{v_i}}f(v,\{v_i\})\prod_{v_i\sim f\setminus v}\xfmess{v_i}{f}$$
+\end{minipage}
+\begin{minipage}{0.38\textwidth}
+\scalebox{0.85}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (v) at (-1,0) {$v$};
+\node[cont] (v1) at (3.3,1) {$v_1$};
+\node[cont] (v2) at (3.3,-1) {$v_2$};
+\node[fact] (f) at (1,0) {}; \node[anchor=south] at (f) {$f$};
+\path[rotate=180] (v1) edge node[midway,sloped,above] {$\xfmess{v_1}{f}$} (f);
+\path[rotate=180] (v2) edge node[midway,sloped,below] {$\xfmess{v_2}{f}$} (f);
+\path[rotate=180] (f) edge node[midway,sloped,below] {$\fxmess{f}{v}$} (v);
+\draw(v) -- (f); \draw(f)--(v1); \draw(f)--(v2);%\draw(c)--(f3);
+\end{tikzpicture}}
+\end{minipage}
+\vskip0.2cm
+\hrule
+\vskip0.2cm
+\textbf{Most probable state (of joint)}
+\vskip0.2cm
+$v^*=\argmax{v}\prod_{f_i\sim v}\fxmess{f_i}{v}$
+\end{frame}
+\begin{frame}{Message Passing}
+\begin{itemize}
+\item Also known as `belief propagation' or `dynamic programming'.
+\item Note that for non-branching graphs (they look like `lines'), only variable to variable messages are required.
+\item For message passing to work we need to be able to distribute the operator over the factors (which means that the operator algebra is a semiring) and that the graph is singly-connected.
+\item Provided the above conditions hold, `marginal' inference scales linearly with the number of nodes in the graph.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Message Passing}
+\begin{itemize}
+\item If the graph is multiply-connected, message passing can still be implemented since it is a local algorithm. This is a popular approximation technique.
+\item Sometimes it is possible to identify a singly-connected structure from a multiply-connected structure by conditioning on a small set of variables (the cut-set). One can then run a set of message-passing algorithms, one for each state of the cut-set.
+\item What if the operator algebra is not a semiring? Won't work in general. An example is where we want
+    \[
+    \max_{c,e,f}\sum_{a,b,d} p(a,b,c,d,e,f)
+    \]
+    In this case, the $\max\sum$ operator is not distributive (the max of a sum is not the same as the sum of a max).
+\end{itemize}
+\end{frame}
+
+
+
+\begin{frame}{Cut-set conditioning}
+Identify a set of variables to reveal a set of singly-connected structures.
+\begin{center}
+\begin{tikzpicture}[ugraph]
+\node[cont] (a) at (0,2) {$a$};
+\node[cont] (b) at (2,2) {$b$};
+\node[cont] (c) at (2,0) {$c$};
+\node[cont] (d) at (0,0) {$d$};
+\node[fact] (ab) at (1,2) {};
+\node[fact] (bc) at (2,1) {};
+\node[fact] (cd) at (1,0) {};
+\node[fact] (da) at (0,1) {};
+\draw(a)--(ab); \draw(ab)--(b);
+\draw(b)--(bc); \draw(bc)--(c);
+\draw(c)--(cd); \draw(cd)--(d);
+\draw(d)--(da); \draw(da)--(a);
+\end{tikzpicture}
+\begin{tikzpicture}[ugraph]
+\node(a) at (0,1) {$\Rightarrow$};
+\node(aa) at (0,0) {};
+\end{tikzpicture}
+\begin{tikzpicture}[ugraph]
+\node[cont] (a) at (0,2) {$a$};
+\node[cont] (b) at (2,2) {$b$};
+\node[cont] (c) at (2,0) {$c$};
+\node[cont] (d) at (0,0) {$d$};
+\node[fact] (ab) at (1,2) {};
+\node[fact] (bc) at (2,1) {};
+\node[fact] (cd) at (1,0) {};
+\node[fact] (da) at (0,1) {};
+\draw[dashed](a)--(ab); \draw[dashed](ab)--(b);
+\draw(b)--(bc); \draw(bc)--(c);
+\draw(c)--(cd); \draw(cd)--(d);
+\draw[dashed](d)--(da); \draw[dashed](da)--(a);
+\end{tikzpicture}
+\end{center}
+\begin{align*}
+&\max_{a,b,c,d}\phi(a,b)\phi(b,c)\phi(c,d)\phi(a,d)\\
+&=\max_{a} \underbrace{\max_{b,c,d}\phi(a,b)\phi(b,c)\phi(c,d)\phi(a,d)}_{\text{singly-connected for fixed $a$}}
+\end{align*}
+Each state of the cut-set identifies a singly-connected structure, for which the inference is performed efficiently. We then have to carry out the final operations over all states of the cutset.
+\end{frame}
+
+\begin{frame}{Markov Chains}
+\begin{center}
+\begin{tikzpicture}[dgraph]
+\node[cont] (a) at (0,0) {$v_1$};
+\node[cont] (b) at (1.5,0) {$v_2$};
+\node[cont] (c) at (3,0) {$v_3$};
+\node[cont] (d) at (4.5,0) {$v_4$};
+\draw[<-](d) -- (c);\draw[<-](c) -- (b); \draw[<-](b)--(a);
+\end{tikzpicture}
+\end{center}
+\[
+p(v_1,\ldots,v_T)=\underbrace{p(v_1)}_{\text{initial}}\prod_{t=2}^T \underbrace{p(v_t|v_{t-1})}_{\text{Transition}}
+\]
+`Marginal' inference can be carried out in $O(T)$.
+
+Can use a state-transition diagram to represent $p(v_t|v_{t-1})$
+\begin{center}
+\begin{tikzpicture}[dgraph]
+\node[state] (a) at (0,0) {$1$};
+\node[state] (u) at (1,0) {$2$};
+\node[state] (u1) at (1.5,1) {$3$};
+\node[state] (u2) at (0.5,1) {$4$};.
+\node[state] (u3) at (1.5,-1) {$5$};
+\node[state] (u4) at (0.5,-1) {$6$};
+\node[state] (b) at (2,0) {$7$};
+\node[state] (v) at (0,-2) {$8$};
+\node[state] (v1) at (2,-2) {$9$};
+\draw(a) -- (u);\draw(u) -- (b);
+\draw(u)--(u1); \draw(u)--(u2); \draw(u)--(u3); \draw(u)--(u4);
+\draw(a)--(v);\draw(v)--(v1);\draw(v1)--(b);
+\end{tikzpicture}
+\end{center}
+
+\end{frame}
+
+\begin{frame}{Most probable and shortest paths}
+
+\begin{center}
+\begin{tikzpicture}[dgraph]
+\node[state] (a) at (0,0) {$1$};
+\node[state] (u) at (1,0) {$2$};
+\node[state] (u1) at (1.5,1) {$3$};
+\node[state] (u2) at (0.5,1) {$4$};.
+\node[state] (u3) at (1.5,-1) {$5$};
+\node[state] (u4) at (0.5,-1) {$6$};
+\node[state] (b) at (2,0) {$7$};
+\node[state] (v) at (0,-2) {$8$};
+\node[state] (v1) at (2,-2) {$9$};
+\draw(a) -- (u);\draw(u) -- (b);
+\draw(u)--(u1); \draw(u)--(u2); \draw(u)--(u3); \draw(u)--(u4);
+\draw(a)--(v);\draw(v)--(v1);\draw(v1)--(b);
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+\item
+The shortest (unweighted) path from state 1 to state 7 is $1-2-7$.
+\item The most probable path from state 1 to state 7 is $1-8-9-7$ (assuming uniform transition probabilities). The latter path is longer but more probable since for the path $1-2-7$, the probability of exiting state 2 into state 7 is 1/5.
+\end{itemize}
+
+\end{frame}
+
+\newcommand{\pathprob}[3]{E\br{#1\rightarrow #2,#3}}
+\newcommand{\gtmess}[2]{\gamma_{#1\rightarrow #2}\br{s_{#2}}}
+\newcommand{\sgtmess}[3]{\gamma_{#1\rightarrow #2}\br{s_{#2}=#3}}
+
+\newcommand{\logpathprob}[3]{L\br{#1\rightarrow #2,#3}}
+\newcommand{\loggtmess}[2]{\lambda_{#1\rightarrow #2}\br{s_{#2}}}
+
+
+\begin{frame}{Most probable path: message passing}
+
+Want to find the most path from state $\st{a}$ to state $\st{b}$. First assume there exists a length $T$ path, $\st{a},s_2,\ldots,s_{T-1},\st{b}$ and define the maximal path probability:
+\begin{align*}
+\pathprob{\st{a}}{\st{b}}{T}&=\max_{s_2,\ldots,s_{T-1}}p(s_2|s_1=\st{a})p(s_3|s_2)p(s_4|s_3)\ldots p(s_T=\st{b}|s_{T-1})\\
+&=\max_{s_3,\ldots,s_{T-1}}\underbrace{\max_{s_2}p(s_2|s_1=\st{a})p(s_3|s_2)}_{\gtmess{2}{3}} p(s_4|s_3)\ldots p(s_T=\st{b}|s_{T-1})
+\end{align*}
+%
+To compute this efficiently we define messages
+\[
+\gtmess{t}{t+1} = \max_{s_{t}}\gtmess{t-1}{t}p(s_{t+1}|s_t), \hcm t\geq 2, \hcm \gtmess{1}{2}=p(s_2|s_1=\st{a})
+\]
+until the point
+\[
+\pathprob{\st{a}}{\st{b}}{T}=\max_{s_{T-1}}\gtmess{T-2}{T-1}p(s_T=\st{b}|s_{T-1}) =\sgtmess{T-1}{T}{\st{b}}
+\]
+\end{frame}
+\begin{frame}{}
+Now  find the maximal path probability for timestep $T+1$. Since the messages up to time $T-1$ will be the same as before, we need only compute one additional message, $\gtmess{T-1}{T}$, from which
+\[
+\pathprob{\st{a}}{\st{b}}{T+1} = \max_{s_{T}}\gtmess{T-1}{T}p(s_{T+1}=\st{b}|s_T)= \sgtmess{T}{T+1}{\st{b}}
+\]
+Proceed until we reach $\pathprob{\st{a}}{\st{b}}{N}$ where $N$ is the number of nodes in the graph.  The optimal time $t^*$ is then given  by which of $\pathprob{\st{a}}{\st{b}}{2},\ldots, \pathprob{\st{a}}{\st{b}}{N}$ is maximal. Given $t^*$ one can begin to backtrack. Since
+\[
+\pathprob{\st{a}}{\st{b}}{t^*}=\max_{s_{t^*-1}}\gtmess{{t^*}-2}{{t^*}-1}p(s_{t^*}=\st{b}|s_{t^*-1})
+\]
+we know the optimal state
+\[
+\st{s}^*_{t^*-1}=\argmax{s_{t^*-1}}\gtmess{{t^*}-2}{{t^*}-1}p(s_{t^*}=\st{b}|s_{t^*-1})
+\]
+We can then continue to backtrack:
+\[
+\st{s}^*_{t^*-2}=\argmax{\st{s}_{t^*-2}}\gtmess{{t^*}-3}{{t^*}-2}p(\st{s}^*_{t^*-1}|s_{t^*-2})
+\]
+and so on. See {\tt mostprobablepath.m}.
+
+\end{frame}
+\begin{frame}{Most probable path: message passing}
+\head{Numerical issues}
+As it stands, the algorithm is numerically impractical since the messages are recursively multiplied by values usually less than 1 (at least for the case of probabilities). One will therefore quickly run into numerical underflow (or possibly overflow in the case of non-probabilities) with this method.  This can be remedied by working in $\log$ space, and defining a form of max-sum algorithm.
+
+\head{Shortest weighted path}
+
+Each edge has a weight $u(s_t|s_{t-1})$. A weighted path from $\st{a}$ to $\st{b}$ is the sum of the weights along the path.\\
+\vspace{0.15cm}
+To solve the shortest weighted path problem we set
+\[
+p(s_t|s_{t-1}) \propto \exp(-u(s_t|s_{t-1}))
+\]
+where $u(s_t|s_{t-1})$ is the edge weight and is infinite if there is no edge from $s_{t-1}$ to $s_t$.  This method is more general than Dijkstra's algorithm which requires weights to be positive. % See {\tt demoShortestPath.m}.
+\end{frame}
+
+
+\begin{frame}{Equilibrium distribution}
+It is interesting to know how the marginal $p(x_t)$ evolves through time:
+\[
+p(x_t=i)=\sum_j \underbrace{p(x_t=i|x_{t-1}=j)}_{M_{ij}}p(x_{t-1}=j)
+\]
+The marginal $p(x_t=i)$ has the interpretation of the frequency that we visit state $i$ at time $t$, given we started from $p(x_1)$ and randomly drew samples from the transition $p(x_\tau|x_{\tau-1})$.
+ As we repeatedly sample a new state from the chain, the distribution at time $t$, for an initial distribution $\v{p}_1(i)$ is% =\delta\br{i,\st{x}_1}$, is
+\[
+\v{p}_t = \m{M}^{t-1}\v{p}_1
+\]
+If, for $t\rightarrow\infty$, $\v{p}_\infty$ is independent of the initial distribution $\v{p}_1$, then $\v{p}_\infty$ is called the equilibrium distribution of the chain.
+\[
+p_\infty(i) =  \sum_{j} {p(x_t=i|x_{t-1}=j)}p_{\infty}(j)
+\]
+In matrix notation this can be written as the vector equation
+\[
+\v{p}_\infty = \m{M}\v{p}_\infty
+\]
+so that the stationary distribution is proportional to the eigenvector with unit eigenvalue of the transition matrix.
+\end{frame}
+
+\begin{frame}{PageRank} Define the matrix
+\[
+A_{ij} = \left\{ \begin{array}{ll}
+                   1 & \text{ if website $j$ has a hyperlink to website $i$} \\
+                   0 & \text{ otherwise}
+                 \end{array}\right.
+\]
+From this we can define a Markov transition matrix with elements
+\[
+M_{ij} = \frac{A_{ij}}{\sum_{i'} A_{i'j}}
+\]
+\begin{itemize}
+\item
+If we jump from website to website, the equilibrium distribution component $p_\infty(i)$ is the relative number of times we will visit website $i$. This has a natural interpretation as the `importance' of website $i$.
+
+\item
+For each website $i$ a list of words associated with that website is collected. After doing this for all websites, one can make an `inverse' list of which websites contain word $w$. When a user searches for word $w$, the list of websites that contain word is then returned, ranked according to the importance of the site.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Hidden Markov Models (HMM)}
+This is a popular time series model used throughout many different fields (Machine Learning, Statistics, Tracking, Bioinformatics and many many more).\newl
+\vspace{0.5cm}
+
+\begin{minipage}{0.55\textwidth}
+\begin{itemize}
+\item A set of discrete or continuous variables $v_1,\ldots,v_T\equiv v_{1:T}$ which represent the observed time-series.
+\item A set of discrete hidden variables $h_{1:T}$ that generate the observations.
+\end{itemize}
+\end{minipage}
+\begin{minipage}{0.4\textwidth}
+\scalebox{0.85}{
+\begin{tikzpicture}[dgraph]
+\node[] at (-1,1.5) {$\cdots$};
+\node[cont] (stm) at (0,1.5) {$h_{t-1}$};
+\node[cont] (st) at (1.5,1.5) {$h_t$};
+\node[cont] (stp) at (3,1.5) {$h_{t+1}$};
+\node[] at (4,1.5) {$\cdots$};
+\node[cont] (vtm) at (0,0) {$v_{t-1}$};
+\node[cont] (vt) at (1.5,0) {$v_t$};
+\node[cont] (vtp) at (3,0) {$v_{t+1}$};
+\draw(stm) -- (st);\draw(st) -- (stp);
+\draw(stm) -- (vtm);\draw(st) -- (vt);\draw(stp) -- (vtp);
+\end{tikzpicture}}
+\end{minipage}
+\[p(v_{1:T},h_{1:T})=p(v_1|h_1)p(h_1)\prod_{t=2}^T p(v_t|h_t)p(h_t|h_{t-1})\]
+\begin{itemize}
+\item[] $p(h_t=j|h_{t-1}=i)=\pi_{ji}$, \hspace{0.3cm} $\pi$: transition matrix
+\vskip0.1cm
+\item[] $p(v_t=j|h_t=i)=\rho_{ji}$,  \hspace{0.3cm} $\rho$: emission matrix
+\end{itemize}
+\end{frame}
+
+\begin{frame}{HMM: Common inference problems}
+\begin{description}
+\item[Filtering] Infer $h_t$ from $p(h_t|v_{1:t})$ which uses the observations up to time $t$
+\item[Smoothing] Infer $h_t$ from $p(h_t|v_{1:T})$ which also uses future observations
+\item[Viterbi] Infer the most likely hidden sequence $h_{1:T}$ from $\argmax{h_{1:T}}p(h_{1:T}|v_{1:T})$
+\end{description}
+\end{frame}
+
+\begin{frame}{Inference in Hidden Markov Models -- Part II}
+\vskip-0.0cm
+Belief network representation of a HMM:
+\vskip0.1cm
+\begin{center}
+\scalebox{0.9}{
+\hskip1.7cm
+\begin{tikzpicture}[dgraph]
+\node[cont] (h1) at (0,0) {$h_1$};
+\node[cont] (h2) at (1.5,0) {$h_2$};
+\node[cont] (h3) at (3,0) {$h_3$};
+\node[cont] (h4) at (4.5,0) {$h_4$};
+\node[cont] (v1) at (0,-1.5) {$v_1$};
+\node[cont] (v2) at (1.5,-1.5) {$v_2$};
+\node[cont] (v3) at (3,-1.5) {$v_3$};
+\node[cont] (v4) at (4.5,-1.5) {$v_4$};
+\draw(h1)--(h2);
+\draw(h2)--(h3);
+\draw(h3)--(h4);
+\draw(h1)--(v1);
+\draw(h2)--(v2);
+\draw(h3)--(v3);
+\draw(h4)--(v4);
+\end{tikzpicture}}
+\end{center}
+\vskip0.2cm
+As a factor graph:
+\vskip-0.19cm
+\begin{minipage}{0.3\textwidth}
+\vskip0.2cm
+$f_{11}=p(v_1|h_1)$
+\vskip0.1cm
+$f_{12}=p(h_2|h_1)$
+\end{minipage}
+\begin{minipage}{0.4\textwidth}
+\scalebox{0.9}{
+\begin{tikzpicture}[ugraph]
+\node at (-0.3,-0.7) {$f_{11}$};
+\node at (0.7,0.3) {$f_{12}$};
+\node[cont] (h1) at (0,0) {$h_1$};
+\node[cont] (h2) at (1.5,0) {$h_2$};
+\node[cont] (h3) at (3,0) {$h_3$};
+\node[cont] (h4) at (4.5,0) {$h_4$};
+\node[cont] (v1) at (0,-1.5) {$v_1$};
+\node[cont] (v2) at (1.5,-1.5) {$v_2$};
+\node[cont] (v3) at (3,-1.5) {$v_3$};
+\node[cont] (v4) at (4.5,-1.5) {$v_4$};
+\node[fact] (hp1) at (-1,0) {};
+\node[fact] (hv1) at ($ (h1)!0.5!(v1) $) {};
+\node[fact] (hh1) at ($ (h1)!0.5!(h2) $) {};
+\node[fact] (hv2) at ($ (h2)!0.5!(v2) $) {};
+\node[fact] (hh2) at ($ (h2)!0.5!(h3) $) {};
+\node[fact] (hv3) at ($ (h3)!0.5!(v3) $) {};
+\node[fact] (hh3) at ($ (h3)!0.5!(h4) $) {};
+\node[fact] (hv4) at ($ (h4)!0.5!(v4) $) {};
+\draw(hp1)--(h1);
+\draw(h1)--(hh1);\draw(hh1)--(h2);
+\draw(h2)--(hh2);\draw(hh2)--(h3);
+\draw(h3)--(hh3);\draw(hh3)--(h4);
+\draw(h1)--(hv1);\draw(hv1)--(v1);
+\draw(h2)--(hv2);\draw(hv2)--(v2);
+\draw(h3)--(hv3);\draw(hv3)--(v3);
+\draw(h4)--(hv4);\draw(hv4)--(v4);
+\end{tikzpicture}}
+\end{minipage}
+\vskip0.5cm
+\begin{itemize}
+\item Filtering: carried our by passing messages up and to the right.
+\item Smoothing: combine filtering messages with messages up and to the left. Viterbi computed similarly.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Localisation example -- Part I}
+\vskip-0.1cm
+{\mygreen Problem:} You're asleep upstairs in your house and awoken by a burglar on the ground floor.
+You want to figure out where the burglar might be based on a sequence of noise information.
+\vskip0.6cm
+You mentally partition the ground floor into a $5\times 5$ grid. For each grid position
+\vskip0.5cm
+\begin{minipage}{0.4\textwidth}
+\begin{itemize}
+\item you know the probability that if someone is in that position the floorboard will creak
+\vskip0.3cm
+\item you know the probability that if someone is in that position he will bump into something in the dark
+\vskip0.3cm
+\item you assume that the burglar can move only into a neighbor grid square with uniform probability
+\end{itemize}
+\end{minipage}
+\begin{minipage}{0.4\textwidth}
+\vskip-3.5cm
+\hskip-1.5cm
+\includegraphics[width=10cm,height=7cm]{ModelBuglar}
+\vskip-2.5cm
+\scalebox{0.7}{
+\hskip1.65cm Prob. of creak \hskip2.3cm Prob. of bump
+}
+\end{minipage}
+\end{frame}
+
+\begin{frame}{Localisation example -- Part II}
+\vskip0.0cm
+\begin{minipage}{0.57\textwidth}
+We can represent the scenario using a HMM where
+\end{minipage}
+\begin{minipage}{0.4\textwidth}
+\vskip0.1cm
+\scalebox{0.75}{
+\begin{tikzpicture}[dgraph]
+\node[] at (-1,1.5) {$\cdots$};
+\node[cont] (stm) at (0,1.5) {$h_{t-1}$};
+\node[cont] (st) at (1.5,1.5) {$h_t$};
+\node[cont] (stp) at (3,1.5) {$h_{t+1}$};
+\node[] at (4,1.5) {$\cdots$};
+\node[cont] (vtm) at (0,0) {$v_{t-1}$};
+\node[cont] (vt) at (1.5,0) {$v_t$};
+\node[cont] (vtp) at (3,0) {$v_{t+1}$};
+\draw(stm) -- (st);\draw(st) -- (stp);
+\draw(stm) -- (vtm);\draw(st) -- (vt);\draw(stp) -- (vtp);
+\end{tikzpicture}}
+\end{minipage}
+\vskip0.6cm
+\begin{minipage}{0.87\textwidth}
+\begin{itemize}
+\item The hidden variable $h_t$ represents the position of the burglar in the grid at time $t$
+\vskip0.1cm
+$h_t\in\{1,\ldots,25\}$
+\vskip0.5cm
+\item The visible variable $v_t$ represents creak/bump at time $t$
+\vskip0.3cm
+\vskip0.3cm
+v=1: no creak, no bump
+\vskip0.07cm
+v=2: creak, no bump
+\vskip0.07cm
+v=3: no creak, bump
+\vskip0.07cm
+v=4: creak, bump
+\end{itemize}
+\end{minipage}
+\vskip0.7cm
+\end{frame}
+
+\begin{frame}{Localisation example -- Part III}
+\begin{center}
+\includegraphics[width=0.8\tw,height=0.3\tw]{InferenceBuglar-crop}
+\end{center}
+
+\begin{description}
+\item[(top)] Observed creaks and bumps for 10 time-steps
+\item[(below top)] Filtering $p(h_t|v_{1:t})$
+\item[(middle)] Smoothing $p(h_t|v_{1:10})$
+\item[(above bottom)] Most likely sequence $\argmax{h_{1:T}} p(h_{1:T}|v_{1:T})$
+\item[(bottom)] True Burglar position
+\end{description}
+
+\end{frame}
+
+\begin{frame}{Natural Language Model Example -- Part I}
+\vskip0.1cm
+{\mygreen Problem:} A `stubby finger' typist has the tendency to hit either the correct key or a neighbouring key.
+Given a typed sequence you want to infer what is the most likely word that this corresponds to.
+\vskip0.3cm
+\begin{itemize}
+\item The hidden variable $h_t$ represents the intended letter at time $t$
+\item The visible variable $v_t$ represents the letter that was actually typed at time $t$
+\end{itemize}
+\vskip0.2cm
+We assume that there are 27 keys: lower case \texttt{a} to lower case \texttt{z} and the space bar.
+\vskip-0.1cm
+\begin{figure}
+\begin{center}
+\subfigure{\includegraphics[height=0.3\tw]{typingAmat}
+}
+\hspace{1cm}
+\subfigure{
+\includegraphics[height=0.3\tw]{typingBmat}}
+\end{center}
+\vskip-0.4cm
+\end{figure}
+\hskip1.2cm Transition $p(h_t=j|h_{t-1}=i)$ \hskip1.6cm Emission $p(v_t=j|h_t=i)$
+\end{frame}
+
+\begin{frame}{Natural Language Model Example -- Part II}
+Given the typed sequence \texttt{kezrninh} what is the most likely word that this corresponds to?
+\vskip0.5cm
+
+\begin{itemize}
+\item Listing the 200 most likely hidden sequences (using a form of Viterbi)
+\item Discard those that are not in a standard English dictionary
+\item Take the most likely proper English word as the intended typed word
+\end{itemize}
+
+\vspace{0.5cm}
+$\ldots$ and the answer is $\ldots$ % learning
+
+\end{frame}
+
+
+
+\end{document} 

@@ -1,0 +1,222 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Large Scale Linear Model Learning\titlefootnote}
+\date{}
+
+\begin{document}
+\frame{\titlepage}%{} \end{frame}
+
+
+\begin{frame}{Linear regression}
+Least squares error:
+\[
+E(\boldtheta) = \sum_\dataind\br{y^\dataind - \boldtheta\trans \v{x}^\dataind}^2 + \lambda \boldtheta\trans\boldtheta
+\]
+The optimum is given when the gradient wrt $\boldtheta$ is zero:
+\[
+\pdiff{E}{\theta_i} = -2\sum_\dataind\br{y^\dataind - \boldtheta\trans \v{x}^\dataind} x_i^\dataind + 2\lambda\theta_i =0
+\]
+\[
+\underbrace{\sum_\dataind{y^\dataind x_i^\dataind}}_{b_i}= \sum_j\br{ \underbrace{\lambda\delta_{i,j}+\sum_\dataind x_i^\dataind x_j^\dataind}_{A_{ij}}} \theta_j
+\]
+Hence, in matrix form, this is
+\[
+\v{b}=\m{A}\boldtheta, \rightarrow \boldtheta=\minv{A}\v{b}
+\]
+which is a simple linear system that can be solved in $\bigo{\br{\dim{\boldtheta}}^3}$ time.
+\end{frame}
+
+\begin{frame}{Sparse Data}
+
+\begin{itemize}
+\item Let $D=\dim{\boldtheta}$. 
+\item Storing $\m{A}$ scales $\bigo{D^2}$  -- very expensive for large $D$.
+\item Note that the gradient
+\[
+\pdiff{E}{\theta_i} = -2\sum_\dataind\br{y^\dataind - \boldtheta\trans \v{x}^\dataind} x_i^\dataind + 2\lambda\theta_i 
+\]
+Can be computed without storing $\m{A}$. 
+\item Suggests that we can use gradient based methods to find $\boldtheta$.
+\item If each $\v{x}$ is itself sparse, with density factor $0\leq d\leq 1$ (so that on average each $\v{x}$ contains only $dD$ non zero entries), computing the gradient takes $\bigo{dDN}$ time and order $\bigo{N+D}$ storage.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Batch vs Online}
+
+\head{Batch}
+\begin{itemize}
+\item Compute the gradient by first summing over all the training data inputs. 
+\item Then do a gradient update.
+%\item Assumes that the dataset $\m{X}=[\v{x}^1,\ldots,\v{x}^\Dataind]$ is stored somewhere.
+\end{itemize}
+
+
+\head{Online}
+\begin{itemize}
+\item Datapoints arrive in a stream
+\item Compute approximate gradient by  summing over a single datapoint. 
+\item Then do a gradient update immediately for this datapoint.
+%\item Assumes that the dataset $\m{X}=[\v{x}^1,\ldots,\v{x}^\Dataind]$ is stored somewhere.
+\end{itemize}
+
+
+\end{frame}
+
+
+\begin{frame}{Online Stochastic Gradient Descent}
+
+We can consider the equivalent rescaled objective
+\[
+\frac{1}{\Dataind}\sum_\dataind\br{y^\dataind - \boldtheta\trans \v{x}^\dataind}^2 + \gamma \boldtheta\trans\boldtheta
+\]
+where $\gamma=\lambda/\Dataind$, with gradient
+\[
+\v{g}=-2\frac{1}{\Dataind}\sum_\dataind\br{y^\dataind - \boldtheta\trans \v{x}^\dataind} x_i^\dataind + 2\gamma\theta_i 
+\]
+
+
+\begin{itemize}
+\item We can view the first term as the expectation wrt the empirical distribution.
+\item By approximating the empirical distribution by a limited number of samples $N'$, we can form the approximation
+\[
+\v{g}\approx -2\frac{1}{\Dataind'}\sum_{\dataind'}\br{y^{\dataind'} - \boldtheta\trans \v{x}^{\dataind'}} x_i^{\dataind'} + 2\gamma\theta_i 
+\]
+\item Then do a gradient update.
+\item Only requires that $N'$ samples from the dataset $\m{X}$ are available for each gradient calculation.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Online Stochastic Gradient Descent}
+
+\begin{itemize}
+\item 
+In the extreme case we can assume that only a stream of input-output pairs $\v{x}^\dataind,y^\dataind$ is available (we don't store these pairs -- they just `appear').
+\item Then as each datapoint $n$ arrives, we can compute a stochastic approximation to the gradient
+\[
+\v{g}\approx 2\br{y^{\dataind} - \boldtheta\trans \v{x}^{\dataind}} x_i^\dataind + 2\gamma\theta_i 
+\]
+\item Then do a gradient update, $\theta^{new}=\theta-\epsilon \v{g}$.
+\item Provided that the gradient step is small, on average we will tend to take a gradient in roughly the same direction as the batch update.
+\item Many very large (Google scale) `Big Data' algorithms use Stochastic Gradient Descent with data stored on different machines.
+\item The stochastic nature makes the algorithm robust to synchronisation issues in parallel implementations. 
+\end{itemize}
+\end{frame}
+
+
+
+\begin{frame}{Conjugate Gradients}
+
+This gives rise to the conjugate gradients for minimising a function $f(\boldtheta)$
+\textsf{
+\begin{algorithmic}[1]
+\State $k=1$
+\State Choose $\boldtheta_1$.
+\State $\bfp_1 = - \bfg_1$
+\While{$\bfg_k \neq \bfzero$}
+\State $\alpha_k = \argmin{\alpha_k}f(\boldtheta_k+\alpha_k\bfp_k)$ \Comment{Line Search}
+\State $\boldtheta_{k+1} := \boldtheta_k + \alpha_k \bfp_k$
+%\State (For $f = $\alpha_k := - \bfg_k\trans \bfp_k / (\bfp\trans_k \m{A} \bfp_k)$
+\State $\beta_k := \bfg\trans_{k+1} \bfg_{k+1} / (\bfg_k\trans \bfg_k)$
+\State $\bfp_{k+1} := -\bfg_{k+1} + \beta_k \bfp_k $
+\State $k = k+1$
+\EndWhile
+\end{algorithmic}}
+
+\end{frame}
+
+
+\begin{frame}[fragile]{Conjugate Gradients for the quadratic form}
+\begin{verbatim}
+function [x, val]=conjgrad(A,b,x0,opts)
+%CONJGRAD conjugate gradients for minimising 0.5*x'*A*x-x'*b 
+% for positive definite A
+% [x, val]=conjgrad(A,b,x0,opts)
+% x0 is the initial starting solution
+x=x0;
+g=A*x-b;
+p=-g;
+valOld=realmax;
+for loop=1:opts.maxits
+    alpha=-(p'*g)/(p'*A*p);
+    x=x+alpha*p;
+    gnew=A*x-b;
+    beta=(gnew'*gnew)/(g'*g);
+    p=-gnew+beta*p;
+    g=gnew;
+    val = 0.5*x'*(g-b);
+    if loop>1; if valOld-val<opts.tol; break; end;  end
+    valOld=val;
+end
+\end{verbatim}
+\end{frame}
+
+
+\begin{frame}{Conjugate Gradients for Linear Regression}
+\[
+\frac{1}{2}\sum_\dataind\br{y^\dataind - \boldtheta\trans \v{x}^\dataind}^2 + \frac{1}{2}\lambda \boldtheta\trans\boldtheta
+=\frac{1}{2}\boldtheta\trans\m{A}\boldtheta -\boldtheta\trans\v{b}
+\]
+where
+\[
+\m{A}=\lambda\m{I}+\sum_{\dataind}\v{x}^\dataind\br{\v{x}^\dataind}\trans, \ocm
+\v{b}=\sum_{\dataind}y^\dataind \v{x}^\dataind
+\]
+
+\begin{itemize}
+\item Note that only place the problematic $\m{A}$ appears in the CG algorithm is in the term
+\[
+\v{p}\trans\m{A}\v{p}= \lambda\v{p}^2 + \sum_\dataind \br{\v{p}\trans\v{x}^\dataind}^2
+\]
+\item This means that we can run (batch) CG without computing $\m{A}$.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}[fragile]{Conjugate Gradients for Sparse Linear Regression}
+\begin{small}
+\begin{verbatim}
+function [w, valCG]=conjgradSparseLinReg(X,y,w0,lambda,opts)
+%CONJGRADSPARSELINREG conjudate gradients for minimising:
+% sum_n [(y(n)-w'*X(:,n)]^2 +lambda*w'*w
+% (Trivial Initialisation code lines removed)
+% MAIN LOOP:
+for loop=1:opts.maxits
+    tmp=lambda*sum(p.*p);
+    for n=1:N
+        tmp=tmp+(sum(X(:,n).*p))^2;
+    end
+    alpha=-(p'*g)/tmp;
+    w=w+alpha*p;
+    gnew=-b+lambda*w;
+    for n=1:N
+        gnew=gnew+X(:,n)*(sum(X(:,n).*w));
+    end
+    beta=(gnew'*gnew)/(g'*g);
+    p=-gnew+beta*p;
+    g=gnew;
+    val = 0.5*w'*(g-b);
+    if loop>1; if valOld-val<opts.tol; break; end; end
+    valOld=val;
+end
+\end{verbatim}
+\end{small}
+\end{frame}
+
+\begin{frame}{Sparse Linear Learning}
+\begin{itemize}
+\item Sparse Linear Learning can also easily be applied to classificaton, for example logistic regression.
+\item An advantage of these simple models is that they are easily parallelisable.
+\item Distributed data can be handled easily.
+\item Stochastic Gradient Descent is a popular and simple mechanism to make parallel algorithms robust to synchronistation issues.
+\item There are more sophisticed ways to do this (using Lagrange Duality)
+\item The Julia programming Language is capable of handling parallel computng and distributed data.
+\end{itemize}
+
+\end{frame}
+
+
+
+\end{document} 

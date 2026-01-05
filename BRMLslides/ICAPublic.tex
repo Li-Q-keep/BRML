@@ -1,0 +1,79 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Independent Components Analysis\titlefootnote}
+
+\begin{document}
+\frame{\titlepage}
+
+
+\begin{frame}{Independent Components Analysis}
+
+We seek a linear coordinate system in which the coordinates are independent.  Such independent coordinate systems arguably form a natural representation of the data and can give rise to very different representations than PCA (which assumes the directions are orthogonal).
+\bueq
+p(\v{v},\v{h}|\m{A}) = p(\v{v}|\v{h},\m{A})\prod_i p(h_i)
+\eueq
+For technical reasons, the most convenient practical choice is to use
+\bueq
+\v{v}=\m{A}\v{h}
+\eueq
+where $\m{A}$ is a square mixing matrix so that the likelihood of an observation $\v{v}$ is
+\[
+p(\v{v}) = \int p(\v{v}|\v{h},\m{A})\prod_i p(h_i) d\v{h} = \frac{1}{\abs{\det{\m{A}}}}\prod_i p(\sq{\minv{A}\v{v}}_{i})
+\]
+The underlying independence assumptions are then the same as for PPCA (in the limit of zero output noise). Below, however, we will choose a non-Gaussian prior $p(h_i)$.
+\end{frame}
+
+\begin{frame}{ICA versus PCA}
+\begin{figure}[t]
+\begin{center}
+{\includegraphics[width=0.5\tw]{ICAdata}}
+\end{center}
+\caption{Latent data is sampled from the prior $p(x_i)\propto \exp(-5\sqrt{\abs{x_i}})$ with the mixing matrix $\m{A}$ shown in green to create the observed two dimensional vectors $\v{y}=\m{A}\v{x}$. The red lines are the mixing matrix estimated by {\tt ica.m} based on the observations. For comparison, PCA produces the blue (dashed) components. Note that the components have been scaled to improve visualisation. As expected, PCA finds the orthogonal directions of maximal variation. ICA however, correctly estimates the directions in which the components were independently generated. }
+\end{figure}
+\end{frame}
+
+\begin{frame}{Maximum Likelihood}
+
+For a given set of data $\sett{V}=\br{\v{v}^1,\ldots,\v{v}^\Dataind}$ and prior $p(h)$, our aim is to find $\m{A}$. For \iid data, the log likelihood is conveniently written in terms of $\m{B}=\minv{A}$,
+\bueq
+L(\m{B}) = \Dataind\log\det{\m{B}}+\sum_{\dataind}\sum_{i} \log p(\sq{\m{B}\v{v}^\dataind}_{i})
+\eueq
+\head{Rotational invariance for a Gaussian prior}
+Note that for a Gaussian prior
+\bueq
+p(h)\propto e^{-h^2}
+\eueq
+the log likelihood becomes
+\bueq
+L(\m{B}) = \Dataind\log\det{\m{B}}-\sum_{\dataind}\br{\v{v}^\dataind}\trans\m{B}\trans\m{B} \v{v}^\dataind+\const
+\eueq
+which is invariant with respect to an orthogonal rotation $\m{B}\rightarrow \m{R}\m{B}$, with $\m{R}\trans\m{R}=\Id$. This means that for a Gaussian prior $p(h)$, we cannot estimate uniquely the mixing matrix. To break this rotational invariance we therefore need to use a non-Gaussian prior.
+\end{frame}
+
+\begin{frame}{Maximum Likelihood}
+Assuming we have a non-Gaussian prior $p(h)$, taking the derivative \wrt $B_{ab}$ we obtain
+\bueq
+\pdif{L(\m{B})}{B_{ab}} = \Dataind A_{ba} +\sum_\dataind \phi(\sq{\m{B}\v{v}}_a)v^\dataind_b
+\eueq
+where
+\bueq
+\phi(x)\equiv \frac{d}{dx}\log p(x) = \frac{1}{p(x)}\tdif{p(x)}{x}
+\eueq
+A simple gradient ascent learning rule for $\m{B}$ is then
+\bueq
+\m{B}^{new} = \m{B} + \eta \br{\minvt{B}+ \frac{1}{\Dataind}\sum_\dataind \boldphi({\m{B}\v{v}^\dataind})\br{\v{v}^\dataind}\trans}
+\eueq
+\end{frame}
+
+\begin{frame}{Natural Gradient}
+An alternative `natural gradient' algorithm that approximates a Newton update is given by multiplying the gradient by $\m{B}\trans\m{B}$ on the right to give the update
+\bueq
+\m{B}^{new} = \m{B} + \eta \br{\Id+ \frac{1}{\Dataind}\sum_\dataind \boldphi({\m{B}\v{v}^\dataind}) \br{\m{B}\v{v}^\dataind}\trans}\m{B}
+\eueq
+Here $\eta$ is an empirically set learning rate.
+\head{fast ICA}
+A popular alternative estimation method is FastICA and can be related to an iterative \maxlik optimisation procedure.
+\end{frame}
+
+\end{document} 

@@ -1,0 +1,741 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Introduction to Graphical Models\titlefootnote}
+
+\begin{document}
+\frame{\titlepage}
+
+
+\begin{frame}{Graphical Models}
+
+GMs are graph based representations of various factorisation assumptions of distributions. These factorisations are typically equivalent to independence statements amongst (sets of) variables in the distribution.
+\begin{description}
+\item[Belief Network] Each factor is a conditional distribution. Generative models, AI, statistics. Corresponds to a DAG.
+\item[Markov Network] Each factor corresponds to a potential (non negative function).  Related to the strength of relationship between variables, but not directly related to dependence. Useful for collective phenomena such as image processing. Corresponds to an undirected graph.
+\item[Chain Graph] A marriage of BNs and MNs. Contains both directed and undirected links.
+\item[Factor Graph] A barebones representation of the factorisation of a distribution. Often used for efficient computation and deriving message passing algorithms.
+\item[The GM zoo] There are many more kinds of GMs, each useful in its own right. We'll touch on some more when we consider inference.
+\end{description}
+\end{frame}
+
+\begin{frame}{Markov Network}
+\vskip-0.4cm
+{\mygreen Clique:} Fully connected subset of nodes.
+\vskip0.1cm
+{\mygreen Maximal Clique:} Clique which is not a subset of a larger clique.
+\vskip0.7cm
+\begin{minipage}{0.65\textwidth}
+A Markov Network is an undirected graph in which there is a potential (non-negative function) $\psi$ defined on each maximal clique.
+\vskip0.5cm
+The joint distribution is proportional to the product of all clique potentials.
+\end{minipage}
+\begin{minipage}{0.3\textwidth}
+\begin{center}
+\vskip0.1cm
+\scalebox{0.8}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (x1) at (0,2) {$A$};
+\node[cont] (x2) at (2,2.5) {$B$};
+\node[cont] (x3) at (1,1) {$C$};
+\node[cont] (x4) at (-0.2,0.1) {$D$};
+\node[cont] (x5) at (2.5,-0.5) {$E$};
+\draw(x1) -- (x3);
+\draw(x2) -- (x5);
+\draw(x2) -- (x3);
+\draw(x3) -- (x4); \draw(x3) -- (x5);
+\end{tikzpicture}}
+\end{center}
+\end{minipage}
+\begin{align*}
+&p(A,B,C,D,E)=\frac{1}{Z}\psi(A,C)\psi(C,D)\psi(B,C,E)\\[5pt]
+&Z=\sum_{A,B,C,D,E}\psi(A,C)\psi(C,D)\psi(B,C,E)
+\end{align*}
+\end{frame}
+
+\begin{frame}{Example Application of Markov Network -- Part I}
+\vskip-0.3cm
+\bmp{0.55\tw}
+{\mygreen Problem: }We want to recover a binary image from the observation of a corrupted version of it.
+\vskip0.7cm
+\scalebox{0.9}{
+\begin{tabular}{ll}
+$X=\{X_i,i=1,\ldots,D\}$ \hskip0.1cm $X_i\in\{-1,1\}$: clean pixel\\[3pt]
+$Y=\{Y_i,i=1,\ldots,D\}$ \hskip0.1cm $Y_i\in\{-1,1\}$: corrupted pixel
+\end{tabular}}
+\emp
+\bmp{0.5\tw}
+\scalebox{0.6}{
+\hskip2.6cm
+\begin{tikzpicture}
+\foreach \x in {1,...,5}
+\foreach \y in {1,...,5}
+{
+\node (xy\x\y) at (\x,\y) [circle,draw] {};
+\node (xypp\x\y) at (\x+0.5,\y+0.5) [circle,draw,fill=blue!20] {};
+};
+\foreach \y in {1,...,5}
+{
+\draw (xy1\y)--(xy2\y);
+\draw (xy2\y)--(xy3\y);
+\draw (xy3\y)--(xy4\y);
+\draw (xy4\y)--(xy5\y);
+\draw[ugraph] (xy1\y)--(xypp1\y);
+\draw[ugraph] (xy2\y)--(xypp2\y);
+\draw[ugraph] (xy3\y)--(xypp3\y);
+\draw[ugraph] (xy4\y)--(xypp4\y);
+\draw[ugraph] (xy5\y)--(xypp5\y);
+};
+\foreach \x in {1,...,5}
+{
+\draw (xy\x1)--(xy\x2);
+\draw (xy\x2)--(xy\x3);
+\draw (xy\x3)--(xy\x4);
+\draw (xy\x4)--(xy\x5);
+};
+\end{tikzpicture}}
+%\end{center}
+\emp
+
+\vskip0.3cm
+\scalebox{0.99}{
+\begin{tabular}{ll}
+  % after \\: \hline or \cline{col1-col2} \cline{col3-col4} ...
+  $\phi(Y_i,X_i)=e^{\gamma X_iY_i}$ &  encourage $Y_i$ and $X_i$ to be similar\\[7pt]
+  $\psi(X_i,X_j)=e^{\beta X_iX_j}$ &  encourage the image to be smooth
+\end{tabular}}
+\vskip0.4cm
+\[
+p(X,Y)\propto \sq{\prod_{i=1}^D \phi(Y_i,X_i)}  \sq{\prod_{i\sim j}\psi(X_i,X_j)}
+\]
+\vskip0.5cm
+Finding the most likely $X$ given $Y$ is not easy (since the graph is not singly-connected), but approximate algorithms often work well.
+\end{frame}
+
+\begin{frame}{Example Application of Markov Network -- Part II}
+\begin{center}
+\includegraphics[width=0.8\tw,height=0.4\textheight]{Reconstruction-crop}
+\end{center}
+\vskip0.7cm
+\begin{description}
+\item[left] Original clean image
+\item[middle] Observed (corrupted) image
+\item[right] Most likely clean image $\argmax{X} p(X|Y)$
+\end{description}
+\end{frame}
+
+\begin{frame}{Independence in Markov Networks}
+\vskip0.3cm
+\begin{minipage}{0.5\textwidth}
+\begin{center}
+\vskip-0.2cm
+\scalebox{0.8}{
+\begin{tikzpicture}[ugraph]
+\node[contyellow] (x1) at (1,2) {$A$};
+\node[contred] (x2) at (0,1) {$B$};
+\node[contgreen] (x3) at (2,1) {$C$};
+\node[contyellow] (x4) at (1,0) {$D$};
+\draw(x1) -- (x2);
+\draw(x1) -- (x3);
+\draw(x2) -- (x4);
+\draw(x3) -- (x4);
+\end{tikzpicture}}
+\end{center}
+\end{minipage}
+\begin{minipage}{0.4\textwidth}
+$B \ci C\,|\,A,D$?
+\vskip0.1cm
+$p(B|A,D,C)=p(B|A,D)?$
+\end{minipage}
+\vskip0.2cm
+\begin{small}
+\vskip0.6cm
+\begin{align*}
+p(B|A,D,C)&=\frac{p(A,B,C,D)}{p(A,C,D)}\\
+&=\frac{p(A,B,C,D)}{\sum_{B}p(A,B,C,D)}\\
+&=\frac{\psi(A,B){\mygreen \cancel{{\myblack \psi(A,C)}}}\psi(B,D){\myblue  \cancel{{\myblack \psi(C,D)}}}}{\sum_{B}\psi(A,B){\mygreen \cancel{{\myblack \psi(A,C)}}}\psi(B,D){\myblue  \cancel{{\myblack \psi(C,D)}}}}\\
+%&=\frac{p(A,B,D)}{p(A,D)}\\
+&=p(B|A,D)
+\end{align*}
+\end{small}
+\end{frame}
+
+\begin{frame}{Properties of Markov Networks}
+\begin{minipage}{0.2\textwidth}
+\begin{tikzpicture}[ugraph]
+\node[cont] (A) at (-1,1) {$A$};
+\node[cont] (B) at (1,1) {$B$};
+\node[cont] (C) at (0,0) {$C$};
+\draw(A) -- (C);\draw(B) -- (C);
+\end{tikzpicture}
+\end{minipage}
+%\end{center}
+\begin{minipage}{0.75\textwidth}
+\[
+p(A,B,C)=\phi_{AC}(A,C)\phi_{BC}(B,C)/Z
+\]
+\end{minipage}
+\vspace{0.25cm}
+\hrule
+\vspace{0.25cm}
+%\begin{minipage}{0.5\textwidth}
+\begin{tikzpicture}[ugraph]
+\node[cont] (A) at (-1,1) {$A$};
+\node[cont] (B) at (1,1) {$B$};
+\node [-,forbidden sign,draw=red] (C) at (0,0) {$C$};
+%\node[cont,fill=north east lines] (C) at (0,0) {$C$};
+\draw(A) -- (C);\draw(B) -- (C);
+%\end{tikzpicture}
+\node (dum) at (2,1) {\scalebox{2}{$\rightarrow$}};
+%$\rightarrow$
+%\begin{tikzpicture}[dgraph]
+\node[cont] (AA) at (3,1) {$A$};
+\node[cont] (BB) at (5,1) {$B$};
+%\node[contobs] (C) at (0,0) {$C$};
+\draw[-](AA)--(BB);%\draw(B) -- (C);
+\end{tikzpicture}\\
+%\end{minipage}
+%\begin{minipage}{0.5\textwidth}
+Marginalising over $C$ makes $A$ and $B$ (graphically) dependent. In general $p(A,B)\neq p(A)p(B)$.\\
+%\end{minipage}
+\vspace{0.25cm}
+\hrule
+\vspace{0.25cm}
+%\begin{minipage}{0.5\textwidth}
+\begin{tikzpicture}[ugraph]
+\node[cont] (A) at (-1,1) {$A$};
+\node[cont] (B) at (1,1) {$B$};
+\node [contobs] (C) at (0,0) {$C$};
+%\node[cont,fill=north east lines] (C) at (0,0) {$C$};
+\draw(A) -- (C);\draw(B) -- (C);
+%\end{tikzpicture}
+\node (dum) at (2,1) {\scalebox{2}{$\rightarrow$}};
+%$\rightarrow$
+%\begin{tikzpicture}[dgraph]
+\node[cont] (AA) at (3,1) {$A$};
+\node[cont] (BB) at (5,1) {$B$};
+%\node[contobs] (C) at (0,0) {$C$};
+%\draw[-](AA)--(BB);%\draw(B) -- (C);
+\end{tikzpicture}\\
+%\end{minipage}
+%\begin{minipage}{0.5\textwidth}22222
+Conditioning on $C$ makes $A$ and $B$ independent: $p(A,B|C)=p(A|C)p(B|C)$.
+%\end{minipage}
+\end{frame}
+
+\begin{frame}{General Rule for Independence in Markov Networks}
+\vskip0.2cm
+\scalebox{0.8}{
+\begin{tikzpicture}[ugraph]
+\node at (3,1) {$\Rightarrow$};
+\node[contyellow] (x1) at (1,2) {$A$};
+\node[contred] (x2) at (0,1) {$B$};
+\node[contgreen] (x3) at (2,1) {$C$};
+\node[contyellow] (x4) at (1,0) {$D$};
+\draw(x1) -- (x2);
+\draw(x1) -- (x3);
+\draw(x2) -- (x4);
+\draw(x3) -- (x4);
+\end{tikzpicture}}
+\scalebox{0.8}{
+\begin{tikzpicture}[ugraph]
+\node[contyellow] (x1) at (1,2) {$A$};
+\node[contred] (x2) at (0,1) {$B$};
+\node[contgreen] (x3) at (2,1) {$C$};
+\node[contyellow] (x4) at (1,0) {$D$};
+\end{tikzpicture}}
+\hskip0.4cm
+\vrule
+\hskip0.4cm
+\scalebox{0.8}{
+\begin{tikzpicture}[ugraph]
+\node at (3,1) {$\Rightarrow$};
+\node[contyellow] (x1) at (1,2) {$A$};
+\node[contred] (x2) at (0,1) {$B$};
+\node[contgreen] (x3) at (2,1) {$C$};
+\node[cont] (x4) at (1,0) {$D$};
+\draw(x1) -- (x2);
+\draw(x1) -- (x3);
+\draw(x2) -- (x4);
+\draw(x3) -- (x4);
+\end{tikzpicture}}
+\scalebox{0.8}{
+\begin{tikzpicture}[ugraph]
+\node[contyellow] (x1) at (1,2) {$A$};
+\node[contred] (x2) at (0,1) {$B$};
+\node[contgreen] (x3) at (2,1) {$C$};
+\node[cont] (x4) at (1,0) {$D$};
+\draw(x2) -- (x4);
+\draw(x3) -- (x4);
+\end{tikzpicture}}
+\vskip0.9cm
+\begin{itemize}
+\item Remove all links neighbouring the variables in the conditioning set $\sett{Z}$.
+\item If there is no path from any member of ${\cal X}$ to any member of ${\cal Y}$, then
+${\cal X}$ and ${\cal Y}$ are conditionally independent given ${\cal Z}$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Alternative Rule for Independence in Belief Networks}
+\head{$\cindep{\sett{X}}{\sett{Y}}{\sett{Z}}$?}
+\vskip0.2cm
+\begin{minipage}{0.57\textwidth}
+\begin{itemize}
+\item {\mygreen Ancestral Graph:} Remove any node which is neither in ${\cal X}\cup{\cal Y}\cup {\cal Z}$ nor an ancestor of a
+node in this set, together with any edges in or out of such nodes.
+\vskip0.7cm
+\item {\mygreen Moralisation:} Add a line between any two nodes which have a common child. Remove arrowheads.
+\vskip0.7cm
+\item {\mygreen Separation:} Remove all links from $\sett{Z}$.
+\vskip0.7cm
+\item {\mygreen Independence:} If there are no paths from any node in  ${\cal X}$ to one in ${\cal Y}$ then ${\cal X}\ci{\cal Y} \,|\, {\cal Z}$.
+\end{itemize}
+\end{minipage}
+\begin{minipage}{0.35\textwidth}
+\begin{center}
+\scalebox{0.75}{
+\only<1>{
+\hskip0.14cm
+\begin{tikzpicture}[dgraph]
+\node[contred] (x1) at (-1,4) {$A$};
+\node[cont] (x2) at (1,4) {$B$};
+\node[cont] (x3) at (-1,2.5) {$C$};
+\node[cont] (x4) at (1,2.5) {$D$};
+\node[cont] (x5) at (-1,1) {$E$};
+\node[contyellow] (x6) at (1,1) {$F$};
+\node[cont] (x7) at (-2,-0.5) {$G$};
+\node[cont] (x8) at (0,-0.5) {$H$};
+\node[contgreen] (x9) at (2,-0.5) {$I$};
+\node[contyellow] (x10) at (-1,-2) {$L$};
+\node[cont] (x11) at (1,-2) {$M$};
+{\mywhite \node[font=\Large] at (0.2,-3) {$A\ci I \,|\,F,M$};}
+\draw(x1) -- (x3);
+\draw(x2) -- (x4);
+\draw(x3) -- (x5);
+\draw(x4) -- (x6);
+\draw(x5) -- (x7);
+\draw(x5) -- (x8);
+\draw(x6) -- (x8);
+\draw(x6) -- (x9);
+\draw(x9) -- (x11);
+\draw(x11) -- (x8);
+\draw(x8) -- (x10);
+\end{tikzpicture}}
+\only<2>{\begin{tikzpicture}[dgraph]
+\node[contred] (x1) at (-1,4) {$A$};
+\node[cont] (x2) at (1,4) {$B$};
+\node[cont] (x3) at (-1,2.5) {$C$};
+\node[cont] (x4) at (1,2.5) {$D$};
+\node[cont] (x5) at (-1,1) {$E$};
+\node[contyellow] (x6) at (1,1) {$F$};
+\node[contwhite] (x7) at (-2,-0.5) {$G$};
+\node[cont] (x8) at (0,-0.5) {$H$};
+\node[contgreen] (x9) at (2,-0.5) {$I$};
+\node[contyellow] (x10) at (-1,-2) {$L$};
+\node[cont] (x11) at (1,-2) {$M$};
+{\mywhite \node[font=\Large] at (0.2,-3) {$A\ci I \,|\,F,L$};}
+\draw(x1) -- (x3);
+\draw(x2) -- (x4);
+\draw(x3) -- (x5);
+\draw(x4) -- (x6);
+{\mywhite \draw(x5) -- (x7);}
+%\draw(x5) -- (x7);
+\draw(x5) -- (x8);
+\draw(x6) -- (x8);
+\draw(x6) -- (x9);
+\draw(x9) -- (x11);
+\draw(x11) -- (x8);
+\draw(x8) -- (x10);
+\end{tikzpicture}}
+\only<3>{
+\hskip-0.3cm
+\begin{tikzpicture}[ugraph]
+\node[contred] (x1) at (-1,4) {$A$};
+\node[cont] (x2) at (1,4) {$B$};
+\node[cont] (x3) at (-1,2.5) {$C$};
+\node[cont] (x4) at (1,2.5) {$D$};
+\node[cont] (x5) at (-1,1) {$E$};
+\node[contyellow] (x6) at (1,1) {$F$};
+\node[contwhite] (x7) at (-2,-0.5) {$G$};
+\node[cont] (x8) at (0,-0.5) {$H$};
+\node[contgreen] (x9) at (2,-0.5) {$I$};
+\node[contyellow] (x10) at (-1,-2) {$L$};
+\node[cont] (x11) at (1,-2) {$M$};
+\draw(x1) -- (x3);
+\draw(x2) -- (x4);
+\draw(x3) -- (x5);
+\draw(x4) -- (x6);
+{\mywhite \draw(x5) -- (x7);}
+\draw(x5) -- (x8);
+\draw(x6) -- (x8);
+\draw(x6) -- (x9);
+\draw(x9) -- (x11);
+\draw(x11) -- (x8);
+\draw(x8) -- (x10);
+\draw(x5) -- (x6);
+\draw(x6) -- (x11);
+\draw(x5) to [bend left] (x11);
+\end{tikzpicture}}
+\only<4>{
+\hskip-0.3cm
+\begin{tikzpicture}[ugraph]
+\node[contred] (x1) at (-1,4) {$A$};
+\node[cont] (x2) at (1,4) {$B$};
+\node[cont] (x3) at (-1,2.5) {$C$};
+\node[cont] (x4) at (1,2.5) {$D$};
+\node[cont] (x5) at (-1,1) {$E$};
+\node[contyellow] (x6) at (1,1) {$F$};
+\node[contwhite] (x7) at (-2,-0.5) {$G$};
+\node[cont] (x8) at (0,-0.5) {$H$};
+\node[contgreen] (x9) at (2,-0.5) {$I$};
+\node[contyellow] (x10) at (-1,-2) {$L$};
+\node[cont] (x11) at (1,-2) {$M$};
+\node[font=\Large] at (0.2,-3) {$\cdep{A}{I}{F,L}$};
+\draw(x1) -- (x3);
+\draw(x2) -- (x4);
+\draw(x3) -- (x5);
+\draw(x5) -- (x8);
+\draw(x9) -- (x11);
+\draw(x11) -- (x8);
+\draw(x5) to [bend left] (x11);
+\node[font=\Large] at (0.2,-3) {$\cdep{A}{I}{F,L}$};
+\end{tikzpicture}}
+}
+\end{center}
+\end{minipage}
+\end{frame}
+
+\begin{frame}{The Boltzmann machine}
+A MN on binary variables $\dom{x_i}=\cb{0,1}$ of the form
+\[
+p(\v{x}|\v{w},b) = \frac{1}{Z(\v{w},b)}e^{\sum_{i<j} w_{ij}x_ix_j + \sum_i b_ix_i}
+\]
+where the interactions $w_{ij}$ are the `weights' and the $b_i$ the biases.
+\begin{itemize}
+\item
+This model has been studied in the machine learning community as a basic model of distributed memory and computation. The $x_i=1$ represents a neuron `firing', and $x_i=0$ not firing.  The matrix $\v{w}$ describes which neurons are connected to each other. The conditional
+\[
+p(x_i=1|x_{\backslash i}) = \sigma\br{b_i + \sum_{j\neq i}w_{ij}x_{j}}, \ocm \sigma(x)=e^x/(1+e^x).
+\]
+\item
+The graphical model of the BM is an undirected graph with a link between nodes $i$ and $j$ for $w_{ij}\neq 0$. For all but specially constrained $\m{w}$ inference will be typically intractable.
+\item Given a set of data $\v{x}^1,\ldots,\v{x}^n$, one can set the parameters $\v{w},b$ by maximum likelihood (though this is computationally difficult).
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{The Ising model}
+\bmp{0.25\tw}
+\scalebox{0.7}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (x1) at (0,0) {$x_1$};
+\node[cont] (x2) at (1,0) {$x_2$};
+\node[cont] (x3) at (2,0) {$x_3$};
+\node[cont] (x4) at (0,1) {$x_4$};
+\node[cont] (x5) at (1,1) {$x_5$};
+\node[cont] (x6) at (2,1) {$x_6$};
+\node[cont] (x7) at (0,2) {$x_7$};
+\node[cont] (x8) at (1,2) {$x_8$};
+\node[cont] (x9) at (2,2) {$x_9$};
+\draw(x1) to (x2);\draw(x2) to (x3); \draw(x4) to (x5);\draw(x5) to (x6); \draw(x7) to(x8);\draw(x8) to (x9);\draw(x1) to (x4);\draw(x4) to (x7);
+\draw(x2) to (x5);\draw(x5) to (x8);\draw(x3) to (x6); \draw(x6) to (x9);
+\end{tikzpicture}}
+\emp
+\bmp{0.75\tw}
+$x_i\in\cb{+1,-1}$:
+\[
+p(x_1,\ldots, x_9) = \frac{1}{Z}\prod_{i\sim j} \phi_{ij}(x_i,x_j)
+\]
+\[
+\phi_{ij}(x_i,x_j) = e^{-\frac{1}{2T}\br{x_i -x_j}^2}
+\]
+\emp\newl
+$i\sim j$ denotes the set of indices where $i$ and $j$ are neighbours in the graph. The potential encourages neighbours to be in the same state.
+
+\head{Spontaneous global behaviour}
+\bmp{0.35\tw}
+\includegraphics[width=0.9\tw]{onsager}
+\emp
+\bmp{0.65\tw}
+$M = \abs{\sum_{i=1}^N x_i}/N$. As the temperature $T$ decreases towards the critical temperature $T_c$ a phase transition occurs in which a large fraction of the variables become aligned in the same state. Even though we only `softly' encourage neighbours to be in the same state, for a low but finite $T$, the variables are all in the same state. Paradigm for `emergent behaviour'.
+\emp
+\end{frame}
+
+
+
+\begin{frame}{Expressiveness of Belief and Markov Networks}
+\vskip0.3cm
+Cannot represent independence information in certain belief networks with a Markov network.
+
+\head{A Belief network}
+
+\begin{minipage}{0.25\textwidth}
+\scalebox{0.65}{
+\begin{tikzpicture}[dgraph]
+%\node[font=\Huge] at (3,1.5) {$\Rightarrow$};
+\node[cont] (x1) at (0,2) {$A$};
+\node[cont] (x2) at (2,2) {$B$};
+\node[cont] (x3) at (1,1) {$C$};
+\draw(x1) -- (x3);
+\draw(x2) -- (x3);
+\end{tikzpicture}}
+\end{minipage}
+\begin{minipage}{0.63\textwidth}
+\[
+\indep{A}{B}%, \ocm  \cdep{A}{B}{C}
+\]
+\end{minipage}\\
+
+\head{Markov representation?}
+Since we have a term $p(C|A,B)$, the MN must have the clique $A,B,C$:\newl
+
+\begin{minipage}{0.25\textwidth}
+\scalebox{0.65}{
+\begin{tikzpicture}[ugraph]
+%{\mywhite \node[font=\Huge,rotate=270] at (1,0) {$\Rightarrow$};}
+\node[cont] (x1) at (0,2) {$A$};
+\node[cont] (x2) at (2,2) {$B$};
+\node[cont] (x3) at (1,1) {$C$};
+\draw(x1) -- (x3);\draw(x1) -- (x2);
+\draw(x2) -- (x3);
+\end{tikzpicture}}
+\end{minipage}
+\begin{minipage}{0.63\textwidth}
+\vskip-0.6cm
+\begin{itemize}
+\item[] $\depp{A}{B}$
+\end{itemize}
+\end{minipage}
+
+\end{frame}
+
+\begin{frame}{Expressiveness of Belief and Markov Networks}
+\vskip0.3cm
+Cannot represent independence information in certain Markov networks with a Belief network.
+
+\head{A Markov network}
+
+\begin{minipage}{0.25\textwidth}
+\scalebox{0.65}{
+\begin{tikzpicture}[ugraph]
+%\node[font=\Huge] at (3,1.5) {$\Rightarrow$};
+\node[cont] (x1) at (1,3) {$A$};
+\node[cont] (x2) at (0,2) {$B$};
+\node[cont] (x3) at (2,2) {$C$};
+\node[cont] (x4) at (1,1) {$D$};
+\draw(x1) -- (x3);\draw(x1) -- (x2);
+\draw(x2) -- (x4);\draw(x3) -- (x4);
+\end{tikzpicture}}
+\end{minipage}
+\begin{minipage}{0.63\textwidth}
+\[
+\cindep{B}{C}{A,D}%, \ocm  \cindep{B,C}{A}{D}, \ocm
+%\cdep{B}{C}{D}
+\]
+\end{minipage}\\
+
+\head{Belief Network representation?}
+Any  DAG on $A,B,C,D$  must have a collider.\\
+\begin{minipage}{0.25\textwidth}
+\scalebox{0.65}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (x1) at (1,3) {$A$};
+\node[cont] (x2) at (0,2) {$B$};
+\node[cont] (x3) at (2,2) {$C$};
+\node[cont] (x4) at (1,1) {$D$};
+%\node[font=\Huge] at (3,1.5) {$\Rightarrow$};
+%\node at (1,0) {(b)};
+\draw(x2) -- (x1);\draw(x1) -- (x3);
+\draw(x2) -- (x4);\draw(x3) -- (x4);
+\end{tikzpicture}}
+\end{minipage}
+\begin{minipage}{0.63\textwidth}
+\vskip-0.6cm
+\begin{itemize}
+\item[] $\cdep{B}{C}{A,D}$
+\end{itemize}
+\end{minipage}
+\end{frame}
+
+
+\begin{frame}{Representations of distributions}
+\begin{itemize}
+\item
+For a distribution $P$ form list $\sett{L}_{P}$ of all the independence statements.
+
+\item
+For a graph $G$, form list of all the possible independence statements $\sett{L}_G$.
+\end{itemize}
+Then we define:
+\[
+\begin{array}{ll}
+  \sett{L}_P\subseteq \sett{L}_G &  \text{Dependence Map (D-map) } \\
+  \sett{L}_P\supseteq \sett{L}_G & \text{Independence Map (I-map) }\\
+  \sett{L}_P=\sett{L}_G & \text{Perfect Map}
+\end{array}
+\]
+In the above we assume the statement $l$ is contained in $\sett{L}$ if it is consistent with (can be derived from) the independence statements in $\sett{L}$.
+\end{frame}
+
+
+\begin{frame}{Representations of distributions}
+
+%Consider the distribution (class) defined on variables $t_1,t_2,y_1,y_2$
+\[
+p(t_1,t_2,y_1,y_2) = p(t_1)p(t_2)\sum_h p(y_1|t_1,h)p(y_2|t_2,h)p(h)
+\]
+%In this case the list of all independence statements (for all distribution instances consistent with $p$) is
+\[
+\sett{L}_P=\cb{\indep{t_1}{(t_2,y_2)},\hspace{2mm} \indep{t_2}{(t_1,y_1)}}
+\]
+Consider the graph of the BN
+\[
+p(y_2|y_1,t_1,t_2)p(y_1|t_1)p(t_1)p(t_2)
+\]
+For this we have $\sett{L}_G=\cb{\indep{t_2}{t_1},\indep{t_2}{y_1}}$
+
+\begin{itemize}
+\item
+$\sett{L}_G \subset \sett{L}_P$ (since from the statement $\indep{t_2}{(t_1,y_1)}$ in $\sett{L}_P$ we can derive $\indep{t_2}{t_1}$ and $\indep{t_2}{y_1}$) so that the BN is an I-MAP for $p$ since every independence statement in the BN is true for the corresponding graph.
+
+\item
+Since $\sett{L}_P\not\subseteq \sett{L}_G$ the BN is not a D-MAP for $p$.
+
+\item In this case no perfect MAP (a BN or a MN) can represent $p$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Representing dependence?}
+GMs are generally most suited to represented independence. The reason is that local dependence doesn't imply global dependencies. For example
+\[
+p(a,b,c)=p(a)p(b|a)p(c|b)
+\]
+\[
+\hspace{-0.5cm}p(a) = \left(
+  \begin{array}{c}
+    3/5 \\
+    2/5 \\
+  \end{array}
+\right),
+p(b|a)=
+\left(
+           \begin{array}{cc}
+             1/4 & 15/40\\
+             1/12 & 1/8 \\
+             2/3 & 1/2 \\
+           \end{array}
+         \right),
+         p(c|b)=
+         \left(
+           \begin{array}{ccc}
+             1/3 & 1/2 & 15/40\\
+             2/3 & 1/2 & 5/8 \\
+           \end{array}
+         \right)
+\]
+For these tables, $\depp{a}{b}$, $\depp{b}{c}$, but $\indep{a}{c}$.
+\begin{itemize}
+\item
+Local dependence does not guarantee dependence of path-connected variables.
+\item Graphical independence $\rightarrow$ distribution independence.
+\item Graphical dependence $\nrightarrow$ distribution dependence.
+\item The moral of the story is that graphical models cannot generally enforce distributions to obey the dependencies implied by the graph.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Factor Graphs}
+\vskip-0.3cm
+\hskip0.2cm
+\begin{minipage}{0.95\textwidth}
+A square node represents a factor (non negative function) of its neighbouring variables.
+\end{minipage}
+\vskip0.5cm
+%For a factor which is a conditional distribution, we may use directed links from the
+%parents to the factor node, and a directed link from the factor node to the child.
+\begin{minipage}{0.3\textwidth}
+\vskip0.3cm
+\scalebox{0.9}{
+\hskip0.3cm
+\begin{tikzpicture}[ugraph]
+\node[cont] (a) at (0,3) {$A$};
+\node[cont] (b) at (0,1.5) {$B$};
+\node[cont] (c) at (-1,0) {$C$};
+\node[cont] (d) at (1,0) {$D$};
+\node[cont] (e) at (0,-1.5) {$E$};
+\node[fact] (f1) at (0,2.25) {}; \node[anchor=east] at (f1) {$f_1$};
+\node[fact] (f2) at (0,0.5) {}; \node[anchor=north] at (f2) {$f_2$};
+\node[fact] (f3) at (-0.5,-0.75) {};\node[anchor=east] at (f3) {$f_3$};
+\node[fact] (f4) at (0.5,-0.75) {};\node[anchor=west] at (f4) {$f_4$};
+\draw(a)--(f1); \draw(f1)--(b);
+\draw(b) -- (f2); \draw(f2)--(c); \draw(f2)--(d);\draw(c)--(f3);
+\draw(d)--(f4);\draw(f4)--(e); \draw(f3)--(e);
+\end{tikzpicture}}
+\end{minipage}
+\hskip-1.2cm
+\begin{minipage}{0.69\textwidth}
+\hskip0.7cm The joint function is the product of all factors:
+\vskip0.2cm
+\begin{small}
+\begin{align*}
+\hskip0.1cm f(A,B,C,D,E)=f_1(A,B)f_2(B,C,D)f_3(C,E)f_4(D,E)
+\end{align*}
+\end{small}
+\end{minipage}
+\vskip0.5cm
+\hskip0.2cm
+\begin{minipage}{0.95\textwidth}
+Factor graphs are useful for performing efficient computations (not just for probability).
+\end{minipage}
+\end{frame}
+
+\begin{frame}{Factor Graphs versus Markov Networks}
+\begin{figure}[h]
+\begin{center}
+\subfigure[]{
+\begin{tikzpicture}[ugraph]
+\node[cont] (a) at (0,1) {$a$};
+\node[fact] (f) at (0,0) {};
+\node[cont] (b) at (0.86,-0.5) {$b$};
+\node[cont] (c) at (-0.86,-0.5) {$c$};
+\draw(f) -- (a);\draw(f) -- (b); \draw(f)--(c);
+\end{tikzpicture}
+}
+\subfigure[]{
+\begin{tikzpicture}[ugraph]
+\node[cont] (a) at (0,1) {a};
+\node[cont] (b) at (0.86,-0.5) {b};
+\node[cont] (c) at (-0.86,-0.5) {c};
+\node[fact] (ab) at ($ (a)!0.5!(b) $) {};
+\node[fact] (ac) at ($ (a)!0.5!(c) $) {};
+\node[fact] (bc) at ($ (b)!0.5!(c) $) {};
+\draw(ab) -- (a);\draw(ab) -- (b);
+\draw(ac) -- (a);\draw(ac) -- (c);
+\draw(bc) -- (b);\draw(bc) -- (c);
+\end{tikzpicture}
+}
+\subfigure[]{
+\begin{tikzpicture}[ugraph]
+\node[cont] (a) at (0,1) {a};
+\node[cont] (b) at (0.86,-0.5) {b};
+\node[cont] (c) at (-0.86,-0.5) {c};
+\draw(a) -- (b);\draw(b) -- (c);
+\draw(c) -- (a);
+\end{tikzpicture}
+}
+\end{center}
+\begin{itemize}
+\item[a] $\phi(a,b,c)$
+\item[b] $\phi(a,b)\phi(b,c)\phi(c,a)$
+\item[c] $\phi(a,b,c)$
+\end{itemize}
+\begin{itemize}
+\item
+Both (a) and (b) have the same Markov network (c).
+\item Whilst (b) contains the same (lack of) independence statements as (a), it expresses more constraints on the form of the potential.
+\end{itemize}
+\end{figure}
+
+\end{frame}
+
+
+\end{document} 

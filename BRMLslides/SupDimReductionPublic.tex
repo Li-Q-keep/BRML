@@ -1,0 +1,257 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Supervised Dimension Reduction\titlefootnote}
+\date{}
+
+\begin{document}
+\frame{\titlepage}
+
+\begin{frame}{Supervised Linear Projections}
+
+\begin{itemize}
+\item In cases where class information is available, and our ultimate interest is to reduce dimensionality for improved classification, it makes sense to use the available class information in forming the projection.
+
+\item 
+We consider data from two different classes. For class 1, we have a set of $\Dataind_1$ 
+datapoints
+\bueq
+\sett{X}_1 = \cb{\v{x}^1_1,\ldots,\v{x}^{\Dataind_1}_1}
+\eueq
+and similarly for class 2, we have a set of $\Dataind_2$ \datapoints
+\bueq
+\sett{X}_2 = \cb{\v{x}^1_2,\ldots,\v{x}^{\Dataind_2}_2}
+\eueq
+Our interest is then to find a linear projection,
+\bueq
+\v{y} =\m{W}\trans\v{x}
+\eueq
+where $\dim{\m{W}}=\datadim\times L$, $L<\datadim$, such that for two \datapoints $\v{x}^i$ and $\v{x}^j$ in the same class, the distance between their projections $\v{y}^i$ and $\v{y}^j$ should be small. 
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}
+
+\begin{figure}[t]
+\begin{center}
+\subfigure[]{\includegraphics[width=0.4\tw]{fish_good}}
+\hspace{0.5cm}
+\subfigure[]{\includegraphics[width=0.4\tw]{fish_bad}}
+\end{center}
+\caption{The large crosses represent data from class 1, and the large circles from class 2. Their projections onto 1 dimension are represented by their small counterparts. \panel{a} Fisher's Linear Discriminant Analysis. Here there is little class overlap in the projections. \panel{b} Unsupervised dimension reduction using Principal Components Analysis for comparison. There is considerable class overlap in the projection. In both (a) and (b) the one dimensional projection is the distance along the line, measured from an arbitrary chosen fixed point on the line. }\label{fig:fish:versus:pca}
+\end{figure}
+\end{frame}
+
+
+\begin{frame}{Fisher's Linear Discriminant}
+
+We model the data from each class with a Gaussian. That is
+\[
+p(\v{x}_1) = \ndist{\v{x}_1}{{\v{m}}_1}{\m{S}_1}, \hspace{1cm} p(\v{x}_2) =
+\ndist{\v{x}_2}{{\v{m}}_2}{\m{S}_2}
+\]
+where $\v{m}_1$ is the sample mean of class 1 data, and $\m{S}_1$ the sample covariance; similarly for class 2. The projections of the points from the two classes are then given by
+%
+\[
+y_1^\dataind = \v{w}\trans \v{x}^\dataind_1, \hspace{2cm} y_2^\dataind =
+\v{w}\trans \v{x}^\dataind_2
+\]
+
+Because the projections are linear, the projected distributions are also Gaussian,
+%
+\begin{align*}
+p(y_1) &= \ndist{y_1}{\mu_1}{\sigma_1^2}, \hspace{1cm} \mu_1 = \v{w}\trans {\v{m}}_1,\ocm
+\sigma_1^2 = \v{w}\trans  \m{S}_1 \v{w}\\
+p(y_2) &= \ndist{y_2}{\mu_2}{\sigma_2^2}, \hspace{1cm} \mu_2 = \v{w}\trans {\v{m}}_2,\ocm
+\sigma_2^2 = \v{w}\trans \m{S}_2 \v{w}
+\end{align*}
+We search for a projection $\v{w}$ such that the projected distributions have minimal overlap.  A useful objective function therefore is
+%
+\[
+\frac{\br{\mu_1-\mu_2}^2}{\pi_1 \sigma_1^2 +\pi_2\sigma_2^2 }
+\]
+where $\pi_i$ represents the fraction of the dataset in class $i$.
+\end{frame}
+
+\begin{frame}
+In terms of the projection $\v{w}$, the objective \ is
+\[
+F(\v{w}) = \frac{\v{w}\trans\br{{\v{m}}_1-{\v{m}}_2}\br{{\v{m}}_1-{\v{m}}_2}\trans\v{w}}
+{\v{w}\trans\br{\pi_1\m{S}_1+\pi_2\m{S}_2}\v{w}} = \frac{\v{w}\trans\m{A}\v{w}}{\v{w}\trans\m{B}\v{w}}
+\]
+where
+\[
+\m{A} = \br{{\v{m}}_1-{\v{m}}_2}\br{{\v{m}}_1-{\v{m}}_2}\trans, \ocm \m{B}=\pi_1\m{S}_1+\pi_2\m{S}_2
+\]
+The optimal $\v{w}$  can be found by differentiating:
+\bueq
+\pdif{\frac{\v{w}\trans\m{A}\v{w}}{\v{w}\trans\m{B}\v{w}}}{\v{w}}=\frac{2}{\br{{\v{w}\trans}\m{B}\v{w}}^2}\sq{\br{\v{w}\trans\m{B}\v{w}}\m{A}\v{w}-\br{\v{w}\trans\m{A}\v{w}}\m{B}\v{w}}
+\eueq
+and therefore the zero derivative requirement is
+\bueq
+\br{\v{w}\trans\m{B}\v{w}}\m{A}\v{w} = \br{\v{w}\trans\m{A}\v{w}}\m{B}\v{w}
+\eueq
+Multiplying by the inverse of $\m{B}$ we have
+\bueq
+\inv{\m{B}}\br{{\v{m}}_1-{\v{m}}_2} \br{{\v{m}}_1-{\v{m}}_2}\trans\v{w}=\frac{\v{w}\trans\m{A}\v{w}}{\v{w}\trans\m{B}\v{w}}\v{w}
+\eueq
+Since $\br{{\v{m}}_1-{\v{m}}_2}\trans\v{w}$ is a scalar, the optimal projection is explicitly given by
+%
+\[
+\v{w}\propto \inv{\m{B}}\br{{\v{m}}_1-{\v{m}}_2}
+\]
+\end{frame}
+
+
+\begin{frame}{When the naive method breaks down}
+
+\begin{itemize}
+\item 
+The above derivation relied on the existence of the inverse of $\m{B}$. 
+\item 
+A case where $\m{B}$ is not invertible is when there are fewer \datapoints $\Dataind_1+\Dataind_2$ than dimensions $\datadim$. 
+\item A related problematic case is when there are elements of the input vectors that never vary. For example, in the hand-written digits case, the pixels at the corner edges are actually always zero. {Let's call such a  pixel $z$.} The matrix $\m{B}$ will then have a zero entry for $\sq{B}_{z,z}$ (indeed the whole $z^{th}$ row and column of $\m{B}$ will be zero) so that for any vector of the form
+\bueq
+\v{w}{\trans}=\br{0,0,\ldots, w_z,0,0,\ldots,0} \Rightarrow \v{w}\trans\m{B}\v{w}=0
+\eueq
+This shows that the denominator of Fisher's objective can become zero, and the objective ill defined.
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}{Canonical Variates}
+
+Canonical Variates generalises Fisher's method to projections of more than one dimension and more than two classes. The projection of any point is given by
+\bueq
+\v{y} = \m{W}\trans\v{x}
+\eueq
+where $\m{W}$ is a $D\times L$ matrix. Assuming that the data $\v{x}$ from class $c$ is Gaussian distributed,
+\bueq
+p(\v{x})=\ndist{\v{x}}{{\v{m}_c}}{\m{S}_c}
+\eueq
+the projections $\v{y}$ are also Gaussian
+\bueq
+p(\v{y})=\ndist{\v{y}}{\m{W}\trans{\v{m}_c}}{\m{W}\trans\m{S}_c\m{W}}
+\eueq
+Find the mean $\v{m}$ of the whole dataset and $\v{m}_c$, the mean  of the each class $c$. Form
+\[
+\m{A} \equiv \sum_{c=1}^C \Dataind_c \br{\v{m}_c-\v{m}}\br{\v{m}_c-\v{m}}\trans
+\]
+where $\Dataind_c$ is the number of datapoints in class $c$.
+
+Compute the covariance matrix $\m{S}_c$ of the data for each class $c$. Define
+\[
+\m{B} \equiv \sum_{c=1}^C \Dataind_c \m{S}_c
+\]
+\end{frame}
+
+
+
+\begin{frame}{}
+Assuming $\m{B}$ is invertible we can define the Cholesky factor $\tilde{\m{B}}$, with
+\bueq
+\tilde{\m{B}}\trans\tilde{\m{B}}=\m{B}
+\eueq
+A natural objective is then to maximise 
+\bueq
+F({\m{W}})\equiv
+\frac{\trace{{\m{W}}\trans{\invt{\tilde{\m{B}}}}\m{A}\inv{\tilde{\m{B}}}{\m{W}}}}
+{\trace{{\m{W}}\trans{\m{W}}}}
+\eueq
+If we assume an orthonormality constraint on ${\m{W}}$, then we equivalently require the maximisation of
+\bueq
+F({\m{W}})\equiv  \trace{{\m{W}}\trans\m{C}{\m{W}}}, \text{ subject to } {\m{W}}\trans{\m{W}}=\Id
+\eueq
+where
+\bueq
+\m{C}\equiv {\frac{1}{\datadim}}\invt{\tilde{\m{B}}}\m{A}\inv{\tilde{\m{B}}}
+\eueq
+\end{frame}
+
+\begin{frame}
+Since $\m{C}$ is symmetric and positive \semidefinite, it has a real eigen-decomposition
+\bueq
+\m{C}=\m{E}\m{\Lambda}\m{E}\trans
+\eueq
+where $\m{\Lambda}=\diag{\lambda_1,\lambda_2,\ldots,\lambda_\datadim}$ is diagonal with non-negative entries containing the eigenvalues, sorted by decreasing order, $\lambda_1\geq \lambda_2\geq\ldots$ and $\m{E}\trans\m{E}=\Id$. Hence
+\bueq
+F({\m{W}})= \trace{{\m{W}}\trans\m{E}\m{\Lambda}\m{E}\trans{\m{W}}}
+\eueq
+\begin{itemize}
+\item
+
+By setting ${\m{W}}=\sq{\v{e}_1,\ldots,\v{e}_L}$, where $\v{e}_l$ is the $l^{th}$ eigenvector, the objective {$F({\m{W}})$} becomes the sum of the first $L$ eigenvalues.
+\item
+This setting maximises the objective function since forming ${\m{W}}$ from any other columns of $\m{E}$ would give a lower sum.
+\item  Note that since $\m{A}$ has rank $C$, there can be no more than $C-1$ non-zero eigenvalues and corresponding directions.
+
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Canonical Variates Algorithm}
+
+\begin{algorithm}[H]
+\caption{Canonical Variates}\label{alg:canon:var}
+\textsf{
+\begin{algorithmic}[1]
+\State Compute the between and within class scatter matrices $\m{A}$,  and $\m{B}$.
+\State Compute the Cholesky factor $\tilde{\m{B}}$ of $\m{B}$.
+\State Compute the $L$ principal eigenvectors $\sq{\v{e}_1,\ldots,\v{e}_L}$ of $\invt{\tilde{\m{B}}}\m{A}\inv{\tilde{\m{B}}}$.
+{\State Return  ${\m{W}}=\sq{\v{e}_1,\ldots,\v{e}_L}$ as the projection matrix.}
+\end{algorithmic}}
+\end{algorithm}
+%
+
+\end{frame}
+
+
+\begin{frame}{Using canonical variates on the digit data}
+
+\begin{figure}
+\begin{center}
+\subfigure[]{\includegraphics[width=0.4\tw]{fish_digits}}\hspace{0.5cm}
+\subfigure[]{\includegraphics[width=0.4\tw]{pca_digits}}\hspace{0.5cm}
+\caption{\panel{a} Canonical Variates projection of examples of handwritten digits 3(`+'), 5(`o') and 7(diamond). There are  800 examples from each digit class. Plotted are the projections down to 2 dimensions. \panel{b} PCA projections for comparison.}\label{fig:can:var}
+\end{center}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Dealing with the nullspace}
+
+\begin{itemize}
+\item One may encounter situations where $\m{B}$ is not invertible.
+\item  A solution is to require that $\m{W}$ lies only in the subspace spanned by the data (that is there can be no contribution from the nullspace).
+\item To do this we first concatenate the training data from all classes into one large matrix $\m{X}$. 
+\item A basis for $\m{X}$ can be found using, for example, the thin-SVD technique which returns an orthonormal non-square basis {matrix} $\m{Q}$.
+\item  We then require the solution $\m{W}$ to be expressed in this basis
+\[
+\m{W}=\m{Q}\m{W}'
+\]
+for some matrix $\m{W}'$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+ Substituting this in the Canonical Variates objective  we obtain
+\[
+F(\m{W}')\equiv  \frac{\trace{{\m{W}'}\trans\m{Q}\trans\m{A}\m{Q}\m{W}'}}{\trace{{\m{W}'}\trans\m{Q}\trans\m{B}\m{Q}\m{W}'}}
+\]
+This is of the same form as the standard quotient on replacing the between-scatter $\m{A}$ with
+\bueq
+\m{A}' \equiv \m{Q}\trans\m{A}\m{Q}
+\eueq
+and the within-scatter $\m{B}$ with
+\bueq
+\m{B}' \equiv \m{Q}\trans\m{B}\m{Q}
+\eueq
+In this case $\m{B}'$ is guaranteed invertible since $\m{B}$ is projected down to the basis that spans the data. One may then carry out Canonical Variates, as above, which returns the matrix $\m{W'}$. Transforming, back, $\m{W}$ is then given by $\m{W}=\m{Q}\m{W}'$.
+
+
+\end{frame}
+
+
+
+
+\end{document} 

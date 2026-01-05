@@ -1,0 +1,361 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Learning with Hidden Variables\titlefootnote}
+
+\date{}
+\begin{document}
+\frame{\titlepage}%{} \end{frame}
+
+
+\begin{frame}{Hidden Variables and Missing Data}
+
+\head{Missing Data}
+In practice data entries are often missing resulting in incomplete information to specify a likelihood.
+
+\head{Observational Variables}
+
+Observational variables may be split into {visible} (those for which we actually know the state) and {missing} (those whose states would nominally be known but are missing for a particular datapoint).
+
+\head{Latent Variables}
+Another scenario in which not all variables in the model are observed are the so-called hidden or latent variable. In this case there are variables which are essential for the model description but never observed. For example, the underlying physics of a model may contain latent processes which are essential to describe the model, but cannot be directly measured.
+
+\end{frame}
+
+
+\begin{frame}{Why hidden/missing variables can complicate proceedings}
+In learning the parameters of models we previously assumed we have complete information to define all variables of the joint model of the data $p(v|\theta)$.
+
+\head{Complete data}
+Consider the Asbestos-Smoking-Cancer network.  In the case of complete data, the likelihood is
+\[
+p(v^\dataind|\theta) = p(a^\dataind,s^\dataind,c^\dataind|\theta) = p(c^\dataind|a^\dataind,s^\dataind,\theta_c)p(a^\dataind|\theta_a)p(s^\dataind|\theta_s)
+\]
+which is factorised in terms of the table entry parameters. We exploited this property to show that table
+entries $\theta$ can be learned by considering only local information, both in the \maxlik and Bayesian frameworks.
+
+\end{frame}
+\begin{frame}
+\head{Missing data}
+
+Now consider the case that for some of the patients, only partial information is available. For example, for patient $\dataind$ with record $v^\dataind = \cb{c=\st{1},s=\st{1}}$ it is known that the patient has cancer and is a smoker, but whether or not they had exposure to asbestos is unknown. Since we can only use the `visible' available information is it would seem reasonable to assess parameters using the marginal likelihood
+\[
+p(v^\dataind|\theta) = \sum_{a} p(a,s^\dataind,c^\dataind|\theta) = \sum_{a} p(c^\dataind|a,s^\dataind,\theta_c)p(a|\theta_a)p(s^\dataind|\theta_s)
+\]
+The likelihood  cannot be written as a product of functions, one for each separate parameter. In this case the maximisation of the likelihood is more complex since the parameters of different tables are coupled.
+
+\head{Bayesian learning}
+A similar complication holds for Bayesian learning. Under a prior factorised over each CPT $\theta$, the posterior is also factorised. However, in the case of unknown asbestos exposure, a term $p(v^\dataind|\theta)$ as above is introduced, which {cannot} be written as a product of a functions of $f_s(\theta_s)f_a(\theta_a)f_c(\theta_c)$. The missing variable therefore introduces dependencies in the posterior parameter distribution, making the posterior more complex.
+\end{frame}
+
+\begin{frame}{Favourite Colour (wrong way)}
+EZsurvey.org stop men on the street and ask them their favourite colour ($\st{blue},\st{green}$ or $\st{pink}$). All men whose favourite colour is pink decline to respond to the question -- for any other colour, all men respond to the question.
+
+EZsurvey.org attempts to find the histogram with probabilities $\theta_b,\theta_g,\theta_p$ with $\theta_b+\theta_g+\theta_p=1$. Each respondent produces a visible response $x_{c}$ with $\dom{x_{c}}=\cb{\st{blue},\st{green},\st{pink}}$, otherwise $m_{c}=1$ if there is no response.
+Three men are asked their favourite colour, giving data
+\[
+\cb{x_c^1,x_c^2,x_c^3} = \cb{\st{blue},\st{missing},\st{green}}
+\]
+Assuming \iid data, the likelihood of the visible data alone is
+\[
+L(\theta_b,\theta_g,\theta_p) = \log \theta_b+\log \theta_g + \lambda\br{1-\theta_b-\theta_g-\theta_p}
+\]
+where the  Lagrange term ensures normalisation. Maximising the expression we have
+\[
+\theta_b = \frac{1}{2}, \theta_g = \frac{1}{2}, \theta_p = 0
+\]
+\end{frame}
+
+\begin{frame}{Favourite Colour (right way)}
+
+The correct mechanism that generates the data (including the missing data is)
+\[
+p(c^1=\st{blue}|\theta)p(m_c^2=1|\theta)p(c^3=\st{green}|\theta) = \theta_b\theta_p\theta_g = \theta_b\br{1-\theta_b-\theta_g}\theta_g
+\]
+where we used $p(m_c^2=1|\theta) = \theta_p$ since the probability that a datapoint is missing is the same as the probability that the favourite colour is pink. Maximising the likelihood, we arrive at
+\[
+\theta_b = \frac{1}{3}, \theta_g = \frac{1}{3}, \theta_p = \frac{1}{3}
+\]
+as we would expect.
+
+\head{Missing at random}
+On the other hand if there is another visible variable, $t$, denoting the time of day, and the probability that men respond to the question depends only on the time $t$ alone (for example the missing probability is high during rush hour), then we may indeed treat the missing data as missing at random. \newl
+
+If the data is MAR it is OK to use the likelihood of the observed data to learn parameters (see textbook). We assume the data is MAR for the remainder here.
+\end{frame}
+
+
+\begin{frame}{Maximum Likelihood}
+\begin{itemize}
+\item  For hidden variables $h$, and visible variable $v$ we still have a well defined likelihood
+\[
+p(v|\theta) = \sum_h p(v,h|\theta)
+\]
+\item Our task is to find the parameters $\theta$ that optimise $p(v|\theta)$.
+\item This task is more numerically complex than in the case when all the variables are visible.
+\item Nevertheless, we can perform numerical optimisation using any routine we wish to find $\theta$.
+\item The Expectation-Maximisation algorithm is an alternative optimisation algorithm that can be very useful in producing simple and elegant updates for $\theta$ that converge to a local optimum.
+\item Just to hammer this home: We don't `need' the EM algorithm, but it can be very handy.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Variational EM}
+
+The key feature of the EM algorithm is to form an alternative objective function for which the parameter coupling effect discussed is removed, meaning that individual parameter updates can be achieved, akin to the case of fully observed data.  The way this works is to replace the marginal likelihood with a lower bound -- it is this lower bound that has the decoupled form.
+
+\head{Single observation}
+
+Consider the \KL divergence between a `variational' distribution $q(h|v)$ and the parametric model $p(h|v,\theta)$:
+%
+\[
+\kl{q({h}|{v})}{p({h}|{v},\theta)}\equiv \av{\log q({h}|{v}) - \log p({h}|{v},\theta)}_{q({h}|{v})}\geq 0
+\]
+%
+Using \bayes rule, $p(h|v,\theta)=p(h,v|\theta)/p(v|\theta)$ and the fact that $p(v|\theta)$ does not depend on $h$,
+%\bueq
+%\av{\log q({h}|{v})}_{q({h}|{v})} -\av{\log p({h},{v}|\theta)}_{q({h}|{v})} + \log p({v}|\theta) = \kl{q({h}|{v})}{p({h}|{v},\theta)}\geq 0
+%\eueq
+%Rearranging, we obtain a bound on the marginal likelihood
+%
+\[
+\log p({v}|\theta) \geq  \underbrace{-\av{\log q({h}|{v})}_{q({h}|{v})}}_{\text{Entropy}} + \underbrace{\av{\log
+p({h},{v}|\theta)}_{q({h}|{v})}}_{\text{Energy}}
+\]
+The bound is potentially useful since the energy is similar in form to the fully observed case, except that terms with missing data have their log likelihood weighted by a prefactor.
+\end{frame}
+\begin{frame}{Variational EM}
+%
+For \iid data $\sett{v}=\cb{v^1,\ldots,v^\Dataind}$
+%
+\[
+\log p(\sett{v}|\theta) \geq {-\sum_{\dataind=1}^\Dataind\av{\log
+q({h}^\dataind|{v^\dataind})}_{q({h}^\dataind|{v^\dataind})}} +
+{\sum_{\dataind=1}^\Dataind\av{\log
+p({h}^\dataind,{v^\dataind}|\theta)}_{q({h}^\dataind|{v^\dataind})}}
+\]
+%
+This suggests an iterative procedure to optimise $\theta$:
+\begin{description}
+\item[E-step] For fixed $\theta$, find the distributions $q({h}^\dataind|{v}^\dataind)$ that maximise the bound.
+\item[M-step] For fixed $\cb{q({h}^\dataind|{v}^\dataind),\dataind=1,\ldots,\Dataind}$, find the parameters $\theta$ that maximise the bound.
+\end{description}
+\head{Classical EM}
+In the variational E-step above, the fully optimal setting is
+\bueq
+q({h}^\dataind|{v}^\dataind)=p({h}^\dataind|{v}^\dataind,\theta)
+\eueq
+\end{frame}
+
+%
+%\begin{frame}
+%\begin{algorithm}[t]
+%\caption{Expectation Maximisation. Compute Maximum Likelihood value for data with hidden variables.
+%{Input: a distribution $p(x|\theta)$ and dataset $\sett{V}$. Returns ML setting of $\theta$.}}\label{alg:em}
+%\textsf{
+%\begin{algorithmic}[1]
+%%\Procedure{EM algorithm}
+%\State $t=0$ \Comment{Iteration counter}
+%\State Choose an initial setting for the parameters $\theta^0$.\Comment{Initialisation}
+%\While{$\theta$ not converged (or likelihood not converged)}
+%\State $t\leftarrow t+1$
+%\For{$\dataind =1$ to $\Dataind$}\Comment{Run over all datapoints}
+%\State $q^\dataind_t({h}^\dataind|{v}^\dataind) = p(h^\dataind|v^\dataind,\theta^{t-1})$ \Comment{E step}
+%\EndFor
+%\State $\theta^{t} = \arg\max_{\theta} \sum_{\dataind=1}^\Dataind\av{\log p({h}^\dataind,{v}^\dataind|\theta)}_{q^\dataind_t(h^\dataind|{v}^\dataind)}$\Comment{M step}
+%\EndWhile
+%\State \textbf{return} $\theta^t$\Comment{The max likelihood parameter estimate.}
+%%\EndProcedure
+%\end{algorithmic}}
+%\end{algorithm}
+%\end{frame}
+
+\begin{frame}{A one-parameter one-state example}
+The model is on a single visible variable $v$ and single two-state hidden variable $h\in\cb{1,2}$.  We define a model
+$p(v,h)=p(v|h)p(h)$ with
+\[
+p(v|h,\theta)=\frac{1}{\sqrt{2\pi\sigma^2}}e^{-\frac{1}{2\sigma^2}\br{v-\theta h}^2}
+\]
+and $p(h=1)=p(h=2)=0.5$. For an observation $v=2.75$ and $\sigma^2=0.5$ our interest is to find the parameter $\theta$ that optimises the likelihood
+\[
+p(v=2.75|\theta)=\frac{1}{2\sqrt{\pi}}\sum_{h=1,2}e^{-\br{2.75-\theta h}^2}
+\]
+The lower bound, as a function of $\theta$ and $q$ (we need only say $q(h=2)$ since $q(h=1)=1-q(h=2)$) is
+\[
+\log p(v=2.75|\theta)\geq LB(q(h=2),\theta)
+\]
+\begin{multline*}
+LB(q(h=2),\theta) \equiv -q(h=1)\log q(h=1)-q(h=2)\log q(h=2)\\
+-\sum_{h=1,2}q(h) \br{2.75-\theta h}^2+\log 2
+\end{multline*}
+\end{frame}
+
+\begin{frame}{A one-parameter one-state example}
+\head{M-step}
+The M-step is easy to work out analytically in this case with
+\[
+\theta^{new}=v\av{h}_{q(h)}/\av{h^2}_{q(h)}
+\]
+
+
+\head{E-step}
+Similarly, the E-step sets
+\[
+q^{new}(h)=p(h|v,\theta)
+\]
+so that
+\[
+q^{new}(h=2)=\frac{p(v=2.75|h=2,\theta)p(h=2)}{p(v=2.75)} = \frac{e^{-(2.75-2\theta)^2}}{
+e^{-(2.75-2\theta)^2}+e^{-(2.75-\theta)^2}}
+\]
+where we used
+\[
+p(v=2.75)=p(v=2.75|h=1,\theta)p(h=1)+p(v=2.75|h=2,\theta)p(h=2)
+\]
+\end{frame}
+\begin{frame}{A one-parameter one-state example}
+%
+\begin{figure}[t]
+\begin{center}
+\subfigure[]{\includegraphics[width=0.3\tw]{emL}}
+\hcm
+\subfigure[]{\includegraphics[width=0.3\tw]{emLB}}
+\hcm
+\subfigure[]{\includegraphics[width=0.3\tw]{emLB2}}
+\end{center}
+\caption{\panel{a} The log likelihood. \panel{b} Contours of the lower bound $LB(q(h=2),\theta)$. For an initial choice $q(h=2)=0.5$ and $\theta=1.9$, successive updates of the E (vertical) and M (horizontal) steps are plotted. \panel{c} Starting at $\theta=1.95$, the EM algorithm converges to a local optimum.}
+\end{figure}
+\end{frame}
+
+\begin{frame}{The EM algorithm increases the likelihood}
+
+We use $\theta'$ for the new parameters, and $\theta$ for the previous parameters in two consecutive iterations. Using $q({h}|{v})=p({h}|{v},\theta)$ we see that as a function of the parameters, the lower bound depends on $\theta$ and $\theta'$:
+\bueq
+LB(\theta'|\theta) \equiv -\av{\log p(h|v,\theta)}_{p(h|v,\theta)} + \av{\log p(h,v|\theta')}_{p(h|v,\theta)}
+\eueq
+and
+\bueq
+\log p({v}|\theta') =
+LB(\theta'|\theta)+KL(p({h}|{v},\theta)|p({h}|{v},\theta'))
+\eueq
+We may write
+\bueq
+\log p({v}|\theta) =
+LB(\theta|\theta)+\underbrace{KL(p({h}|{v},\theta)|p({h}|{v},\theta))}_{0}
+\eueq
+Hence
+\bueq
+\log p({v}|\theta') - \log p({v}|\theta) =
+\underbrace{LB(\theta'|\theta) -
+LB(\theta|\theta)}_{\geq 0}
++\underbrace{KL(p({h}|{v},\theta)|p({h}|{v},\theta'))}_{\geq
+0}
+\eueq
+The first assertion is true since, by definition of the M-step, we search for a $\theta'$ which has a higher value for the bound than our starting value $\theta$.
+\end{frame}
+
+\begin{frame}{Belief Network example}
+
+
+\bmp{0.2\tw}
+\begin{small}
+\begin{center}
+\begin{tabular}{|c|c|}
+\hline s  & c \\ \hline 1 & 1 \\ \hline 0 & 0 \\
+\hline 1 & 1 \\ \hline 1 & 0 \\ \hline 1 & 1 \\ \hline 0 & 0
+\\ \hline 0 & 1 \\ \hline
+\end{tabular}
+\end{center}
+\end{small}
+\emp
+\bmp{0.8\tw}
+A database containing information about  being a Smoker (1 signifies the individual is a smoker), and lung Cancer (1 signifies the individual has lung Cancer). Each row contains the information for an individual, so that there are 7 individuals in the database.
+\bueq
+p(a,c,s)=p(c|a,s)p(a)p(s)
+\eueq
+for which the states of $a$ are never observed.
+\emp
+\head{Task}
+
+Our goal is to learn the CPTs $p(c|a,s)$ and $p(a)$ and $p(s)$.
+
+\head{Step 0: initialisation}
+
+We first assume initial parameters $\theta^0_a$, $\theta^0_s$, $\theta^0_c$.
+
+\head{First E-step, $t=1$}
+\[
+q^{\dataind=1}_{t=1}(a) = p(a|c=1,s=1,\theta^0),\ocm q^{\dataind=2}_{t=1}(a) = p(a|c=0,s=0,\theta^0)
+\]
+and so on for the 7 training examples, $\dataind=2,\ldots,7$. For notational convenience, we write $q^{\dataind}_{t}(a)$ in place of $q^{\dataind}_{t}(a|v^\dataind)$.
+\end{frame}
+
+\begin{frame}{First M-step $t=1$}
+The energy term for any iteration $t$ is:
+%
+\begin{align*}
+E(\theta)&=\sum_{\dataind=1}^7 \av{ \log p(c^\dataind|a^\dataind,s^\dataind) + \log p(a^\dataind)
++ \log p(s^\dataind)}_{q_t^\dataind(a)}\\
+&= \sum_{\dataind=1}^7\cb{\av{\log
+p(c^\dataind|a^\dataind,s^\dataind)}_{q_t^\dataind(a)} + \av{\log
+p(a^\dataind)}_{q_t^\dataind(a)} + \log p(s^\dataind)}
+\end{align*}
+%
+The final term is the log likelihood of the variable $s$, and $p(s)$ appears explicitly only in this term. Hence, the usual maximum likelihood rule applies, and $p(s=1)$ is simply given by the relative number of times that $s=1$ occurs in the database, giving $p(s=1)=4/7$, $p(s=0)=3/7$.
+
+\end{frame}
+
+\begin{frame}{First M-step $t=1$}
+%
+\begin{align*}
+E(\theta)&= \sum_{\dataind=1}^7\cb{\av{\log
+p(c^\dataind|a^\dataind,s^\dataind)}_{q_t^\dataind(a)} + \av{\log
+p(a^\dataind)}_{q_t^\dataind(a)} + \log p(s^\dataind)}
+\end{align*}
+
+The parameter $p(a=1)$ occurs in the terms
+\bueq
+\sum_{\dataind} \cb{ q_t^\dataind(a=0)\log p(a=0) + q_t^\dataind(a=1)\log p(a=1) }
+\eueq
+which, using the normalisation constraint is
+\bueq
+\log p(a=0) \sum_{\dataind} q_t^\dataind(a=0) + \log (1-p(a=0))\sum_{\dataind} q_t^\dataind(a=1)
+\eueq
+Differentiating with respect to $p(a=0)$ and solving for the zero derivative we get
+\bueq
+p(a=0)= \frac{\sum_{\dataind} q_t^\dataind(a=0)}{\sum_{\dataind}
+q_t^\dataind(a=0)+\sum_{\dataind} q_t^\dataind(a=1)}=\frac{1}{\Dataind}\sum_{\dataind} q_t^\dataind(a=0)
+\eueq
+Whereas in the standard \maxlik estimate, we would have the real counts of the data in the above formula, here they have been replaced with our guessed values $q_t^\dataind(a=0)$ and
+$q_t^\dataind(a=1)$.
+\end{frame}
+\begin{frame}{First M-step $t=1$}
+A similar story holds for $p(c=1|a=0,s=1)$. Optimising the bound gives:
+%
+\begin{multline*}
+p(c=1|a=0,s=1)\\=
+\frac{\sum_{\dataind}\ind{c^\dataind=1}\ind{s^\dataind=1}
+q_t^\dataind(a=0)}{\sum_{\dataind}\ind{c^\dataind=1}\ind{s^\dataind=1}
+q_t^\dataind(a=0)+\sum_{\dataind}\ind{c^\dataind=0}\ind{s^\dataind=1}q_t^\dataind(a=0)}
+\end{multline*}
+For comparison, the setting in the complete data case is
+\begin{multline*}
+p(c=1|a=0,s=1)\\=
+\frac{\sum_{\dataind}\ind{c^\dataind=1}\ind{s^\dataind=1}\ind{a^\dataind=0}}
+{\sum_{\dataind}\ind{c^\dataind=1}\ind{s^\dataind=1}\ind{a^\dataind=0}
++\sum_{\dataind}\ind{c^\dataind=0}\ind{s^\dataind=1}\ind{a^\dataind=0}}
+\end{multline*}
+There is an intuitive relationship between these updates: in the missing data case we replace the indicators by the assumed distributions $q$.
+\end{frame}
+\begin{frame}{E-step $t$}
+
+\[
+q^{\dataind=1}_{t}(a) = p(a|c=1,s=1,\theta^{t-1}),\ocm q^{\dataind=2}_{t}(a) = p(a|c=0,s=0,\theta^{t-1})
+\]
+and so on for the 7 training examples, $\dataind=2,\ldots,7$.
+
+\head{Iteration}
+
+Iterating the E and M steps, the parameters will converge to a local likelihood optimum.
+\end{frame}
+
+\end{document} 

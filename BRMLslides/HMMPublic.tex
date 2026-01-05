@@ -1,0 +1,474 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Discrete Latent State Dynamical Models\titlefootnote}
+
+\date{}
+\begin{document}
+\frame{\titlepage}%{} \end{frame}
+
+
+\begin{frame}{Time-Series}
+
+A time-series is an ordered sequence:
+\[
+x_{a:b} = \cb{x_a,x_{a+1},\ldots, x_b}
+\]
+So that one can consider the `past' and `future' in the sequence.  The $x$ can be either discrete or continuous.
+
+\head{Biology}
+
+Gene sequences. Emphasis is on understanding sequences, filling in missing values, clustering sequences, detecting patterns. Hidden Markov Models are one of the key tools in this area.
+
+\head{Finance}
+
+Price movement prediction.
+
+\head{Planning}
+
+Forecasting -- eg how many newspaper to deliver to retailers.
+
+%\head{Discrete Latent State Models}
+
+\end{frame}
+
+\begin{frame}{Markov  Models}
+
+For \timeseries data $v_1,\ldots,v_T$, we need a model $p(v_{1:T})$. For causal consistency, it is meaningful to consider the decomposition
+\bueq
+p(v_{1:T})= \prod_{t=1}^T p(v_t|v_{1:t-1})
+\eueq
+with the convention $p(v_t|v_{1:t-1})=p(v_1)$ for $t=1$.
+
+\begin{center}
+\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (v1) at (0,0) {$v_1$};
+\node[cont] (v2) at (2,0) {$v_2$};
+\node[cont] (v3) at (4,0) {$v_3$};
+\node[cont] (v4) at (6,0) {$v_4$};
+\draw(v1)--(v2);\draw(v2)--(v3);\draw(v3)--(v4);
+\draw(v1) to [bend right=-45] (v3); \draw(v2) to [bend right=-45] (v4);
+\draw(v1) to [bend right=-45] (v4);
+\end{tikzpicture}}
+\end{center}
+
+
+\head{Independence assumptions}
+It is often natural to assume that the influence of the immediate past is more relevant than the remote past and in Markov models only a limited number of previous observations are required to predict the future.
+\end{frame}
+
+\begin{frame}{Markov Chain}
+Only the recent past is relevant:
+\bueq
+p(v_t|v_1,\ldots,v_{t-1}) = p(v_t|v_{t-L},\ldots,v_{t-1})
+\eueq
+where $L\geq 1$ is the order of the Markov chain
+\bueq
+p(v_{1:T}) = p(v_1)p(v_2|v_1)p(v_3|v_2)\ldots p(v_T|v_{T-1})
+\eueq
+For a stationary Markov chain the transitions $p(v_t=s'|v_{t-1}=s)=f(s',s)$ are time-independent (`homogeneous'). Otherwise the chain is non-stationary (`inhomogeneous').
+
+\begin{figure}[t]
+\begin{center}
+\subfigure[]{\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (v1) at (0,0) {$v_1$};
+\node[cont] (v2) at (2,0) {$v_2$};
+\node[cont] (v3) at (4,0) {$v_3$};
+\node[cont] (v4) at (6,0) {$v_4$};
+\draw(v1)--(v2);\draw(v2)--(v3);\draw(v3)--(v4);
+\end{tikzpicture}}}
+\hspace{1cm}
+\subfigure[]{\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (v1) at (0,0) {$v_1$};
+\node[cont] (v2) at (2,0) {$v_2$};
+\node[cont] (v3) at (4,0) {$v_3$};
+\node[cont] (v4) at (6,0) {$v_4$};
+\draw(v1)--(v2);\draw(v2)--(v3);\draw(v3)--(v4);
+\draw(v1) to [bend right=-45] (v3); \draw(v2) to [bend right=-45] (v4);
+\end{tikzpicture}}}
+\end{center}
+\caption{\panel{a} First order Markov chain. \panel{b} Second order Markov chain.} \label{fig:dbn:markov}
+\end{figure}
+
+\end{frame}
+
+\begin{frame}{Fitting Markov models}
+
+\head{Single series}
+Fitting a first-order stationary Markov chain by \maxlik corresponds to setting the transitions by counting the number of observed transitions in the sequence:
+\beq
+p(v_\tau=i|v_{\tau-1}=j)\propto \sum_{t=2}^T \ind{v_t=i,v_{t-1}=j}
+\eeq
+
+\head{Multiple series}
+For a set of \timeseries, $v_{1:T_\dataind}^\dataind,\dataind=1,\ldots,\Dataind$, the transition is given by counting all transitions across time and \datapoints. The \maxlik setting for the initial first \timestep distribution is $p(v_1=i)\propto \sum_\dataind\ind{v_1^\dataind=i}$.
+
+\end{frame}
+
+
+\begin{frame}{Hidden Markov Models}
+%
+The HMM defines a Markov chain on hidden (or `latent') variables $h_{1:T}$. The observed (or `visible') variables are dependent on the hidden variables through an emission $p(v_t|h_t)$. This defines a joint distribution
+\beq
+p(h_{1:T},v_{1:T}) = p(v_1|h_1)p(h_1)\prod_{t=2}^T p(v_t|h_t)p(h_t|h_{t-1})
+\eeq
+For a stationary HMM the transition $p(h_t|h_{t-1})$ and emission $p(v_t|h_t)$ distributions are constant through time.
+\begin{figure}[t]
+\bmp{0.5\tw}
+\begin{center}
+\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (v1) at (0,0) {$v_1$};
+\node[cont] (v2) at (2,0) {$v_2$};
+\node[cont] (v3) at (4,0) {$v_3$};
+\node[cont] (v4) at (6,0) {$v_4$};
+\node[cont] (h1) at (0,2) {$h_1$};
+\node[cont] (h2) at (2,2) {$h_2$};
+\node[cont] (h3) at (4,2) {$h_3$};
+\node[cont] (h4) at (6,2) {$h_4$};
+\draw(h1)--(v1);\draw(h2)--(v2);\draw(h3)--(v3);\draw(h4)--(v4);
+\draw(h1)--(h2);\draw(h2)--(h3);\draw(h3)--(h4);
+\end{tikzpicture}}
+\end{center}
+\emp
+\bmp{0.5\tw}
+\caption{A first order hidden Markov model with `hidden' variables $\dom{h_t}=\cb{1,\ldots,H}$, $t=1:T$. The `visible' variables $v_t$ can be either discrete or continuous.} \label{fig:hmm}
+\emp
+\end{figure}
+\end{frame}
+
+\begin{frame}{HMM parameters}
+\head{Transition Distribution}
+For a stationary HMM the transition distribution $p(h_{t+1}|h_t)$ is defined by the $H\times H$ transition matrix
+\bueq
+A_{i',i} = p(h_{t+1}=i' | h_{t}=i)
+\eueq
+and an initial distribution
+%
+\bueq a_{i} = p(h_{1}=i).\eueq
+\head{Emission Distribution}
+For a stationary HMM and emission distribution $p(v_t|h_t)$ with discrete states $v_t\in\cb{1,\ldots,V}$, we define a $V\times H$ emission matrix
+%
+\bueq B_{i,j} = p(v_{t}=i | h_{t}=j)\eueq
+For continuous outputs, $h_t$ selects one of $H$ possible output distributions $p(v_t|h_t)$, $h_t\in\cb{1,\ldots,H}$.
+\end{frame}
+
+\begin{frame}{The classical inference problems}
+
+\begin{tabular}{llll}
+  %\hline
+  % after \\: \hline or \cline{col1-col2} \cline{col3-col4} ...
+  \textbf{Filtering} & (Inferring the present) & $p(h_t | v_{1:t})$ &  \\
+  \textbf{Prediction} & (Inferring the future) & $p(h_t | v_{1:s})$ & $t>s$ \\
+  \textbf{Smoothing} & (Inferring the past) & $p(h_t | v_{1:u})$ & $t < u$\\
+  \textbf{Likelihood} & & $p(v_{1:T})$ & \\
+  \textbf{Most likely Hidden path} & (Viterbi alignment) & $\argmax{h_{1:T}}p(h_{1:T}|v_{1:T})$ &\\
+\end{tabular}\\
+For prediction, one is also often interested in $p(v_t|v_{1:s})$ for $t>s$.
+\end{frame}
+
+\begin{frame}{Filtering $p(h_t|v_{1:t})$}
+
+\begin{align*}
+p(h_t,v_{1:t})&=\sum_{h_{t-1}}p(h_t,h_{t-1},v_{1:t-1},v_t)\\
+&=\sum_{h_{t-1}}
+p(v_t|\cancel{v_{1:t-1}},h_t,\cancel{h_{t-1}})p(h_t|\cancel{v_{1:t-1}},h_{t-1})p(v_{1:t-1},h_{t-1})\\
+&=\sum_{h_{t-1}} p(v_t|h_t)p(h_t|h_{t-1})p(h_{t-1},v_{1:t-1})
+\label{eq:hmm:a:recursion}
+\end{align*}
+Hence if we define $\alpha(h_t) \equiv  p(h_t,v_{1:t})$
+the  above gives the $\alpha$-recursion
+\beq
+\alpha(h_t)=\underbrace{p(v_t|h_t)}_{\text{corrector}}\underbrace{\sum_{h_{t-1}} p(h_t|h_{t-1})\alpha(h_{t-1})}_{\text{predictor}}, \ocm t>1
+\label{eq:hmm:alpha:update}
+\eeq
+with
+\bueq
+\alpha(h_1) = p(h_1,v_1)=p(v_1|h_1)p(h_1)
+\eueq
+\end{frame}
+
+\begin{frame}{Filtering $p(h_t|v_{1:t})$}
+Normalisation gives the filtered posterior
+\bueq
+p(h_t|v_{1:t})\propto \alpha(h_t)
+\eueq
+\head{The likelihood $p(v_{1:T})$}
+\bueq
+p(v_{1:T}) = \sum_{h_T} p(h_T,v_{1:T}) =\sum_{h_T} \alpha(h_T)
+\eueq
+
+\end{frame}
+
+
+\begin{frame}{Parallel smoothing $p(h_t|v_{1:T})$}
+One way to compute the smoothed quantity is to consider how $h_t$ partitions the series into the past and future:
+\begin{align*}
+p(h_t,v_{1:T})&= p(h_t,v_{1:t},v_{t+1:T})\\
+&= \underbrace{p(h_t,v_{1:t})}_{\text{past}}\underbrace{p(v_{t+1:T}|h_t,{v_{1:t}})}_{\text{future}} = \alpha(h_t)\beta(h_t)
+%\label{eq:markov:hv}
+\end{align*}
+\head{Forward}
+
+The term $\alpha(h_t)$ is obtained from the `forward' $\alpha$ recursion.
+
+\head{Backward}
+The term $\beta(h_t)$ may be obtained using a `backward' $\beta$ recursion as we show below. The forward and backward recursions are independent and may therefore be run in parallel, with their results combined to obtain the smoothed posterior.
+\end{frame}
+
+\begin{frame}{The $\beta$ recursion}
+\begin{align*}
+p(v_{t:T}|h_{t-1})  &= \sum_{h_t}p(v_t,v_{t+1:T},h_t|h_{t-1}) \\
+&= \sum_{h_t}p(v_t|\cancel{v_{t+1:T}},h_t,\cancel{h_{t-1}})p(v_{t+1:T},h_t|h_{t-1})\\
+& = \sum_{h_t}p(v_t|h_t)p(v_{t+1:T}|h_t,\cancel{h_{t-1}})p(h_t|h_{t-1})
+ \label{eq:hmm:beta:recursion}
+\end{align*}
+Defining $\beta(h_t)\equiv p(v_{t+1:T}|h_t)$
+gives the $\beta$-recursion
+\bueq
+\beta(h_{t-1}) = \sum_{h_t}p(v_t|h_t)p(h_t|h_{t-1})\beta(h_t),\ocm 2\leq t\leq T
+\eueq
+with $\beta(h_{T}) = 1$. The smoothed posterior is then given by
+\beq
+p(h_t|v_{1:T}) \equiv \gamma(h_t) = \frac{\alpha(h_t)\beta(h_t)}{\sum_{h_t}\alpha(h_t)\beta(h_t)}
+\eeq
+Together the $\alpha-\beta$ recursions are called the Forward-Backward algorithm.
+\end{frame}
+
+\begin{frame}{Correction smoothing}
+\begin{align*}
+p(h_t|v_{1:T})&= \sum_{h_{t+1}} p(h_t,h_{t+1}|v_{1:T}) = \sum_{h_{t+1}} p(h_t|h_{t+1},v_{1:t},\cancel{v_{t+1:T}})p(h_{t+1}|v_{1:T})
+\label{eq:hmm:rts}
+\end{align*}
+This gives a recursion for $\gamma(h_t)\equiv p(h_t|v_{1:T})$:
+\bueq
+\gamma(h_t) =  \sum_{h_{t+1}} p(h_t|h_{t+1},v_{1:t})\gamma(h_{t+1})
+\label{eq:gamma:smoother}
+\eueq
+with $\gamma(h_T)\propto\alpha(h_T)$. The term $p(h_t|h_{t+1},v_{1:t})$ may be computed using the filtered results $p(h_t|v_{1:t})$:
+\bueq
+p(h_t|h_{t+1},v_{1:t}) \propto p(h_{t+1},h_t|v_{1:t}) \propto
+p(h_{t+1}|h_t)p(h_t|v_{1:t})
+\eueq
+where the proportionality constant is found by normalisation. This is sequential since we need to first complete the $\alpha$ recursions, after which the $\gamma$ recursion may begin.  This `corrects' the filtered result. Interestingly, once filtering has been carried out, the evidential states $v_{1:T}$ are not needed during the subsequent $\gamma$ recursion.
+\end{frame}
+
+\begin{frame}{Computing the pairwise marginal $p(h_t,h_{t+1}|v_{1:T})$}
+
+To implement the EM algorithm for learning, we require terms such as $p(h_t,h_{t+1}|v_{1:T})$.
+\begin{align*}
+p(h_{t},h_{t+1}|v_{1:T}) &\propto p(v_{1:t},v_{t+1},v_{t+2:T},h_{t+1},h_t)\nn\\
+&= p(v_{t+2:T}|\cancel{v_{1:t},v_{t+1},h_t},h_{t+1})p(v_{1:t},v_{t+1},h_{t+1},h_t)\nn\\
+&= p(v_{t+2:T}|h_{t+1})p(v_{t+1}|\cancel{v_{1:t},h_t},h_{t+1})p(v_{1:t},h_{t+1},h_t)\nn\\
+&= p(v_{t+2:T}|h_{t+1})p(v_{t+1}|h_{t+1})p(h_{t+1}|\cancel{v_{1:t}},h_t)p(v_{1:t},h_t)
+\end{align*}
+Rearranging, we therefore have
+\bueq
+p(h_{t},h_{t+1}|v_{1:T}) \propto \alpha(h_t)p(v_{t+1}|h_{t+1})p(h_{t+1}|h_t)\beta(h_{t+1})
+\label{eq:hmm:pair:post:marg}
+\eueq
+\end{frame}
+
+
+\begin{frame}{Most likely joint state}
+The most likely path $h_{1:T}$ of $p(h_{1:T}|v_{1:T})$ is the same as the most likely state of
+\bueq
+p(h_{1:T},v_{1:T}) = \prod_t p(v_t|h_t)p(h_t|h_{t-1})
+\eueq
+Consider
+\begin{align*}
+&\max_{h_T} \prod_{t=1}^T p(v_t|h_t)p(h_t|h_{t-1})\\
+&=\cb{\prod_{t=1}^{T-1} p(v_t|h_t)p(h_t|h_{t-1})}\underbrace{\max_{h_T}p(v_T|h_T)p(h_T|h_{T-1})}_{\mu(h_{T-1})}
+\end{align*}
+The message $\mu(h_{T-1})$ conveys information from the end of the chain to the penultimate \timestep.
+\end{frame}
+
+\begin{frame}{Most likely joint state}
+We can continue in this manner, defining the recursion
+\bueq
+\mu(h_{t-1}) = \max_{h_t}p(v_t|h_t)p(h_t|h_{t-1})\mu(h_t), \ocm 2\leq t\leq T
+\eueq
+with $\mu(h_{T})=1$. This means that the effect of maximising over $h_2,\ldots,h_T$ is compressed into a message $\mu(h_1)$ so that the most likely state $h_1^*$ is given by
+\bueq
+h_1^*=\argmax{h_1}p(v_1|h_1)p(h_1)\mu(h_1)
+\eueq
+Once computed, backtracking gives
+\bueq
+h_t^*=\argmax{h_t}p(v_t|h_t)p(h_t|h_{t-1}^*)\mu(h_{t})
+\eueq
+\end{frame}
+
+
+
+
+
+\begin{frame}{Prediction}
+
+\head{Predicting the future hidden variable}
+\beq
+p(h_{t+1}|v_{1:t})=\sum_{h_t}p(h_{t+1}|h_t)\underbrace{p(h_t|v_{1:t})}_{filtering}
+\eeq
+
+\head{Predicting the future observation}
+The one-step ahead predictive distribution is given by
+\beq
+p(v_{t+1}|v_{1:t})=\sum_{h_t,h_{t+1}}p(v_{t+1}|h_{t+1})p(h_{t+1}|h_t)p(h_t|v_{1:t})
+\eeq
+
+\end{frame}
+
+\begin{frame}{Burglar}
+\head{The nightmare scenario}
+You're asleep upstairs in your house and awoken by noises from downstairs. You realise that a burglar is on the ground floor and attempt to understand where he his from listening to his movements.
+
+\head{Your calculation}
+You mentally partition the ground floor into a $5\times 5$ grid. For each grid position you know the probability that if someone is in that position the floorboard will creak. Similarly you know for each position the probability that someone will bump into something in the dark. The floorboard creaking and bumping into objects can occur independently. In addition you assume that the burglar will move only one grid square  -- forwards, backwards, left or right in a single \timestep.
+\end{frame}
+
+\begin{frame}{Burglar}
+
+\begin{figure}[t]
+\bmp{0.4\tw}
+\subfigure[`Creaks']{\includegraphics[width=0.4\tw]{HMMv1}}\hspace{5mm}
+\subfigure[`Bumps']{\includegraphics[width=0.4\tw]{HMMv2}}
+\emp
+\bmp{0.6\tw}
+\caption{Localising the burglar. The latent variable $h_t\in\cb{1,\ldots,25}$ denotes the positions, defined over the $5\times 5$ grid of the ground floor of the house.\panel{a} A representation of the probability that the `floor will creak' at each of the 25 positions, $p(v^{creak}|h)$. Light squares represent probability 0.9 and dark square 0.1. \panel{b} A representation of the probability $p(v^{bump}|h)$ that the burglar will bump into something in each of the 25 positions.}\emp\\
+
+Based on a series of bump/no bump and creak/no creak information, you try to figure out based on your knowledge of the ground floor, where the burglar might be. \newl
+
+We can represent the scenario using a HMM where $h\in\cb{1,\ldots,25}$ denotes the grid square.
+The visible variable has a factorised form and we form a new visible variable with 4 states using
+\bueq
+p(v|h) = p(v^{creak}|h)p(v^{bump}|h)
+\eueq
+\end{figure}
+
+\end{frame}
+
+\begin{frame}{Burglar}
+\begin{figure}[h]
+\begin{center}
+\begin{tabular}{ll}
+(a) Creaks and Bumps &  \includegraphics[width=0.6\tw]{HMMvis}\\\hline
+(b) Filtering &  \includegraphics[width=0.6\tw]{HMMfilt}\\\hline
+(c) Smoothing &  \includegraphics[width=0.6\tw]{HMMsmooth}\\\hline
+(d) Viterbi &  \includegraphics[width=0.6\tw]{HMMviterbi}\\\hline
+(e) True Burglar position &  \includegraphics[width=0.6\tw]{HMMtrueh}
+\end{tabular}
+\end{center}
+\caption{Localising the burglar through time for 10 time steps. \panel{a} Each panel represents the visible information $v_t=\br{v_t^{creak},v_t^{bump}}$, where $v_t^{creak}=1$ means that there was a `creak in the floorboard' ($v_t^{creak}=2$ otherwise) and $v_t^{bump}=1$ meaning `bumped into something'. \panel{b} The filtered distribution $p(h_t|v_{1:t})$ representing where we think the burglar is. \panel{c} The smoothed distribution  $p(h_t|v_{1:10})$ so that we can figure out where we think the burglar went. \panel{d} The most likely (Viterbi) burglar path $\arg\max_{h_{1:10}}p(h_{1:10}|v_{1:10})$.\panel{e} The actual path of the burglar.\label{fig:hmm:local}}
+\end{figure}
+\end{frame}
+
+
+
+\begin{frame}{Learning HMMs}
+
+Given a set of data $\sett{V}=\cb{\v{v}^1,\ldots,\v{v}^\Dataind}$ of $\Dataind$ sequences, where sequence $\v{v}^\dataind = v^\dataind_{1:T_\dataind}$ is of length $T_n$, we seek the HMM transition matrix $\m{A}$, emission matrix $\m{B}$, and initial vector $\v{a}$ most likely to have have generated $\sett{V}$. We make the \iid assumption so that each sequence is independently generated and assume that we know the number of hidden states $H$. For simplicity we concentrate here on the case of discrete visible variables, assuming also we know the number of states $V$. The EM algorithm is also straightforward to implement in this case and leads to closed form expressions for the M-step.
+
+\head{EM algorithm}\label{sec:hmm:em}
+%To find the parameters of the model, $A,B,a$, the EM algorithm can be used. In the engineering sciences, t
+The application of EM to the HMM model is called the Baum-Welch algorithm.
+\end{frame}
+
+\begin{frame}{M-step}
+Assuming \iid data, the M-step is given by maximising the `energy':
+\bueq
+\sum_{\dataind=1}^\Dataind \av{\log
+p(v_1^\dataind,v_2^\dataind\ldots,v^\dataind_{T^\dataind},h_1^\dataind,h_2^\dataind,\ldots, h^\dataind_{T^\dataind})
+}_{p^{old}(\v{h}^\dataind|\v{v}^\dataind)}
+\eueq
+%
+\begin{equation*}
+a_i^{new}\equiv p^{new}(h_1=i) =\frac{1}{\Dataind} \sum_{\dataind=1}^\Dataind p^{old}(h_1=i|\v{v}^\dataind)
+\label{eq:hmm:prior}
+\end{equation*}
+Similarly,
+%
+\begin{equation*}
+A_{i',i}^{new}\equiv p^{new}(h_{t+1}=i'|h_{t}=i) \propto \sum_{\dataind=1}^\Dataind\sum_{t=1}^{T_n-1} p^{old}(h_t=i,h_{t+1}=i'|\v{v}^\dataind)
+\label{eq:hmm:trans}
+\end{equation*}
+%
+which is the number of times that a transition from hidden state $i$ to hidden state $i'$ occurs, averaged over all times and training sequences. Finally,
+%
+\[
+B_{j,i}^{new}\equiv p^{new}(v_{t}=j|h_{t}=i) \propto \sum_{\dataind=1}^\Dataind\sum_{t=1}^{T_n} \ind{v_t^\dataind=j}p^{old}(h_t=i|\v{v}^\dataind)
+\]
+\end{frame}
+
+\begin{frame}{E-step}
+
+In computing the M-step above the quantities $p^{old}(h_1=i|\v{v}^\dataind)$, $p^{old}(h_t=i,h_{t+1}=i'|\v{v}^\dataind)$ and $p^{old}(h_t=i|\v{v}^\dataind)$ are obtained by inference.
+
+\head{Parameter initialisation}
+
+The EM algorithm converges to a local maximum of the likelihood and, in general, there is no guarantee that the algorithm will find the global maximum.
+%, and the value of the local maximum found is often critically dependent on the initial settings of the parameters.
+How best to initialise the parameters is a thorny issue, with a suitable initialisation of the emission distribution often being critical for success. A practical strategy is to initialise the emission $p(v|h)$ based on first fitting a simpler non-temporal mixture model $\sum_h p(v|h)p(h)$ to the data.
+
+\end{frame}
+
+\begin{frame}{Continuous observations}
+
+For a continuous vector observation $\v{v}_t$, with $\dim{\v{v}_t}=\datadim$, we require a model $p(\v{v}_t|h_t)$ mapping the discrete state $h_t$ to a distribution over outputs.
+
+\head{Message passing inference}
+Using a continuous output does not change any of the standard inference message passing equations so that inference can be carried out for essentially arbitrarily complex emission distributions. Indeed, filtering, smoothing and Viterbi inference, the normalisation $Z$ of the emission $p(v|h)=\phi(v,h)/Z$ is not required.
+
+\head{Learning}
+For learning, however, the emission normalisation constant is required since this is dependent on the parameters of the model.
+\end{frame}
+
+\begin{frame}{Mixture emission}
+To make a richer emission model (particularly for continuous observations), one approach is use a mixture
+%
+\bueq
+p({v}_t|h_t) = \sum_{k_t} p({v}_t|k_t,h_t)p(k_t|h_t)
+\eueq
+where $k_t$ is a discrete summation variable.
+
+\head{EM}
+
+For learning, it is useful to consider the $k_t$ as additional latent variables, and then apply the standard EM algorithm.
+\end{frame}
+
+\begin{frame}{The HMM-GMM}
+%For learning, the EM update equations for the transitions $\m{A}$ and $\v{a}$ remain the same.
+A common continuous observation mixture emission model component is a Gaussian
+%
+\bueq
+p(\v{v}_t|k_t,h_t) = \ndist{\v{v}_t}{\boldmu_{k_t,h_t}}{\boldSigma_{k_t,h_t}}
+\eueq
+so that $k_t,h_t$ indexes the $K\times H$ mean vectors and covariance matrices. EM updates for these means and covariances are straightforward. These models are common in tracking applications, in particular in speech recognition (usually under the constraint that the covariances are diagonal).
+
+\end{frame}
+
+\begin{frame}{Discriminative training}
+HMMs can be used for supervised learning of sequences. That is, for each sequence $v_{1:T}^\dataind$, we have a corresponding class label $c^\dataind$. For example, we might associate a particular composer $c$ with a sequence $v_{1:T}$ and wish to make a model that will predict the composer for a novel music sequence. A generative approach to using HMMs for classification is to train a separate HMM for each class, $p(v_{1:T}|c)$ and subsequently use \bayes rule to form the classification for a novel sequence $v^*_{1:T}$ using
+\bueq
+p(c^*|v_{1:T}^*) = \frac{p(v^*_{1:T}|c^*)p(c^*)}{\sum_{c'=1}^C p(v^*_{1:T}|c')p(c')}
+\eueq
+If the data are noisy and difficult to model, however, this generative approach may not work well since much of the expressive power of each model is used to model the complex data, rather than focussing on the decision boundary.
+\end{frame}
+
+
+\begin{frame}{Discriminative training}
+In applications such as speech recognition, improvements in performance are often reported when the models are trained in a discriminative way.  In discriminative training, one defines a new single discriminative model, formed from the $C$ HMMs using
+\bueq
+p(c|v_{1:T}) = \frac{p(v_{1:T}|c)p(c)}{\sum_{c'=1}^C p(v_{1:T}|c')p(c')}
+\eueq
+and then maximises the likelihood of a set of observed classes and corresponding observations $v_{1:T}$. For a single data pair, $(c^\dataind,v_{1:T}^\dataind)$, the log likelihood is
+\bueq
+\log p(c^\dataind|v^\dataind_{1:T}) = \underbrace{\log p(v^\dataind_{1:T}|c^\dataind)}_{\textrm{generative likelihood}} + \log p(c^\dataind) - \log {\sum_{c'=1}^C p(v^\dataind_{1:T}|c')p(c')}
+\eueq
+The first term above represents the generative likelihood term, with the last term accounting for the discrimination.  Whilst deriving EM style updates is hampered by the discriminative terms, computing the gradient is straightforward.
+\end{frame}
+
+
+
+\end{document} 

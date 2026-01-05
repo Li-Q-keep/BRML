@@ -1,0 +1,789 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Learning Bayesian Network Structure\titlefootnote}
+
+\date{}
+\begin{document}
+\frame{\titlepage}%{} \end{frame}
+
+
+\begin{frame}{Structure Learning}
+
+\head{Lack of a priori independence knowledge}
+We assume we have a dataset, but don't know the independence assumptions we should make.
+\head{No missing data}
+ For simplicity, we assume that the dataset is complete (there are no missing observations).
+\head{(almost) Complete ignorance}
+One could also consider the case of knowing some conditional independence assumptions, but not all. For simplicity, we assume that none are known.
+\head{Difficulty}
+Number of DAGs on $N>1$ nodes is at least
+\[
+\prod_{n=1}^{N-1} 2^{n} =2^{N(N-1)/2}
+\]
+and less than $N!2^{N(N-1)/2}$ (the $N!$ comes from the node ordering, but this will over-count).
+The exact number is bigger than $10^{18}$ for $N=10$.
+\end{frame}
+
+\begin{frame}{PC algorithm: Learning the skeleton}
+
+\head{Removing links}
+\begin{itemize}
+
+ \item Start with a complete skeleton $G$
+ \item Test all pairs $\indep{x}{y}$? If an $x$ and $y$ pair are deemed independent then the link $x-y$ is removed from $G$.
+ %\item One repeats this for all the pairwise links.
+ \item In the next round, for the remaining graph, one examines each $x-y$ link and conditions on a single neighbour $z$ of $x$. If $\cindep{x}{y}{z}$ then remove the link $x-y$.
+ \item At each subsequent round the number of neighbours in the conditioning set is increased by one and all $\cindep{x}{y}{\sett{Z}}$ are tested.
+
+\end{itemize}
+
+\head{Storing conditions of independence}
+Whenever a (conditional) independence is found $\cindep{x}{y}{\sett{Z}}$, then these conditioning variables are stored in a set $\sett{S}_{x,y}=\sett{Z}$ (this could be the empty set).
+    % Given a learned skeleton, a partial DAG can be constructed using \algref{alg:pc:orient}. Note that this is necessary since the undirected graph $G$ is a skeleton -- not a \bnet of the independence assumptions discovered. For example, we may have a graph $G$ with $x-z-y$ in which the $x-y$ link was removed on the basis $\cindep{x}{y}{\emptyset}\rightarrow \sett{S}_{xy}=\emptyset$. As a MN the graph $x-z-y$ implies $\depp{x}{y}$, although this is inconsistent with the discovery in the first round $\indep{x}{y}$. This is the reason for the orientation part: for consistency, we must have $x\rightarrow z\leftarrow y$, for which $\indep{x}{y}$ and $\cdep{x}{y}{z}$. Note that in \algref{alg:pc:orient} we have for the `unmarried collider' test, $z\nin\emptyset$, which in this case is true, resulting in a collider forming.
+
+\end{frame}
+
+\begin{frame}{}
+\begin{figure}[t]
+\begin{center}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (t) at (0,0.3) {$t$};
+\node[cont] (z) at (-1,2) {$z$};
+\node[cont] (w) at (1,2) {$w$};
+\node[cont] (x) at (-1,4) {$x$};
+\node[cont] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw(y)--(z);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (t) at (0,0.3) {$t$};
+\node[cont] (z) at (-1,2) {$z$};
+\node[cont] (w) at (1,2) {$w$};
+\node[cont] (x) at (-1,4) {$x$};
+\node[cont] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw(x)--(y);
+\draw(y)--(z);
+\draw(z)--(w);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\draw(x)--(t);
+\draw(y)--(t);
+\draw(x)--(w);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (t) at (0,0.3) {$t$};
+\node[cont] (z) at (-1,2) {$z$};
+\node[cont] (w) at (1,2) {$w$};
+\node[cont,fillgreen] (x) at (-1,4) {$x$};
+\node[cont,fillgreen] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw[green,thick](x)--(y);
+\draw(y)--(z);
+\draw(z)--(w);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\draw(x)--(t);
+\draw(y)--(t);
+\draw(x)--(w);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (t) at (0,0.3) {$t$};
+\node[cont] (z) at (-1,2) {$z$};
+\node[cont,fillgreen] (w) at (1,2) {$w$};
+\node[cont,fillgreen] (x) at (-1,4) {$x$};
+\node[cont] (y) at (1,4) {$y$};
+\draw(x)--(z);
+%\draw[green](x)--(y);
+\draw(y)--(z);
+\draw(z)--(w);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\draw(x)--(t);
+\draw(y)--(t);
+\draw[green](x)--(w);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (t) at (0,0.3) {$t$};
+\node[cont,fillgreen] (z) at (-1,2) {$z$};
+\node[cont] (w) at (1,2) {$w$};
+\node[cont,fillgreen] (x) at (-1,4) {$x$};
+\node[cont] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw(y)--(z);
+\draw(z)--(w);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\draw(x)--(t);
+\draw(y)--(t);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont,fillgreen] (t) at (0,0.3) {$t$};
+\node[cont] (z) at (-1,2) {$z$};
+\node[cont] (w) at (1,2) {$w$};
+\node[cont,fillgreen] (x) at (-1,4) {$x$};
+\node[cont] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw(y)--(z);
+\draw(z)--(w);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\draw(x)--(t);
+\draw(y)--(t);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (t) at (0,0.3) {$t$};
+\node[cont,fillgreen] (z) at (-1,2) {$z$};
+\node[cont] (w) at (1,2) {$w$};
+\node[cont] (x) at (-1,4) {$x$};
+\node[cont,fillgreen] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw(y)--(z);
+\draw(z)--(w);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\draw(x)--(t);
+\draw(y)--(t);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (t) at (0,0.3) {$t$};
+\node[cont] (z) at (-1,2) {$z$};
+\node[cont,fillgreen] (w) at (1,2) {$w$};
+\node[cont] (x) at (-1,4) {$x$};
+\node[cont,fillgreen] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw(y)--(z);
+\draw(z)--(w);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\draw(x)--(t);
+\draw(y)--(t);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont,fillgreen] (t) at (0,0.3) {$t$};
+\node[cont] (z) at (-1,2) {$z$};
+\node[cont] (w) at (1,2) {$w$};
+\node[cont] (x) at (-1,4) {$x$};
+\node[cont,fillgreen] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw(y)--(z);
+\draw(z)--(w);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\draw(x)--(t);
+\draw(y)--(t);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont,fillgreen] (t) at (0,0.3) {$t$};
+\node[cont,fillgreen] (z) at (-1,2) {$z$};
+\node[cont] (w) at (1,2) {$w$};
+\node[cont] (x) at (-1,4) {$x$};
+\node[cont] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw(y)--(z);
+\draw(z)--(w);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\draw(x)--(t);
+\draw(y)--(t);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (t) at (0,0.3) {$t$};
+\node[cont,fillgreen] (z) at (-1,2) {$z$};
+\node[cont,fillgreen] (w) at (1,2) {$w$};
+\node[cont] (x) at (-1,4) {$x$};
+\node[cont] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw(y)--(z);
+\draw(z)--(w);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\draw(x)--(t);
+\draw(y)--(t);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont,fillgreen] (t) at (0,0.3) {$t$};
+\node[cont] (z) at (-1,2) {$z$};
+\node[cont,fillgreen] (w) at (1,2) {$w$};
+\node[cont] (x) at (-1,4) {$x$};
+\node[cont] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw(y)--(z);
+\draw(z)--(w);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\draw(x)--(t);
+\draw(y)--(t);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont,fillgreen] (t) at (0,0.3) {$t$};
+\node[cont,fillred] (z) at (-1,2) {$z$};
+\node[cont] (w) at (1,2) {$w$};
+\node[cont,fillgreen] (x) at (-1,4) {$x$};
+\node[cont] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw(y)--(z);
+\draw(z)--(w);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\draw(x)--(t);
+\draw(y)--(t);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (t) at (0,0.3) {$t$};
+\node[cont,fillgreen] (z) at (-1,2) {$z$};
+\node[cont,fillgreen] (w) at (1,2) {$w$};
+\node[cont] (x) at (-1,4) {$x$};
+\node[cont,fillred] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw(y)--(z);
+\draw[green,thick](z)--(w);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\draw(x)--(t);
+\draw(y)--(t);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (t) at (0,0.3) {$t$};
+\node[cont,fillgreen] (z) at (-1,2) {$z$};
+\node[cont,fillred] (w) at (1,2) {$w$};
+\node[cont] (x) at (-1,4) {$x$};
+\node[cont,fillgreen] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw(y)--(z);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\draw(x)--(t);
+\draw(y)--(t);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont,fillgreen] (t) at (0,0.3) {$t$};
+\node[cont,fillred] (z) at (-1,2) {$z$};
+\node[cont,fillred] (w) at (1,2) {$w$};
+\node[cont,fillgreen] (x) at (-1,4) {$x$};
+\node[cont] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw(y)--(z);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\draw[green,thick](x)--(t);
+\draw(y)--(t);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont,fillgreen] (t) at (0,0.3) {$t$};
+\node[cont,fillred] (z) at (-1,2) {$z$};
+\node[cont,fillred] (w) at (1,2) {$w$};
+\node[cont] (x) at (-1,4) {$x$};
+\node[cont,fillgreen] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw(y)--(z);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\draw[green,thick](y)--(t);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (t) at (0,0.3) {$t$};
+\node[cont] (z) at (-1,2) {$z$};
+\node[cont] (w) at (1,2) {$w$};
+\node[cont] (x) at (-1,4) {$x$};
+\node[cont] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw(y)--(z);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\end{tikzpicture}}}
+\end{center}
+\caption{\panel{a} The BN from which data is assumed generated and against which conditional independence tests will be performed. \panel{b} The initial skeleton is fully connected. \panel{c-l} In the first round ($i=0$) all the pairwise mutual informations $\cindep{x}{y}{\emptyset}$ are checked, and the link between $x$ and $y$ removed if deemed independent (green line). \panel{m-o} $i=1$. We now look at connected subsets on the three variables $x,y,z$ of the remaining graph, removing the link $x-y$ if $\cindep{x}{y}{z}$ is true. Not all steps are shown. \panel{p,q} $i=2$. We now examine all $\cindep{x}{y}{\cb{a,b}}$. The algorithm terminates after this round (when $i$ gets incremented to 3) since there are no nodes with 3 or more neighbours. \panel{r} Final skeleton. During this process the sets $S_{x,y}=\emptyset,S_{x,w}=\emptyset,S_{z,w}=y, S_{x,t}=\cb{z,w}, S_{y,t}=\cb{z,w}$ were found.}
+\end{figure}
+
+\end{frame}
+\begin{frame}{Skeleton Orienting}
+\btz[ugraph]
+\node[cont](z) at (0,0) {$z$};
+\node[cont](x) at (-1,-1) {$x$};
+\node[cont](y) at (1,-1) {$y$};
+\draw(z)--(x); \draw(z)--(y);
+\node (dum) at (3,-0.5) {\scalebox{1}{$\cindep{x}{y}{\emptyset}\Rightarrow$}};
+\node[cont](zz) at (6,0) {$z$};
+\node[cont](xx) at (5,-1) {$x$};
+\node[cont](yy) at (7,-1) {$y$};
+\draw[->](xx)--(zz); \draw[->](yy)--(zz);
+\etz\\
+
+
+If $x$ is (unconditionally) independent of $y$, it must be that $z$ is a collider since otherwise marginalising over $z$ would introduce a dependence between $x$ and $y$.
+\vspace{2mm}
+\hrule
+\vspace{2mm}
+\btz[ugraph]
+\node[cont](z) at (0,0) {$z$};
+\node[cont](x) at (-1,-1) {$x$};
+\node[cont](y) at (1,-1) {$y$};
+\draw(z)--(x); \draw(z)--(y);
+\node (dum) at (3,-0.5) {\scalebox{1}{$\cindep{x}{y}{z}\Rightarrow$}};
+\node[cont](zz) at (6,0) {$z$};
+\node[cont](xx) at (5,-1) {$x$};
+\node[cont](yy) at (7,-1) {$y$};
+\draw[<-](xx)--(zz); \draw[<-](yy)--(zz);
+\etz\\
+
+
+If $x$ is independent of $y$ conditioned on $z$, $z$ must not be a collider. Any other orientation is appropriate.
+\end{frame}
+
+
+\begin{frame}{Skeleton Orienting}
+\begin{figure}[b]
+\begin{center}
+\subfigure[]{\scalebox{0.6}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (t) at (0,0.3) {$t$};
+\node[cont] (z) at (-1,2) {$z$};
+\node[cont] (w) at (1,2) {$w$};
+\node[cont] (x) at (-1,4) {$x$};
+\node[cont] (y) at (1,4) {$y$};
+\draw(x)--(z);
+\draw(y)--(z);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.6}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (t) at (0,0.3) {$t$};
+\node[cont] (z) at (-1,2) {$z$};
+\node[cont] (w) at (1,2) {$w$};
+\node[cont] (x) at (-1,4) {$x$};
+\node[cont] (y) at (1,4) {$y$};
+\draw[red,thick,->](x)--(z);
+\draw[red,thick,->](y)--(z);
+\draw(y)--(w);
+\draw(z)--(t);
+\draw(w)--(t);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.6}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (t) at (0,0.3) {$t$};
+\node[cont] (z) at (-1,2) {$z$};
+\node[cont] (w) at (1,2) {$w$};
+\node[cont] (x) at (-1,4) {$x$};
+\node[cont] (y) at (1,4) {$y$};
+\draw[->](x)--(z);
+\draw[->](y)--(z);
+\draw(y)--(w);
+\draw[red,thick,->](z)--(t);
+\draw[red,thick,->](w)--(t);
+\end{tikzpicture}}}
+\subfigure[]{\scalebox{0.6}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (t) at (0,0.3) {$t$};
+\node[cont] (z) at (-1,2) {$z$};
+\node[cont] (w) at (1,2) {$w$};
+\node[cont] (x) at (-1,4) {$x$};
+\node[cont] (y) at (1,4) {$y$};
+\draw[->](x)--(z);
+\draw[->](y)--(z);
+\draw(y)--(w);
+\draw[->](z)--(t);
+\draw[->](w)--(t);
+\end{tikzpicture}}}
+\end{center}
+
+\caption{Skeleton orientation algorithm. \panel{a} The skeleton along with  $S_{x,y}=\emptyset,S_{x,w}=\emptyset,S_{z,w}=y, S_{x,t}=\cb{z,w}, S_{y,t}=\cb{z,w}$. \panel{b} $z\nin S_{x,y}$, so form collider. \panel{c} $t\nin S_{z,w}$, so form collider. \panel{d} Final partially oriented DAG. The remaining edge may be oriented as desired, without violating the DAG condition. }
+\end{figure}
+\end{frame}
+
+\begin{frame}{Assessing Empirical Independence}
+
+Given a dataset of observations, how can we decide if two variables $x$ and $y$ are independent?
+
+\head{Mutual Information}
+We can form the empirical distributions $p(x)$ and $p(y)$ and $p(x,y)$. Define the mutual information
+\[
+MI\equiv \kl{p(x,y)}{p(x)p(y)} \geq 0
+\]
+If $MI=0$ then $x$ and $y$ are independent.
+\head{Problem}
+Since we formed $p(x)$ and $p(y)$ based on a set of observations, it's likely that, even for data sampled from a distribution for which $\indep{x}{y}$, then the MI will not be zero.  The classical approach is to use a hypothesis test, assuming that MI is chi-square distributed. This doesn't work well for small numbers of observations.
+
+\end{frame}
+
+
+\begin{frame}{Bayesian Empirical Independence test}
+\begin{itemize}
+\item
+A Bayesian approach to testing for independence can be made by comparing the likelihood of the data under the independence hypothesis, versus the likelihood under the dependent hypothesis.
+\item Which model has the higher likelihood will inform us about independence.
+\item Need to use a Bayesian approach to avoid overfitting (otherwise the dependence model will always win).
+\end{itemize}
+\head{Independence}
+\bmp{0.5\tw}
+\[
+p(\sett{x},\sett{y}|\sett{H}_{indep})
+\]
+\emp
+\bmp{0.5\tw}
+\scalebox{0.5}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (x) at (-1,-1) {$x^\dataind$};
+\node[cont] (y) at (1,-1) {$y^\dataind$};
+\node[oval](thetax) at (-1,-3) {$\theta_{x}$};
+\node[oval](thetay) at (1,-3) {$\theta_{y}$};
+\boxit{$\Dataind$}{(x)}{(y)}{0.9}
+\draw(thetax)--(x);\draw(thetay)--(y);
+\end{tikzpicture}}
+\emp
+
+\head{Dependence}
+\bmp{0.5\tw}
+\[
+p(\sett{x},\sett{y}|\sett{H}_{dep})
+\]
+\emp
+\bmp{0.5\tw}
+\scalebox{0.5}{
+\begin{tikzpicture}[dgraph]
+\node[oval] (xyz) at (0,0) {$x^\dataind,y^\dataind$};
+\node[oval](thetaxyz) at (0,2.5) {$\theta_{x,y}$};
+\boxit{$\Dataind$}{(xyz)}{(xyz)}{1.4}
+\draw(thetaxyz)--(xyz);
+\end{tikzpicture}}
+\emp
+\end{frame}
+
+
+
+\begin{frame}{Independence Hypothesis}
+
+\[
+p(x,y,\theta|\sett{H}_{indep}) = p(x|\theta_{x})p(y|\theta_{y})p(\theta_{x})p(\theta_{y})
+\]
+\head{Parameter prior}
+
+Convenient to use a Dirichlet prior $\dirichlet{\theta}{u}$ on the parameters $\theta$, assuming also local as well as global parameter independence.
+\head{Model Likelihood}
+
+For a set of assumed \iid data $(\sett{x},\sett{y})=\br{x^\dataind,y^\dataind},\dataind=1,\ldots,\Dataind$, the likelihood is then given by integrating over the parameters $\theta$:
+\[
+p(\sett{x},\sett{y}|\sett{H}_{indep})=\int_{\theta}p(\theta|\sett{H}_{indep})\prod_\dataind p(x^\dataind,y^\dataind|\theta,\sett{H}_{indep})
+\]
+\end{frame}
+
+\begin{frame}{Independence Hypothesis}
+Thanks to conjugacy, this is straightforward and gives the expression
+\bueq
+p(\sett{x},\sett{y}|\sett{H}_{indep}) =  \frac{Z(u_{x}+\datacount{x})}{Z(u_{x})}
+\frac{Z(u_{y}+\datacount{y})}{Z(u_{y})}
+\eueq
+\begin{itemize}
+ \item $u_{x}$ is a hyperparameter matrix of pseudo counts for each state of $x$.
+ \item $\datacount{x}$ is the number of times state $x$ appears in the data.
+ \item $Z(v)$ is the normalisation constant of a Dirichlet distribution with vector parameter $v$.
+ \end{itemize}
+\end{frame}
+
+\begin{frame}{Dependence Hypothesis}
+For the dependent hypothesis we have
+\bueq
+p(x,y,\theta|\sett{H}_{dep}) = p(x,y|\theta_{x,y})p(\theta_{x,y})
+\eueq
+\head{Parameter Prior}
+
+Again we assumed a Dirichlet prior, so that the integration is straightforward.
+
+\head{Model Likelihood}
+The likelihood is then
+\bueq
+p(\sett{x},\sett{y}|\sett{H}_{dep}) = \frac{Z(u_{x,y}+\datacount{x,y})}{Z(u_{x,y})}
+\eueq
+\end{frame}
+
+\begin{frame}{Comparing Hypotheses}
+
+Assuming each hypothesis is equally likely, for a \bayes Factor
+\bueq
+\frac{p(\sett{x},\sett{y}|\sett{H}_{indep})}{p(\sett{x},\sett{y}|\sett{H}_{dep})}
+\eueq
+greater than 1, we assume that independence holds, otherwise we assume the variables are conditionally dependent.
+
+\head{Bayes versus MI chi-square test}
+{\tt demoCondindepEmp.m} suggests that the Bayesian hypothesis test tends to outperform the conditional mutual information approach, particularly in the small sample size case.
+\head{Conditional Independence}
+Straightforward to generalise to testing conditional independence (see the book).
+\end{frame}
+
+\begin{frame}{Network Scoring}
+\head{Local versus global methods}
+The PC algorithm is local in the sense that links are added based on the evidence for a link on the basis of local data. In a global method, a link is added based on how well that resulting distribution fits the data.
+
+\head{A probabilistic approach}
+\begin{itemize}
+\item In a probabilistic context, given a model structure $M$, we wish to compute
+$p(M|\data)\propto p(\data|M)p(M)$.
+
+\item We have to first `fit' each model with parameters $\theta$,  $p(\sett{v}|\theta,M)$ to the data $\data$. If we do this using \maxlik alone, with no constraints on $\theta$, we will favour that model $M$ with the most complex structure.
+
+\item This can be remedied by using the Bayesian technique
+\bueq
+p(\data|M)=\int_\theta p(\data|\theta,M)p(\theta|M)
+\eueq
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Dirichlet Parameter Priors}
+\begin{itemize}
+\item
+For a discrete state network and Dirichlet priors, we have $p(\data|M)$ given explicitly by the Bayesian Dirichlet score.
+\item
+The score decomposes into terms involving each family of $v$:
+\[
+p(\data|M) = \prod_v \prod_\dataind p(v^\dataind|\pa{v^\dataind},M) =
+\prod_v\prod_j\frac{Z(\v{u}'(v;j))}{Z(\v{u}(v;j))}
+\]
+where the hyperparameter prior term is updated by the observed counts,
+\[
+u'_i(v;j) \equiv u_i(v;j) + \datacount{v=i,\pa{v}=j}
+\]
+\item Searching over structures $M$ is a computationally demanding.
+However, since the log-score decomposes into terms involving each family of $v$, we can easily compare two networks differing in a single arc. Search heuristics based on local addition/removal/reversal of links that increase the score are popular.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Dirichlet Hyperparameter setting}
+\head{Flat prior}
+The simplest setting for the hyperparameters is set them all to unity.
+
+\head{BDeu setting}
+Another setting is the `uninformative prior'
+\bueq
+u_i(v;j)=\frac{\alpha}{\dim{v}\dim{\pa{v}}}
+\eueq
+where $\dim{x}$ is the number of states of the variable(s) $x$ for an `equivalent sample size' parameter $\alpha$.\newl
+
+Using Network scoring with this Dirichlet prior gives the `BDeu' score function.
+
+\end{frame}
+\begin{frame}{Network Scoring Example}
+
+\begin{figure}[t]
+\begin{center}
+\subfigure[]{%\includegraphics[height=0.25\tw]{oracle}
+\scalebox{0.4}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (x8) at (0,0) {$x_8$};
+\node[cont] (x3) at (-2,2) {$x_3$};
+\node[cont] (x4) at (2,2) {$x_4$};
+\node[cont] (x1) at (-2,4) {$x_1$};
+\node[cont] (x2) at (2,4) {$x_2$};
+\node[cont] (x6) at (-2,-2) {$x_6$};
+\node[cont] (x7) at (2,-2) {$x_7$};
+\node[cont] (x5) at (4,2) {$x_5$};
+\draw(x1)--(x3);
+\draw(x1)--(x4);
+\draw(x2)--(x3);
+\draw(x2)--(x5);
+\draw(x3)--(x8);
+\draw(x4)--(x8);
+\draw(x8)--(x6);
+\draw(x8)--(x7);
+\draw(x5)--(x7);
+\draw(x2)--(x4);
+\end{tikzpicture}
+}}
+%\subfigure[]{\includegraphics[height=0.25\tw]{PCdata}}
+%\subfigure[]{\includegraphics[height=0.25\tw]{BDdag}}
+\hspace{0.5cm}
+\subfigure[]{%\includegraphics[height=0.25\tw]{oracle}
+\scalebox{0.4}{
+\begin{tikzpicture}[ugraph]
+\node[cont] (x8) at (0,0) {$x_8$};
+\node[cont] (x3) at (-2,2) {$x_3$};
+\node[cont] (x4) at (2,2) {$x_4$};
+\node[cont] (x1) at (-2,4) {$x_1$};
+\node[cont] (x2) at (2,4) {$x_2$};
+\node[cont] (x6) at (-2,-2) {$x_6$};
+\node[cont] (x7) at (2,-2) {$x_7$};
+\node[cont] (x5) at (4,2) {$x_5$};
+\draw(x1) to [bend right=25] (x6);
+\draw[->](x1)--(x4);
+\draw(x2)--(x3);
+\draw(x2)--(x5);
+\draw[->](x2)--(x4);
+\draw(x4)--(x8);
+\draw[->](x8)--(x6);
+\draw(x8)--(x7);
+%\draw[->](x5)--(x7);
+%\draw[->](x2)--(x4);
+%\draw(x4) to [bend left=25] (x6);
+\end{tikzpicture}
+}}
+\hspace{0.5cm}
+\subfigure[]{%\includegraphics[height=0.25\tw]{oracle}
+\scalebox{0.4}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (x8) at (0,0) {$x_8$};
+\node[cont] (x3) at (-2,2) {$x_3$};
+\node[cont] (x4) at (2,2) {$x_4$};
+\node[cont] (x1) at (-2,4) {$x_1$};
+\node[cont] (x2) at (2,4) {$x_2$};
+\node[cont] (x6) at (-2,-2) {$x_6$};
+\node[cont] (x7) at (2,-2) {$x_7$};
+\node[cont] (x5) at (4,2) {$x_5$};
+\draw(x1)--(x3);
+\draw(x1)--(x4);
+\draw(x2)--(x3);
+\draw(x2)--(x5);
+\draw(x3)--(x8);
+\draw(x4)--(x8);
+\draw(x8)--(x6);
+\draw(x8)--(x7);
+%\draw(x5)--(x7);
+\draw(x2)--(x4);
+\end{tikzpicture}
+}}
+\end{center}
+\caption{Learning the structure of a Bayesian network. \panel{a} The correct structure in which all variables are binary. The ancestral order is $x_2,x_1,x_5,x_4,x_3,x_8,x_7,x_6$. The dataset is formed from 800 samples from this network. \panel{b} The learned structure based on the PC algorithm using the Bayesian empirical conditional independence test. Undirected edges may be oriented arbitrarily (provided the graph remains acyclic). \panel{c} The learned structure based on the Bayes Dirichlet network scoring method (assuming we know the ancestral order and have maximally two parents).}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Chow Liu Trees}
+A Chow-Liu Tree is a tree with at most one parent:
+\begin{figure}[t]
+\begin{center}
+\scalebox{0.65}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (x1) at (-2,0) {$x_1$};
+\node[cont] (x2) at (0,0) {$x_2$};
+\node[cont] (x3) at (2,0) {$x_3$};
+\node[cont] (x4) at (4,0) {$x_4$};
+\draw(x1)--(x2); \draw(x3)--(x4);
+\draw(x1) to [bend right=45] (x3);
+\end{tikzpicture}}
+\end{center}
+\end{figure}
+The variables may be indexed such that $1\leq i \leq \datadim$.
+\end{frame}
+
+\begin{frame}{Fitting a Chow-Liu Tree}
+\head{Task:}
+
+Given a multivariate distribution $p(\v{x})$ we wish to approximate this with a Chow-Liu tree $q(\v{x})$.
+
+\head{Parametrising the tree}
+
+We assume a labelling of the variables $1\leq i \leq \datadim$, for which the DAG single parent constraint means
+\bueq
+q(x) = \prod_{i=1}^\datadim q(x_i|x_{\jpai}), \ocm \jpai< i, \hcm \text{or } \jpai=\emptyset
+\eueq
+where $\jpai$ is the single parent index of node $i$. To find the best $q$ in this constrained class, we may minimise
+\[
+\kl{p}{q} = \av{\log p(x)}_{p(x)} - \sum_{i=1}^\datadim \av{\log  q(x_i|x_{\jpai})}_{p(x_i,x_{\jpai})}
+\]
+
+\end{frame}
+\begin{frame}{Fitting a Chow-Liu Tree}
+
+By adding  $\av{\log  p(x_i|x_{\jpai})}_{p(x_i,x_{\jpai})}$ and ignoring constants
+\begin{small}
+\[
+\kl{p}{q}  = - \sum_{i=1}^\datadim \av{\av{\log  q(x_i|x_{\jpai})}_{p(x_i|x_{\jpai})} -\av{\log  p(x_i|x_{\jpai})}_{p(x_i|x_{\jpai})} }_{p(x_{\jpai})}
+\]
+\end{small}
+The optimal setting is therefore
+\bueq
+q(x_i|x_{\jpai}) = p(x_i|x_{\jpai})
+\eueq
+Using and $\log  p(x_i|x_{\jpai})=\log  p(x_i,x_{\jpai})-\log  p(x_{\jpai})$ we obtain
+\bueq
+\kl{p}{q} =  \const- \sum_{i=1}^\datadim \av{\log  p(x_i,x_{\jpai})}_{p(x_i,x_{\jpai})} + \sum_{i=1}^\datadim \av{\log  p(x_{\jpai})}_{p(x_{\jpai})}
+\eueq
+\end{frame}
+
+\begin{frame}{Fitting a Chow-Liu Tree}
+Still need to find the optimal parental structure $\jpai$.  If we add and subtract an entropy term we can write
+\begin{multline*}
+\kl{p}{q} =  - \sum_{i=1}^\datadim \av{\log  p(x_i,x_{\jpai})}_{p(x_i,x_{\jpai})} + \sum_{i=1}^\datadim \av{\log  p(x_{\jpai})}_{p(x_{\jpai})}\\
++ \sum_{i=1}^\datadim \av{\log  p(x_{i})}_{p(x_i)} - \sum_{i=1}^\datadim \av{\log  p(x_{i})}_{p(x_i)}+\const
+\end{multline*}
+Using the definition of mutual information, we have
+\[
+\kl{p}{q} =- \sum_{i=1}^\datadim \minf{x_i}{x_{\jpai}} - \sum_{i=1}^\datadim \av{\log  p(x_{i})}_{p(x_i)} + \const
+\]
+%
+%
+Finding the parental indices $\jpai$, is equivalent to maximising
+\bueq
+\sum_{i=1}^\datadim \minf{x_i}{x_{\jpai}}
+\eueq
+under the constraint that $\jpai\leq i$.
+\end{frame}
+\begin{frame}{Fitting a Chow-Liu Tree}
+\begin{itemize}
+\item
+Since we also need to choose the optimal initial labelling of the variables as well, the problem is equivalent to computing all the pairwise mutual informations
+\bueq
+w_{ij} =\minf{x_i}{x_j}
+\eueq
+
+\item We then find a maximal spanning tree for the graph with edge weights $w$.
+
+\item Once found, we need to identify a directed tree with at most one parent. This is achieved by choosing an arbitrary node and then orienting edges consistently away from this node.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Maximum likelihood Chow-Liu trees}
+
+If  $p(x)$ is the empirical distribution
+\bueq
+p(x) = \frac{1}{\Dataind}\sum_{\dataind=1}^\Dataind\ind{x=x^\dataind}
+\eueq
+then
+\bueq
+\kl{p}{q} = \const - \frac{1}{\Dataind}\sum_\dataind \log q(x^\dataind)
+\eueq
+Hence the approximation $q$ that minimises the \KL divergence between the empirical distribution and $p$ is equivalent to that which maximises the likelihood of the data. This means that if we use the mutual information found from the empirical distribution, with
+\bueq
+p(x_i=\st{a},x_j=\st{b})\propto \datacount{x_i=\st{a},x_j=\st{b}}
+\eueq
+then the Chow-Liu tree produced corresponds to the \maxlik solution amongst all single-parent trees.
+\end{frame}
+\end{document} 

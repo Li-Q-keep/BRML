@@ -1,0 +1,559 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Unsupervised Dimension Reduction\titlefootnote}
+
+\begin{document}
+\frame{\titlepage}
+
+
+\begin{frame}{High-Dimensional Spaces -- Low Dimensional Manifolds}
+
+Data is often high dimensional -- images, bag-of-word descriptions, gene-expressions \etc Provided there is some `structure', data will typically lie close to a much lower dimensional `manifold'. Here we concentrate on computationally efficient linear dimension reduction techniques.
+\\
+
+%
+\begin{center}\includegraphics[width=0.75\tw]{plane}\end{center}
+
+In linear dimension reduction a subspace is fitted such that the average distance between  datapoints (red rings) and their projections onto the plane (black dots) is minimal.
+\end{frame}
+
+\begin{frame}{Principal Components Analysis}
+We express the approximation for datapoint $\v{x}^\dataind$ as
+%
+\[
+\v{x}^\dataind \approx \v{c} +\sum_{j=1}^M y_j^\dataind \v{b}^j\equiv \app{\v{x}}^\dataind
+\]
+Here the vector $\v{c}$ is a constant and defines a point in the subspace.
+
+\head{Basis}
+The $\v{b}^j$ are `basis' vectors that span the subspace. Collectively we can write $\m{B}=\sq{\v{b}^1,\ldots,\v{b}^M}$.
+
+\head{Low dimensional coordinates}
+The $y_i^\dataind$ are the low dimensional co-ordinates of the data.
+\end{frame}
+
+\begin{frame}{Minimal square loss approximation}
+
+To determine the best lower dimensional representation it is convenient to use the square distance error between $\v{x}$ and its reconstruction $\tilde{\v{x}}$:
+\[
+E(\m{B},\m{Y},\v{c}) = \sum_{\dataind=1}^\Dataind\sum_{i=1}^\datadim\sq{x_i^\dataind - \tilde{x}_i^\dataind}^2
+\]
+\head{Centering}
+
+The optimal bias $\v{c}$ is given by the mean of the data $\sum_\dataind \v{x}^\dataind/\Dataind$. We therefore assume that the data has been centred (has zero mean $\sum_\dataind \v{x}^\dataind=\v{0}$), so that we can set $\v{c}$ to zero, and concentrate on finding the optimal basis $\m{B}$ below.
+\end{frame}
+
+\begin{frame}{Minimal square loss approximation}
+
+We wish to minimize the sum of squared differences between each vector $\v{x}$ and its reconstruction $\tilde{\v{x}}$:
+\[
+E(\m{B},\m{Y}) = \sum_{\dataind=1}^\Dataind\sum_{i=1}^\datadim\sq{x_i^\dataind - \sum_{j=1}^M y_j^\dataind b_i^j}^2= \trace{\br{\m{X}-\m{B}\m{Y}}\trans\br{\m{X}-\m{B}\m{Y}}}
+\]
+where $\m{X}=\sq{\v{x}^1,\ldots,\v{x}^\Dataind}$.\newl
+
+\head{Orthonormality constraint}
+Consider an invertible transformation $\m{Q}$ of the basis $\m{B}$ so that $\tilde{\m{B}}\equiv \m{B}\m{Q}$ is an orthonormal matrix, $\tilde{\m{B}}\trans\tilde{\m{B}}=\m{I}$. Since $\m{Q}$ is invertible, we may write $\m{B}\m{Y}=\tilde{\m{B}}\minv{Q}\m{Y}\equiv \tilde{\m{B}}\tilde{\m{Y}}$, which is of then same form as $\m{B}\m{Y}$, albeit with an orthonormality constraint on $\tilde{\m{B}}$. Hence, without loss of generality, we may impose the
+orthonormality constraint $\m{B}\trans\m{B}=\m{I}$, namely that the basis vectors are mutually orthogonal and of unit length.
+\end{frame}
+
+
+\begin{frame}{Finding the optimal $\m{Y}$}
+
+\begin{align*}
+-\half\pdif{E(\m{B},\m{Y})}{y_k^\dataind} =\sum_{i}\sq{x_i^\dataind - \sum_{j}y_j^\dataind b_i^j}b^k_i
+={\sum_{i} x_i^\dataind b^k_i - \sum_{j}y_j^\dataind\underbrace{\sum_i b_i^j b^k_i}_{\delta_{jk}}}
+\end{align*}
+The squared error  $E(\m{B},\m{Y})$ therefore has zero derivative when
+\[
+y_k^\dataind = \sum_i  b_i^k x_i^\dataind, \ocm \text{which can be written as}\hcm \m{Y}=\m{B}\trans\m{X}
+\]
+%
+The objective $E(\m{B})$ becomes
+\[
+E(\m{B}) = \trace{\br{\m{X}-\m{B}\m{Y}}\trans\br{\m{X}-\m{B}\m{Y}}}=\trace{\m{X}\trans\br{\m{I}-\m{B}\m{B}\trans}^2\m{X}}
+\]
+%
+Since $\br{\m{I}-\m{B} \m{B}\trans}^2=\m{I}-\m{B} \m{B}\trans$, (using $\m{B}\trans \m{B} = \m{I}$)
+\[
+E(\m{B}) =  \trace{\m{X}\m{X}\trans\br{\m{I}-\m{B}\m{B}\trans}}
+\]
+\end{frame}
+
+\begin{frame}{The role of the sample covariance}
+Hence the objective becomes
+%
+\[
+E(\m{B}) =(\Dataind-1)\sq{\trace{\m{S}} - \trace{\sampcov \m{B}\m{B}\trans}}
+\]
+where $\sampcov$ is the sample covariance matrix of the centred data. Since we assumed the data is zero mean, this is
+\[
+\sampcov = \frac{1}{\Dataind-1}\sum_{\dataind=1}^\Dataind \v{x}^\dataind(\v{x}^\dataind)\trans= \frac{1}{\Dataind-1}\m{X}\m{X}\trans
+\]
+\head{General case}
+If we hadn't centred the data, we would have
+\[
+\sampcov = \frac{1}{\Dataind-1}\sum_{\dataind=1}^\Dataind \br{\v{x}^\dataind-\v{m}}\br{\v{x}^\dataind-\v{m}}\trans
+\]
+where $\v{m}$ is the sample mean of the data.
+
+\end{frame}
+
+\begin{frame}{Using Lagrange to enforce orthonormality}
+
+To minimise  $E(\m{B})$ under the constraint $ \m{B}\trans\m{B}=\Id$ we use a set of Lagrange multipliers $\m{L}$, so that the objective is to minimize
+%
+\[
+-\trace{\sampcov \m{B}\m{B}\trans} +\trace{\m{L} \br{\m{B}\trans \m{B} - \m{I}}}
+\]
+Since the constraint is symmetric, we can assume that $\m{L}$ is also symmetric. Differentiating with respect to $\m{B}$ and equating to zero we obtain that at the optimum
+\[
+\sampcov\m{B} = \m{B}\m{L}
+\]
+We need to find matrices $\m{B}$ and $\m{L}$ that satisfy this equation. One solution is given when $\m{L}$ is diagonal in which case this is a form of eigen-equation and the columns of $\m{B}$ are the corresponding eigenvectors of $\sampcov$.
+\end{frame}
+\begin{frame}
+In this case, $\trace{\sampcov\m{B}\m{B}\trans} = \trace{\m{L}}$, which is the sum of the eigenvalues corresponding to the eigenvectors forming $\m{B}$.
+\[
+\frac{1}{\Dataind-1}E(\m{B}) = - \trace{\m{L}} +\trace{\m{S}} =- \sum_{i=1}^M\lambda_i +\const
+\]
+Since we wish to minimise $E(\m{B})$, we therefore define the basis using the eigenvectors with largest corresponding eigenvalues.
+
+\head{Residual error}
+If we order the eigenvalues $\lambda_1\geq \lambda_2,\ldots$, the squared error is then given by
+\[
+\frac{1}{\Dataind-1}E(\m{B}) = \trace{\m{S}}- \trace{\m{L}} = \sum_{i=1}^\datadim\lambda_i - \sum_{i=1}^M\lambda_i = \sum_{i=M+1}^\datadim \lambda_i
+\]
+Hence the sum of the neglected eigenvalues equals the squared reconstruction error.
+
+\head{Uniqueness}
+Whilst the solution to this eigen-problem is unique, this only serves to define the solution subspace since one may rotate and scale $\m{B}$ and $\m{Y}$ such that the value of the squared loss is exactly the same
+\end{frame}
+
+
+\begin{frame}{Maximum variance criterion}
+
+To break the invariance of least squares projection with respect to rotations and rescaling, we need an additional criterion. One such is given by first searching for the single direction $\v{b}$ such that the variance of the data projected onto this direction is maximal amongst all possible such projections. For a single vector $\v{b}$ we have
+\[
+y^\dataind = \sum_i b_i x_i^\dataind
+\]
+The projection of a datapoint onto a direction $\v{b}$ is $\v{b}\trans\v{x}^\dataind$
+for a unit length vector $\v{b}$. Hence the sum of squared projections is
+\[
+\sum_\dataind \br{\v{b}\trans\v{x}^\dataind}^2 = \v{b}\trans\sq{\sum_\dataind \v{x}^\dataind\br{\v{x}^\dataind}\trans}\v{b} = (\Dataind-1)\v{b}\trans\m{S}\v{b}
+\]
+The optimal single $\v{b}$ which maximises the projection variance is given by the eigenvector corresponding to the largest eigenvalue of $\m{S}$.  Under the criterion that the next optimal direction $\v{b}^{(2)}$ should be orthonormal to the first, one can readily show that $\v{b}^{(2)}$ is given by the second largest eigenvector, and so on.
+These maximal variance directions found by PCA are called the principal directions.
+
+\end{frame}
+
+\begin{frame}{PCA}
+
+\begin{center}
+\includegraphics[width=0.5\tw]{pca_simple}
+\end{center}
+
+The original datapoints $\v{x}$ (larger rings) and their reconstructions  $\app{\v{x}}$ (small dots) using 1 dimensional \pca.  The lines represent the orthogonal projection of the original datapoint onto the first eigenvector. The arrows are the two eigenvectors scaled by the square root of their corresponding eigenvalues. The data has been centred to have zero  mean. For each `high dimensional' datapoint $\v{x}$, the `low dimensional' representation $\v{y}$ is given in this case by the distance (possibly negative) from the origin along the first eigenvector direction to the corresponding orthogonal projection point.
+
+\end{frame}
+
+\begin{frame}{Reducing the dimension of digits}
+\begin{center}
+\includegraphics[width=0.85\tw]{pca_demo_digit5}
+\end{center}
+Top row : a selection of the digit 5 taken from the database of 892 examples. Plotted beneath each digit is the reconstruction using 100, 30 and 5 eigenvectors (from top to bottom). Note how the reconstructions for fewer eigenvectors express less variability from each other, and resemble more a mean 5 digit.
+
+\end{frame}
+
+
+\begin{frame}{PCA via Singular value decomposition}
+Consider the SVD decomposition of the data matrix:
+\[
+\m{X} = \m{U} \m{D} \m{V}\trans
+\]
+where  $\m{U}\trans \m{U} = \m{I}_{\datadim}$ and $\m{V}\trans\m{V}=\m{I}_\Dataind$ and $\m{D}$ is a diagonal matrix of the (positive) singular values.  We assume that the decomposition has ordered the singular values so that the upper left diagonal element of $\m{D}$ contains the largest singular value. The matrix $\m{X}\m{X}\trans$ can then be written as
+\[
+\m{X}\m{X}\trans =  \m{U}\m{D}\m{V}\trans\m{V}\m{D}\m{U}\trans   = \m{U}\m{D}^2\m{U}\trans
+\]
+Since $\m{U}\m{D}^2\m{U}\trans$ is in the form of an eigen-decomposition, the \pca solution is equivalently given by performing the SVD decomposition of $\m{X}$, for which the eigenvectors are then given by $\m{U}$, and corresponding eigenvalues by the square of the singular values.
+\[
+\m{X} = \m{U}\m{D}\m{V}\trans \approx \m{U}_M\m{D}_M\m{V}_M\trans
+\]
+where $\m{U}_M$, $\m{D}_M$, $\m{V}_M$ correspond to taking only the first $M$ singular values of the full matrices.
+\end{frame}
+
+\begin{frame}{Eigenfaces}
+\begin{figure}[t]
+\bmp{0.55\tw}
+\includegraphics[width=0.95\tw]{plsa120_train}
+\emp
+\bmp{0.45\tw}
+\caption{100 of the 120 training images (40 people, with 3 images of each person). Each image consists of $92\times 112=10304$ non-negative greyscale pixels. The data is scaled so that, represented as an image, the components of each image sum to 1. The average value of each pixel across all images is $9.70\tenp{-5}$.  This is a subset of the 400 images in the full Olivetti Research Face Database}
+\emp
+\end{figure}
+\end{frame}
+\begin{frame}{Eigenfaces}
+\begin{figure}[h]
+\subfigure[]{\includegraphics[width=0.4\tw]{plsa120_eigrecon}}
+\subfigure[]{\includegraphics[width=0.4\tw]{plsa120_eigbasis}}
+\caption{\panel{a} SVD reconstruction of the images using a combination of the 49 eigen-images. \panel{b} The eigen-images are found using SVD of the above data and taking the 49 eigenvectors with largest eigenvalue. The images corresponding to the largest eigenvalues are contained in the first row, and the next 7 in the row below, \etc}
+\end{figure}
+\end{frame}
+
+
+\begin{frame}{\pca With Missing Data}
+Unfortunately, there is no `quick fix' PCA solution when some of the $x^\dataind_i$ are missing. A naive approach is to require the squared reconstruction error to be small only for the existing elements of $\m{X}$. That is
+\bueq
+E(\m{B},\m{Y}) = \sum_{\dataind=1}^\Dataind\sum_{i=1}^\datadim \gamma_i^\dataind \sq{x_i^\dataind - \sum_{j}y_j^\dataind b_i^j}^2
+\eueq
+where $\gamma_i^\dataind=1$ if the $i^{th}$ entry of the $\dataind^{th}$ vector is available, and is zero otherwise.
+
+The optimal weights satisfy (assuming $\m{B}\trans\m{B}=\m{I}$),
+\bueq
+y_\dataind^k = \sum_i \gamma_i^\dataind x_i^\dataind b_i^k
+\eueq
+One then substitutes this expression into the squared error, and minimises the error with respect to $\m{B}$ under the orthonormality constraint.  An alternative iterative optimisation procedure is as follows: First select a random $\datadim\times M$ matrix $\hat{\m{B}}$. Then iterate until convergence the following two steps:
+\end{frame}
+%
+
+\begin{frame}{Optimize $\m{Y}$ for fixed $\m{B}$}
+\bueq
+E(\hat{\m{B}},\m{Y}) = \sum_{\dataind=1}^\Dataind\sum_{i=1}^\datadim \gamma_i^\dataind \sq{x_i^\dataind - \sum_{j}y_j^\dataind \hat{b}_i^j}^2
+\eueq
+For fixed $\hat{\m{B}}$ the above $E(\hat{\m{B}},\m{Y})$ is a quadratic function of the matrix $\m{Y}$, which can be optimised directly. By differentiating and equating to zero, one obtains the fixed point condition
+\bueq
+\sum_i\gamma_i^\dataind\br{ x_i^\dataind -\sum_l y^\dataind_l\hat{b}^l_i} \hat{b}_i^k =0
+\eueq
+Defining
+\bueq
+\sq{\v{y}^{(\dataind)}}_{l} = y^l_\dataind,\ocm \sq{\m{M}^{(\dataind)}}_{kl} = \sum_i \hat{b}^l_i\hat{b}_i^k\gamma_i^\dataind,\ocm \sq{\v{c}^{\dataind}}_k = \sum_i \gamma_i^\dataind x_i^\dataind\hat{b}_i^k,
+\eueq
+in matrix notation, we then have a set of linear systems:
+\bueq
+\v{c}^{(\dataind)} = \m{M}^{(\dataind)}\v{y}^{(\dataind)},\ocm \dataind=1,\ldots, \Dataind
+\eueq
+\end{frame}
+
+\begin{frame}{Optimize $\m{B}$ for fixed $\m{Y}$}
+%
+One now freezes $\hat{\m{Y}}$ and considers the function
+\bueq
+E({\m{B}},\hat{\m{Y}}) = \sum_{\dataind=1}^\Dataind\sum_{i=1}^\datadim \gamma_i^\dataind \sq{x_i^\dataind - \sum_{j}\hat{y}_j^\dataind {b}_i^j}^2
+\eueq
+For fixed $\hat{\m{Y}}$ the above expression is quadratic in the matrix $\m{B}$, which can again be optimised using linear algebra. This corresponds to solving a set of linear systems for the $i^{th}$ row of $\m{B}$:
+\bueq
+\v{m}^{(i)} = \m{F}^{(i)}\v{b}^{(i)}
+\eueq
+where
+\bueq
+\sq{\v{m}^{(i)}}_{k} = \sum_\dataind \gamma_i^\dataind x_i^\dataind \hat{y}^\dataind_k, \ocm
+\sq{\m{F}^{(i)}}_{kj} =  \sum_\dataind \gamma_i^\dataind \hat{y}^\dataind_j \hat{y}^\dataind_k
+\eueq
+Mathematically, this is $\v{b}^{(i)} = \inv{{\m{F}^{(i)}}}\v{m}^{(i)}$.
+%
+In this manner one is guaranteed to iteratively decrease the value of the squared error loss until a minimum is reached.
+\end{frame}
+
+\begin{frame}{\pca With Missing Data: matrix completion}
+
+\begin{figure}[t]
+\bmp{0.5\tw}
+\includegraphics[width=0.99\tw]{svdfig_orig}\\
+\includegraphics[width=0.99\tw]{svdfig_missing}\\
+\includegraphics[width=0.99\tw]{svdfig_recon}
+\emp
+\bmp{0.5\tw}
+\caption{Top: original data matrix $\m{X}$. The data is constructed from a set of only 5 basis vectors. Middle : $\m{X}$ with missing data (black)(80\% sparsity). Bottom : reconstruction found using {\tt svdm.m}, SVD for missing data. This problem is essentially easy since, despite there being many missing elements, the data is indeed constructed from a model for which SVD is appropriate. Such techniques have application in collaborative filtering and recommender systems where one wishes to `fill in' missing values in a matrix.\label{fig:svd: missing}}
+\emp
+\end{figure}
+\end{frame}
+
+\begin{frame}{Matrix Decompositions}
+
+Given a data matrix $\m{X}$ for which each column represents a \datapoint, an approximate matrix decomposition is of the form $\m{X}\approx\m{B}\m{Y}$ into a basis matrix $\m{B}$ and weight (or coordinate) matrix $\m{Y}$. Symbolically, matrix decompositions are of the form
+\begin{multline*}
+\begin{tiny}
+\underbrace{\left(
+  \begin{array}{cccccccccc}
+     &  &  &  &  &  &  &  &  &  \\
+     &  &  &  &  &  &  &  &  &  \\
+     &  &  &  & X:\textrm{Data} &  &  &  &  &  \\
+     &  &  &  &  &  &  &  &  &  \\
+     &  &  &  &  &  &  &  &  &  \\
+  \end{array}
+\right)}_{\datadim\times\Dataind}
+\end{tiny}\\
+\approx
+\begin{tiny}
+\underbrace{\left(
+  \begin{array}{ccc}
+     &  &  \\
+     &  &  \\
+     & B:\textrm{Basis}  &  \\
+     &  &  \\
+     &  &  \\
+  \end{array}
+\right)}_{\datadim\times M}
+\underbrace{\left(
+  \begin{array}{cccccccccc}
+     &  &  &  &  &  &  &  &  &  \\
+     &  &  &  & Y:\textrm{Weights/Components} &  &  &  &  &  \\
+     &  &  &  &  &  &  &  &  &  \\
+  \end{array}
+\right)}_{M\times\Dataind}
+\end{tiny}
+\end{multline*}
+%
+Based on the SVD of the data matrix, we see that PCA is in this class.  Many methods can be considered as matrix decompositions under specific constraints.
+\end{frame}
+
+\begin{frame}{Under-complete decompositions}
+
+
+\begin{figure}[t]
+\begin{center}
+\scalebox{1.25}{
+\btz[scale=1]
+\draw(-2,0)--(2,0); \draw(0,-2)--(0,2);
+\draw[fill](1.2,1.5) circle (2pt);
+\draw[fill](-0.2,-1.4) circle (2pt);
+\draw[fill](-0.7,-1.1) circle (2pt);
+\draw[fill](-1,0.5) circle (2pt);
+\draw[fill](1.5,-0.65) circle (2pt);
+\draw[->,red,line width=2pt](0,0)--(1.5,1);
+\etz}
+\end{center}
+\end{figure}
+
+When $M<D$, there are fewer basis vectors than dimensions. The matrix $\m{B}$ is then called `tall' or `thin'. In this case the matrix $\m{Y}$ forms a lower dimensional approximate representation of the data $\m{X}$,  \pca being a classic example.
+
+
+
+\end{frame}
+
+\begin{frame}{Over-complete decompositions}
+
+
+\begin{figure}[t]
+\begin{center}
+\scalebox{1.25}{
+\btz[scale=1]
+\draw(-2,0)--(2,0); \draw(0,-2)--(0,2);
+\draw[fill](1.2,1.5) circle (2pt);
+\draw[fill](-0.2,-1.4) circle (2pt);
+\draw[fill](-0.7,-1.1) circle (2pt);
+\draw[fill](-1,0.5) circle (2pt);
+\draw[fill](1.5,-0.65) circle (2pt);
+\draw[->,red,line width=2pt](0,0)--(1.5,1);
+\draw[->,red,line width=2pt](0,0)--(1,1.8);
+\draw[->,red,line width=2pt](0,0)--(-1.65,1.2);
+\draw[->,red,line width=2pt](0,0)--(-1.35,-1);
+\draw[->,red,line width=2pt](0,0)--(0.5,-0.9);
+\etz}
+\end{center}
+\end{figure}
+For $M>D$ the basis is over-complete, there being more basis vectors than dimensions. In such cases additional constraints are placed on either the basis or components. For example, one might require that only a small number of the large number of available basis vectors is used to form the representation for any given $\v{x}$. Such sparse-representations are common in theoretical neurobiology where issues of energy efficiency, rapidity of processing and robustness are of interest.
+\end{frame}
+
+\begin{frame}{Probabilistic latent semantic analysis}
+
+Consider two objects, $x$ and $y$, where $\dom{x}=\cb{1,\ldots, I}$ and $\dom{y}=\cb{1,\ldots, J}$ and a \dataset $\br{x^\dataind,y^\dataind,\dataind=1,\ldots,\Dataind}$. We have a count matrix with elements $C_{ij}$ which describes the number of times the joint state $x=i,y=j$ was observed in the dataset.  We can transform this count matrix into a frequency matrix $p$ with elements
+\bueq
+p(x=i,y=j)=\frac{C_{ij}}{\sum_{ij}C_{ij}}
+\eueq
+Our interest is to find a decomposition of this frequency matrix of the form
+\[
+\underbrace{p(x=i,y=j)}_{X_{ij}}\approx \sum_{k} \underbrace{\tp(x=i|z=k)}_{B_{ik}}\underbrace{\tp(y=j|z=k)\tp(z=k)}_{Y_{kj}}\equiv \tp(x=i,y=j)
+\]
+where all quantities $\tilde{p}$ are distributions.  This is then a form of matrix decomposition into positive basis $\m{B}$ and positive coordinates $\m{Y}$. This has the interpretation of discovering latent topics $z$ that describe the joint behaviour of $x$ and $y$.
+\end{frame}
+
+
+\begin{frame}{An EM style training algorithm}
+For probabilities, a useful measure of discrepancy is the \KL divergence
+\[
+\kl{p}{\tp} = \av{\log p}_{p} - \av{\log \tp}_{p}
+\]
+Since $p$ is fixed, minimising the \KL divergence with respect to the approximation $\tp$ is equivalent to maximising the `likelihood' term $\av{\log \tp}_{p}$. This is
+\[
+L\equiv \sum_{x,y}p(x,y)\log\tp(x,y)
+\]
+It's convenient to derive an EM style algorithm to learn $\tp(x|z)$, $\tp(y|z)$ and $\tp(z)$.
+\end{frame}
+\begin{frame}
+Consider
+\begin{multline*}
+\kl{q(z|x,y)}{\tp(z|x,y)}\\
+=
+\sum_z q(z|x,y)\log q(z|x,y)-\sum_{z} q(z|x,y)\log \tp(z|x,y)\geq 0
+\end{multline*}
+where  $\sum_{z}$ implies summation over all states of the variable $z$. Using
+\[
+\tp(z|x,y) = \frac{\tp(x,y,z)}{\tp(x,y)}
+\]
+and rearranging, this gives the bound,
+\bueq
+\log\tp(x,y)\geq -\sum_z q(z|x,y)\log q(z|x,y)+\sum_{z} q(z|x,y)\log \tp(z,x,y)
+\eueq
+Plugging this into the `likelihood' term above, we have the bound
+\begin{multline*}
+L\geq -\sum_{x,y}p(x,y)\sum_z q(z|x,y)\log q(z|x,y)\\
++\sum_{x,y}p(x,y)\sum_{z} q(z|x,y)\sq{\log \tp(x|z)+\log \tp(y|z)+\log\tp(z)}
+\end{multline*}
+\end{frame}
+
+\begin{frame}{M-step}
+For fixed $\tp(x|z),\tp(y|z)$, the contribution to the bound from $\tp(z)$ is
+\bueq
+\sum_{x,y}p(x,y)\sum_{z} q(z|x,y)\log\tp(z)
+\eueq
+Up to a constant, this is $\kl{\sum_{x,y}q(z|x,y)p(x,y)}{\tp(z)}$ so that, optimally,
+\bueq
+\tp(z) = \sum_{x,y}q(z|x,y)p(x,y)
+\eueq
+Similarly, optimally
+\bueq
+\tp(x|z)\propto \sum_y p(x,y)q(z|x,y)
+\eueq
+and
+\bueq
+\tp(y|z)\propto \sum_x p(x,y)q(z|x,y)
+\eueq
+\end{frame}
+
+\begin{frame}{E-step}
+
+The optimal setting for the $q$ distribution at each iteration is
+\bueq
+q(z|x,y)=\tp(z|x,y)
+\eueq
+which is fixed throughout the M-step.\newl
+
+\head{Convergence}
+$L$ is guaranteed to increase (and the \KL divergence decrease) under iterating between the E and M-steps, since the method is analogous to an EM procedure.
+\end{frame}
+
+\begin{frame}{Conditional PLSA}
+
+In some cases it is more natural to consider a conditional frequency matrix
+\bueq
+p(x=i|y=j)
+\eueq
+and seek an approximate decomposition
+\bueq
+\underbrace{p(x=i|y=j)}_{X_{ij}}\approx \sum_k \underbrace{\tp(x=i|z=k)}_{B_{ik}}\underbrace{\tp(z=k|y=j)}_{Y_{kj}}
+\eueq
+Deriving an EM style algorithm for this is straightforward, being equivalent to the non-negative matrix factorisation algorithm.
+\end{frame}
+
+
+\begin{frame}{Learning a positive basis}
+
+\begin{figure}[t]
+\begin{center}
+\subfigure[]{\includegraphics[height=0.25\tw]{plsa4_pxgy}}
+\subfigure[]{\includegraphics[height=0.25\tw]{plsa4_truebasis}}
+\subfigure[]{\includegraphics[height=0.25\tw]{plsa4_learnedbasis}}
+\subfigure[]{\includegraphics[height=0.25\tw]{plsa4_eigbasis}}
+\end{center}
+\caption{\panel{a} Training data, consisting of a positive (convex) combination of the base images. \panel{b} The chosen base images from which the training data is derived.  \panel{c} Basis learned using conditional PLSA on the training data. This is virtually indistinguishable from the true basis. \panel{d} Eigenbasis (sometimes called `eigenfaces').\label{fig:plsa:four}}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Positive reconstruction}
+
+\begin{figure}[h]
+\begin{center}
+\subfigure[]{\includegraphics[height=0.47\tw]{plsa120_recon}}
+\subfigure[]{\includegraphics[height=0.47\tw]{plsa120_plsabasis}}
+\end{center}
+\caption{\panel{a} Conditional PLSA reconstruction of the images in using a positive convex combination of the 49 positive base images in \textbf{(b)}. The root mean square reconstruction error is $1.391\tenp{-5}$. The base images tend to be more `localised' than the corresponding eigen-images. Here one sees local structure such as foreheads, chins, \etc}
+\end{figure}
+\end{frame}
+
+%\begin{frame}{Extensions and variations}
+%
+%A fully probabilistic interpretation of PLSA can be made via Poisson processes. A related probabilistic model is Latent Dirichlet Allocation.
+%
+%\head{Non-negative matrix factorisation}
+%
+%Non-negative Matrix Factorisation (NMF) considers a decomposition in which both the basis and weight matrices have non-negative entries and can be considered as constrained Factor Analysis. Closely related works are which is a generalisation of PLSA (since there is no requirement that the basis or components sum to unity). In all cases EM-style training algorithms exist, although their convergence can be slow.
+%A natural relaxation is when only one of the factors in the decomposition is constrained to be non-negative. We will encounter similar models in the discussion on Independent Component Analysis.
+%
+%\end{frame}
+
+\begin{frame}{Modelling citations}
+
+We have a collection of research documents which cite other documents. For example, document $1$ might cite documents $3,2,10$, \etc Given only the list of citations for each document, can we identify key research papers and the communities that cite them?
+
+\head{A probabilistic formulation}
+
+We use the variable $d\in\cb{1,\ldots,\datadim}$ to index documents and $c\in\cb{1,\ldots,\datadim}$ to index citations (both $d$ and $c$ have the same domain, namely the index of a research article). If document $d=i$ cites article $c=j$ then we set the entry of the matrix $C_{ij}=1$. If there is no citation, $C_{ij}$ is set to zero. We can form a `distribution' over documents and citations using
+\bueq
+p(d=i,c=j) = \frac{C_{ij}}{\sum_{ij} C_{ij}}
+\label{eq:plsa:dist}
+\eueq
+and use PLSA to decompose this matrix into citation-topics.
+\end{frame}
+
+
+
+\begin{frame}{Modelling citations}
+The Cora corpus contains an archive of around 30,000 computer science research papers.
+From this archive the papers in the machine learning category are extracted, consisting of 4220 documents and 38,372 citations.
+
+\head{Using PLSA}
+The joint PLSA method is fitted to the data using $z=7$ topics.  From the trained model the expression $p(c=j|z=k)$ defines how authoritative paper $j$ is according to community $z=k$.
+\end{frame}
+
+\begin{frame}{Modelling citations}
+\begin{table}
+\centering
+\begin{tiny}
+\begin{tabular}{|c|l|}
+\hline
+factor 1 & (Reinforcement Learning)  \\
+0.0108 & Learning to predict by the methods of temporal differences. Sutton. \\
+0.0066 & Neuronlike adaptive elements that can solve difficult learning control problems. Barto et al.\\
+0.0065 &Practical Issues in Temporal Difference Learning. Tesauro.\\
+\hline
+factor 2 &(Rule Learning)\\
+0.0038 & Explanation-based generalization: a unifying view. Mitchell et al.\\
+0.0037 & Learning internal representations by error propagation. Rumelhart et al.\\
+0.0036 & Explanation-Based Learning: An Alternative View. DeJong et al.\\
+\hline
+factor 3 &(Neural Networks)\\
+0.0120 &Learning internal representations by error propagation. Rumelhart et al.\\
+0.0061 &Neural networks and the bias-variance dilemma. Geman et al.\\
+0.0049 &The Cascade-Correlation learning architecture. Fahlman et al.\\
+\hline
+factor 4 &(Theory)\\
+0.0093& Classification and Regression Trees. Breiman et al.\\
+0.0066& Learnability and the Vapnik-Chervonenkis dimension. Blumer et al.\\
+0.0055& Learning Quickly when Irrelevant Attributes Abound. Littlestone.\\
+\hline
+factor 5 &(Probabilistic Reasoning)\\
+0.0118 &Probabilistic Reasoning in Intelligent Systems: Networks of Plausible Inference. Pearl.\\
+0.0094 &Maximum likelihood from incomplete data via the em algorithm. Dempster et al.\\
+0.0056 &Local computations with probabilities on graphical structures. Lauritzen et al.\\
+\hline
+factor 6 &(Genetic Algorithms)\\
+0.0157 &Genetic Algorithms in Search, Optimization, and Machine Learning. Goldberg.\\
+0.0132 &Adaptation in Natural and Artificial Systems. Holland.\\
+0.0096 &Genetic Programming: On the Programming of Computers by Means of Natural Selection. Koza.\\
+\hline
+factor 7 &(Logic)\\
+0.0063 &Efficient induction of logic programs. Muggleton et al.\\
+0.0054 &Learning logical definitions from relations. Quinlan.\\
+0.0033 &Inductive Logic Programming Techniques and Applications. Lavrac et al.\\
+\hline
+\end{tabular}
+\end{tiny}
+\caption{Highest ranked documents according to $p(c|z)$. The factor topic labels are manual assignments based on similarity to the Cora topics. }
+\end{table}
+
+\end{frame}
+
+
+
+\end{document} 

@@ -1,0 +1,682 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\newcommand{\buoyL}{\tilde{L}}
+\newcommand{\buoyU}{\tilde{U}}
+
+\input{inputs.tex}
+\title{Fast Nearest Neighbour Computation\titlefootnote}
+
+\begin{document}
+\frame{\titlepage}
+
+\newcommand{\query}{\v{q}}
+\begin{frame}{Finding your nearest neighbour quickly}
+
+\begin{itemize}
+\item
+Consider that we have a set of datapoints $\v{x}^1,\ldots,\v{x}^\Dataind$ and a new query vector $\query$.
+\item
+Our task is to find the nearest neighbour to the query $n^*=\argmin{\dataind}{d(\query,\v{x}^\dataind)}$, $\dataind=1,\ldots,\Dataind$. 
+ 
+\item  
+For the Euclidean distance
+\[
+d(\v{x},\v{y})=\sqrt{\br{\v{x}-\v{y}}^2}=\sqrt{\sum_{i=1}^D \br{x_i-y_i}^2}
+\]
+and $\datadim$ dimensional vectors, it takes $\bigo{D}$ operations to compute this distance.
+
+\item 
+For a set of $\Dataind$ vectors, computing the nearest neighbour to $\query$ would take then $\bigo{D\Dataind}$ operations. For large datasets this can be prohibitively expensive. Is there a way to avoid calculating all the expensive distances? 
+\item Useful for nearest neighbour classification and k-means clustering.
+\end{itemize} 
+\end{frame}
+
+
+\begin{frame}{Using the triangle inequality to speed up search}
+\begin{itemize}
+
+\item 
+For the squared Euclidean distance we have
+\[
+\br{\v{x}-\v{y}}^2=\br{\v{x}-\v{z}+\v{z}-\v{y}}^2=\br{\v{x}-\v{z}}^2+\br{\v{z}-\v{y}}^2+2\br{\v{x}-\v{z}}\br{\v{z}-\v{y}}
+\]
+\item
+Since the scalar product between two vectors $\v{a}$ and $\v{b}$ relates the lengths of the vectors $|\v{a}|$, $|\v{b}|$ and the angle $\theta$ between them by $\v{a}\trans\v{b}=|\v{a}||\v{b}|\cos(\theta)$ we have (using $|\v{x}|\equiv \sqrt{\v{x}\trans\v{x}}$)
+\[
+|\v{x}-\v{y}|^2 = |\v{x}-\v{z}|^2 + |\v{z}-\v{y}|^2 +  2\cos(\theta)|\v{x}-\v{z}||\v{z}-\v{y}|
+\]
+\item 
+Using $\cos(\theta)\leq 1$ we obtain the triangle inequality
+\[
+|\v{x}-\v{y}| \leq |\v{x}-\v{z}|+ |\v{z}-\v{y}|
+\]
+\item
+Geometrically this simply says that for a triangle formed by the points $\v{x},\v{y},\v{z}$, it is shorter to go from $\v{x}$ to $\v{y}$ than to go from $\v{x}$ to an intermediate point $\v{z}$ and then from that point to $\v{y}$. 
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Metric Distances}
+\begin{itemize}
+\item 
+More generally a distance $d(\v{x},\v{y})$ satisfies the triangle inequality if it is of the form
+\[
+d(\v{x},\v{y})\leq d(\v{x},\v{z})+d(\v{y},\v{z})
+\]
+\item
+Formally the distance is a metric if it is symmetric $d(\v{x},\v{y})=d(\v{y},\v{x})$, non negative, $d(\v{x},\v{y})\geq 0$ and $d(\v{x},\v{y})=0 \Leftrightarrow \v{x}=\v{y}$.
+
+\item Note that the Euclidean distance $|\v{x}-\v{y}|$  is a metric  --  the squared Euclidean distance  $|\v{x}-\v{y}|$ is not a metric (fails triangle inequality).
+\item The term `metric' is often abused in the literature, referring to any `distance' measure -- be aware!
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Exploiting the triangle inequality}
+\begin{itemize}
+\item
+If $d(\v{x},\v{y})\leq \frac{1}{2}d(\v{z},\v{y})$, then $d(\v{x},\v{y})\leq d(\v{x},\v{z})$, meaning that we do not need to compute $d(\v{x},\v{z})$.
+\item 
+To see this consider
+\beq
+d(\v{y},\v{z})\leq d(\v{y},\v{x}) + d(\v{x},\v{z})
+\eeq
+\item 
+If we are in the situation that $d(\v{x},\v{y})\leq \frac{1}{2}d(\v{z},\v{y})$, then we can write
+\[
+2d(\v{x},\v{y})\leq d(\v{y},\v{x}) + d(\v{x},\v{z})
+\]
+and $d(\v{x},\v{y})\leq d(\v{x},\v{z})$.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Exploiting the triangle inequality}
+
+In the nearest neighbour context, we can infer that if $d(\query,\v{x}^{i})\leq \frac{1}{2}d(\v{x}^i,\v{x}^j)$ then $d(\query,\v{x}^{i})\leq d(\query,\v{x}^j)$:
+\begin{center}
+\btz[scale=0.35]
+\draw[draw,dotted] (1,1) circle (1.41);
+\draw[draw,dashed] (1,1) circle (2.5);
+\draw[draw,dotted] (1,1) circle (5);
+\draw (0,0)--(1,1);
+\draw[fill=black] (0,0) circle (0.1);
+\node () at (-0.5,0) {$\v{q}$};
+\draw[fill=black] (1,1) circle (0.1);
+\node () at (1,1+0.75) {$\v{x}^i$};
+\draw[fill=black] (6,1) circle (0.1);
+\node () at (6.75,1) {$\v{x}^j$};
+\draw (6,1)--(1,1);
+\etz
+\end{center}
+The dashed circle represents points $\query'$ for which $d(\query',\v{x}^{i})=\frac{1}{2}d(\v{x}^i,\v{x}^j)$. 
+If we know that $\v{x}^i$ is close to $\query$, but that $\v{x}^i$ and $\v{x}^j$ are not close, namely $d(\query,\v{x}^i)\leq \half d(\v{x}^i,\v{x}^j)$, then we can infer that $\v{x}^j$ will not be closer to $\query$ than $\v{x}^i$, \ie $d(\query,\v{x}^i)\leq d(\query,\v{x}^j)$.
+\end{frame}
+
+\begin{frame}{Orchard's Algorithm}
+
+\begin{itemize}
+\item 
+Precompute all the distance pairs $d_{ij}\equiv d(\v{x}^i,\v{x}^j)$ in the dataset.
+
+\item 
+Given these distances, for each $i$ we can then compute an ordered list $\sett{L}^i=\cb{j^i_1, j^i_2, \ldots, j^{i_{N-1}} }$ of those vectors $\v{x}^j$ that are closest to $\v{x}^i$, with  $d(\v{x}^i,\v{x}^{j^i_1})\leq d(\v{x}^i,\v{x}^{j^i_2}) \leq d(\v{x}^i,\v{x}^{j^i_3}) \ldots$.
+\item
+
+We then start with some vector $\v{x}^i$ as our current best guess for the nearest neighbour to $\query$ and compute $d(\query,\v{x}^i)$. We then examine the first element of the list $\sett{L}^i$ and consider the following cases:
+\item
+ 
+BOUND CHECK: If $d(\query,\v{x}^i)\leq \frac{1}{2}d_{i,j^i_1}$ then $j^i_1$ cannot be closer than $\v{x}^i$ to $\query$; furthermore, neither can any of the other members of this list since they automatically satisfy this bound as well. In this fortunate situation, $\v{x}^i$ must be the nearest neighbour to $\query$.
+
+\item
+
+If $d(\query,\v{x}^i)\not\leq \frac{1}{2}d_{i,j^{i}_1}$ then we compute $d(\query,\v{x}^{j^i_1})$. If $d(\query,\v{x}^{j^i_1})< d(\query,\v{x}^i)$ we have found a better candidate $i'\equiv j^i_1$ than our current best guess, and we jump to the start of the new list $\sett{L}^{i'}$. Otherwise we move down the current list and consider $j^i_2$ in the BOUND CHECK step above.
+%
+%\item 
+%In summary, this process of traversing a list for the candidate continues until we either: (i) find a better candidate (and jump to the top of its list) and restart traversing the new candidate list (ii) find that the bound criterion is met and declare that the current candidate is then optimal (iii) get to the end of a list, in which case the current candidate is optimal. 
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Orchard's Algorithm: Cost}
+\begin{itemize}
+\item Precomputation of distance matrix: $\bigo{DN^2}$
+\item Evaluating each member in the list: $\bigo{D}$
+\item Need to examine $M<N$ members in the lists.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Orchard's Algorithm}
+\begin{itemize}
+\item Orchard's algorithm can work well in low dimensional cases, avoiding the calculation of many distances.
+\item It requires however a potentially very time consuming one-time calculation of all point to point distances.
+\item The storage of this inter-point distance matrix can be prohibitive.
+\end{itemize}
+
+\end{frame}
+
+
+\begin{frame}{Approximating and Eliminating Search Algorithm (AESA)}
+\begin{itemize}
+\item
+The triangle inequality can be used to form a lower bound 
+\[
+d(\query,\v{x}^j)\geq d(\query,\v{x}^i)-d(\v{x}^i,\v{x}^j)
+\]
+\item 
+Define $\sett{I}$ to be the set of datapoints for which $d(\query,\v{x}^i)$, $i\in\sett{I}$ 
+has already been computed. One can then maximise the lower bounds to find the tightest lower bound on all other $d(\query,\v{x}^j)$
+\[
+d(\query,\v{x}^j)\geq \max_{i\in\sett{I}} \cb{d(\query,\v{x}^i)-d(\v{x}^i,\v{x}^j)}
+\]
+\item  
+All datapoints $\v{x}^j$ whose lower bound is greater than the current best nearest neighbour distance can then be eliminated. One may then select the next (non-eliminated) candidate datapoint $\v{x}^j$ corresponding to the lowest bound and continue, updating the bound and eliminating.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{}
+
+\begin{center}
+\btz[scale=0.5,inner sep=1pt]
+\node[circle,draw,fill] (l1) at (0,0) {}; 
+\node[circle,draw,fill] (u1) at (0,5) {}; 
+\node[anchor=east] () at (l1) {$L_1$}; 
+\draw[dashed] (l1)--(u1); 
+%
+\node[circle,draw,fill] (l2) at (2,3.25) {};
+\node[circle,draw,fill] (u2) at (2,5) {};
+\node[anchor=east] () at (l2) {$L_2$}; 
+\draw[red,dashed] (l2)--(u2);
+%
+\node[circle,draw,fill] (l3) at (4,2.5) {};
+\node[circle,draw,fill] (u3) at (4,5) {};
+\node[anchor=east] () at (l3) {$L_3$}; 
+\draw[red,dashed] (l3)--(u3);
+%
+\node[circle,draw,fill] (l4) at (6,-0.5) {};
+\node[circle,draw,fill] (u4) at (6,5) {};
+\node[anchor=east] () at (l4) {$L_4$}; 
+\draw[dashed] (l4)--(u4);
+%
+\node[circle,draw,fill] (l5) at (8,-3) {};
+\node[circle,draw,fill] (u5) at (8,5) {};
+\node[anchor=east] () at (l5) {$L_5$}; 
+\draw[dashed] (l5)--(u5); 
+\draw(-1,1)--(9,1);
+\node[anchor=east] () at (-1,1) {$d(\query,\v{x}^{*})$}; 
+\etz
+\end{center}
+We can eliminate datapoints $\v{x}^2$ and $\v{x}^3$ since their distance to the query is greater than the current best candidate distance $d(\query,\v{x}^*)$. After eliminating these points, we use the datapoint with the lowest bound to suggest the next candidate, in this case $\v{x}^5$.
+\end{frame}
+
+
+\begin{frame}{AESA Algorithm: Cost}
+\begin{itemize}
+\item Precomputation of distance matrix: $\bigo{DN^2}$
+\item Evaluating the bound for all $M$ remaining datapoints: $\bigo{M(N-M)}$
+\item Need to compute $M<N$ bounds.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Using `buoys'}
+\begin{itemize}
+\item
+Both Orchard's algorithm and AESA can significantly reduce the number of distance calculations required.
+\item However, we pay an $\bigo{N^2}$ storage cost. For very large datasets, this storage cost is likely to be prohibitive.  
+\item (More strictly, we can actually compute the distances $d(\v{x}^i,\v{x}^j)$ `on the fly' when they are required. For a single query this may be effective; however for many different queries, we would end up recomputing these distances -- hence we may as well store them.)
+\item
+Given the difficulty in storing $d_{i,j}$, an alternative is to consider the distances between the training points and a smaller number of strategically placed `buoys' (also called `pivots' or `basis vectors'), $\v{b}^1,\ldots,\v{b}^B$, $B<N$. 
+\item
+These buoys can be either a subset of the original datapoints, or new positions.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Pre-elimination using Buoys}
+\begin{itemize}
+\item Given the buoys, the triangle inequality gives the following upper and lower bounds on the distance from the query to each datapoint:
+\[
+d(\query,\v{x}^n)\geq \max_m \cb{d(\query,\v{b}^m)-d(\v{b}^m,\v{x}^n)}\equiv \buoyL_n
+\]
+\[
+d(\query,\v{x}^n)\leq \min_m \cb{d(\query,\v{b}^m)+d(\v{b}^m,\v{x}^n)}\equiv \buoyU_n
+\]
+\item 
+We can then immediately eliminate any $m$ for which there is some $n \neq m$ with $\buoyL(m)\geq \buoyU(n)$.
+\item 
+This enables one to `pre-eliminate' datapoints, at a cost of $B$ distance calculations. (Still takes $\bigo{N}$ operations to do preelimination.)
+\item The remaining candidates can then be used in the Orchard or AESA algorithms.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Pre-elimination using bounds}
+\begin{center}
+\btz[scale=0.5,inner sep=1pt]
+\node[circle,draw,fill] (l1) at (0,0) {}; 
+\node[circle,draw,fill] (u1) at (0,2) {}; 
+\node[anchor=east] () at (l1) {$\buoyL_1$}; \node[anchor=east] () at (u1) {$\buoyU_1$}; 
+\draw (l1)--(u1); 
+%
+\node[circle,draw,fill] (l2) at (2,3.25) {};
+\node[circle,draw,fill] (u2) at (2,5.2) {};
+\node[anchor=east] () at (l2) {$\buoyL_2$}; \node[anchor=east] () at (u2) {$\buoyU_2$};
+\draw[red] (l2)--(u2);
+%
+\node[circle,draw,fill] (l3) at (4,2.5) {};
+\node[circle,draw,fill] (u3) at (4,3.5) {};
+\node[anchor=east] () at (l3) {$\buoyL_3$}; \node[anchor=east] () at (u3) {$\buoyU_3$};
+\draw[red] (l3)--(u3);
+%
+\node[circle,draw,fill] (l4) at (6,-0.5) {};
+\node[circle,draw,fill] (u4) at (6,5) {};
+\node[anchor=east] () at (l4) {$\buoyL_4$}; \node[anchor=east] () at (u4) {$\buoyU_4$};
+\draw (l4)--(u4);
+%
+\node[circle,draw,fill] (l5) at (8,-3) {};
+\node[circle,draw,fill] (u5) at (8,1.5) {};
+\node[anchor=east] () at (l5) {$\buoyL_5$}; \node[anchor=east] () at (u5) {$\buoyU_5$};
+\draw (l5)--(u5); 
+\etz
+\end{center}
+We can eliminate datapoint $\v{x}^2$ since there is another datapoint (either $\v{x}^1$ or $\v{x}^5$) that has an upper bound $U$ that is lower than $\buoyL_2$. We can similarly eliminate $\v{x}^3$.
+\end{frame}
+
+
+\begin{frame}{AESA with buoys}
+
+\begin{itemize}
+
+\item 
+
+In place of the exact distances to the datapoints, an alternative is to relabel the datapoints according to $\buoyL_n$, with lowest distance first $\buoyL_1\leq \buoyL_2,\ldots\leq \buoyL_N$.  
+
+\item 
+We can then compute the distance $d(\query,\v{x}^1)$ and compare this to $\buoyL_2$. If $d(\query,\v{x}^{1})\leq \buoyL_2$ then $\v{x}^1$ must be the nearest neighbour, and the algorithm terminates. Otherwise we move on to the next candidate $\v{x}^2$.
+
+\item 
+
+If this datapoint has a lower distance than our current best guess, we update our current best guess accordingly. We then move on to the next candidate in the list and continue. If we reach a candidate in the list for which $d(\query,\v{x}^{best})\leq \buoyL_m$ the algorithm terminates. This algorithm is also called `linear' AESA.
+
+\item 
+
+The gain here is that the storage costs are reduced  to $\bigo{NB}$ since we only now need to pre-compute the distances between the buoys and the dataset vectors. By choosing $B\ll N$, this can be a significant saving. The loss is that, because we are now not using the true distance, but a bound, that we may need more distance calculations $d(\query,\v{x}^i)$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Linear AESA}
+\begin{center}
+\btz[scale=0.4,inner sep=1pt]
+%
+\node[circle,draw,fill] (l1) at (0,-3) {};
+\node[circle,draw,fill] (u1) at (0,1.5) {};
+\node[anchor=east] () at (l1) {$\buoyL_1$}; \node[anchor=east] () at (u1) {$\buoyU_1$};
+\draw (l1)--(u1);
+%
+\node[circle,draw,fill] (l2) at (2,-0.5) {};
+\node[circle,draw,fill] (u2) at (2,5) {};
+\node[anchor=east] () at (l2) {$\buoyL_2$}; \node[anchor=east] () at (u2) {$\buoyU_2$};
+\draw (l2)--(u2);
+%
+\node[circle,draw,fill] (l3) at (4,0) {};
+\node[circle,draw,fill] (u3) at (4,2) {};
+\node[anchor=east] () at (l3) {$\buoyL_3$}; \node[anchor=east] () at (u3) {$\buoyU_3$};
+\draw (l3)--(u3);
+\etz
+\end{center}
+\begin{itemize}
+\item 
+The lower bounds of non-eliminated datapoints relabelled such that $\buoyL_1\leq \buoyL_2\leq \ldots$. 
+\item 
+In `linear' AESA we use these lower bounds to order the search for the nearest neighbour, starting with $\v{x}^1$.
+\item If we get to a bound where $\buoyL_m$ is greater than our current best distance, then all remaining distances must be greater than our current best distance, and the algorithm terminates.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Orchard with buoys}
+
+\begin{itemize}
+\item One can also use buoys to replace the exact distance $d(\v{x}^i,\v{x}^j)$ in the Orchard algorithm with an upper bound $d(\v{x}^i,\v{b})-d(\v{x}^j,\v{b})$. 
+
+\item 
+However, one can show that AESA-buoys (linear AESA) dominates Orchard-buoys in terms of the number of distance calculations $d(\v{q},\v{x}^i)$ required (see main text).
+
+\item No obvious advantage of this approach since computing the upper bounds on the distance requires an $\bigo{N}$ computation.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Elimination using buoys}
+\begin{center}
+\includegraphics[width=0.5\tw]{fastnn}
+\end{center}
+\begin{itemize}
+\item 
+All points except for the query are datapoints.
+\item Using buoys, we can pre-eliminate (crossed datapoints) a large number of the datapoints from further consideration. 
+\end{itemize}
+\end{frame}
+
+\begin{frame}{KD trees}
+\begin{itemize}
+\item 
+K-dimensional trees are a way to form a hierarchical partition of the space that can be used to help speed up search. 
+
+\item This is a form of `spatial data structure'
+
+\item An advantage over the Orchard and AESA approaches is that the storage cost of the tree is only $\bigo{N}$.
+
+\item Also, no $\bigo{N}$ operations are required for each new query.
+
+\item Before introducing the tree, we'll discuss the basic idea on which the potential speed-up is based.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Basic idea in one-dimension}
+\begin{itemize}
+\item 
+If we consider first one-dimensional data $x^\dataind,\dataind=1,\ldots, \Dataind$ we can partition the data into points that have value less than a chosen value $v$, and those with a value greater than this.
+\item 
+If the distance of the current best candidate $x^*$ to the query point $q$ is smaller than the distance of the query to $v$, then points to the left of $v$ cannot be the nearest neighbour.
+\end{itemize}
+\begin{center}
+\btz[scale=0.9]
+\draw (-3,0)--(5,0);
+\draw[dashed] (0,-1.5)--(0,1.5);
+\draw[fill=black] (3,0) circle (0.1);
+\node () at (3,-0.5) {$q$};
+\draw[fill=black] (4,0) circle (0.1);
+\node () at (4.25,-0.5) {$x^*$};
+\draw[draw,dashed] (3,0) circle (1);
+\node () at (0.25,-0.5) {$v$};
+\draw[fill=black] (-1,0) circle (0.1);
+\draw[fill=black] (-0.5,0) circle (0.1);
+\draw[fill=black] (-3,0) circle (0.1);
+\draw[fill=black] (-2.2,0) circle (0.1);
+\draw[fill=black] (2.5,0) circle (0.1);
+\etz
+\end{center}
+Consider one dimensional data in which the datapoints are partitioned into those that lie to the left of $v$ and those to the right. If the current best candidate $x^*$ has a distance to the query $q$ that is less than the distance of the query $q$ to $v$, then none of the points to the left of $v$ can be the nearest neighbour.
+\end{frame}
+
+\begin{frame}{One dimension case}
+Consider a query point that is in the right space, $q>v$ and a candidate $x$ that is in the left space, $x<v$, then
+\beq
+(x-q)^2=(x-v+v-q)^2 = (x-v)^2+2\underbrace{(x-v)}_{\leq 0}\underbrace{(v-q)}_{\leq 0}+(v-q)^2\geq (v-q)^2
+\eeq
+\begin{itemize}
+\item 
+Let the distance of the current best candidate to the query be $\delta^2\equiv (x^*-q)^2$. 
+
+\item Then if $(v-q)^2\geq \delta^2$ it follows that all points in the left space  are further from $q$ than $x^*$.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{$K$ dimensional case}
+\begin{itemize}
+\item 
+In the more general $K$ dimensional case, consider a query vector $\query$.
+\item 
+ Let's imagine that we have partitioned the datapoints into those with first dimension $x_1$ less than a defined value $v$ (to its `left'), and those with a value greater or equal to $v$ (to its `right'):
+\[
+\sett{L} = \cb{\v{x}^\dataind: x_1^\dataind < v}, \ocm \sett{R} = \cb{\v{x}^\dataind: x_1^\dataind \geq v}
+\]
+\item 
+Let's also say that our current best nearest neighbour candidate is $\v{x}^i\in\sett{R}$ and that this point has squared Euclidean distance $\delta^2=\br{\query-\v{x}^i}^2$ from $\query$. 
+\item 
+ The squared Euclidean distance of any datapoint $\v{x}\in\sett{L}$ to the query is
+\[
+\br{\v{x}-\query}^2 = \sum_{k} \br{x_k-q_k}^2 \geq \br{x_1-q_1}^2\geq \br{v-q_1}^2 
+\]
+\item 
+If $\br{v-q_1}^2\geq \delta^2$, then $\br{\v{x}-\query}^2>\delta^2$. 
+\item 
+That is, all points in $\sett{L}$ must be further from $\query$ than the current best point $\v{x}^i$. 
+\item On the other hand, if $\br{v-q_1}^2 < \delta^2$, then it is possible that some point in $\sett{L}$ might be closer to $\query$ than our current best nearest neighbour candidate, and we need to check these points.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Constructing the tree}
+\begin{itemize}
+\item 
+For $\Dataind$ datapoints, the tree consists of $\Dataind$ nodes. Each node contains a datapoint, along with the axis along which the data is split.
+
+\item 
+We first need to define a routine\newl 
+\newl
+\texttt{[middata leftdata rightdata]=splitdata(x,axis)}\newl
+\newl
+that splits data along a specified dimension of the data.
+\end{itemize}
+\begin{description}
+\item[\texttt{middata}] We first form the set of scalar values that correspond to the \texttt{axis} components of \texttt{x}.  These are sorted and the \texttt{middata} is the datapoint close to the median of the data.
+\item[\texttt{leftdata}] These are the datapoints `to the left' of the \texttt{middata} datapoint.
+\item[\texttt{rightdata}] These are the datapoints `to the right' of the \texttt{middata} datapoint.
+\end{description}
+\end{frame}
+
+\begin{frame}[fragile]{Splitting example}
+
+If the datapoints are $(2,3), (5,4), (9,6), (4,7), (8,1), (7,2)$ and we split along dimension 1, then we would have:
+\begin{small}
+\begin{verbatim}
+>>x =
+
+     2     5     9     4     8     7
+     3     4     6     7     1     2
+
+
+>> [middata leftdata rightdata]=splitdata(x,1)
+middata =
+
+     7
+     2
+
+leftdata =
+     2     4     5
+     3     7     4
+
+rightdata =
+     8     9
+     1     6
+\end{verbatim}
+\end{small}
+\end{frame}
+\begin{frame}{Tree construction (top layer)}
+\begin{itemize}
+\item 
+We start with \texttt{node(1)} and create a temporary storage \texttt{node(1).data} that contains the complete dataset. 
+
+\item 
+ We then call\newl
+\newl 
+  \texttt{[middata leftdata rightdata]=splitdata(node(1).data,1)}\newl
+  
+  
+\newl   forming \texttt{node(1).x=middata}. 
+ 
+\item  
+ We now form two child nodes and populate them with data \texttt{node(2).data=leftdata; node(3).data=rightdata}.
+\item 
+We store also in \text{node(1).axis} which axis was used to split the data. 
+\item 
+The temporary data \texttt{node(1).data} can now be removed. 
+\end{itemize}
+\begin{center}
+\btz[dgraph]
+\node(1) at (0,0) {$1$};
+\node(2) at (-1.5,-1) {$2$};
+\node(3) at (1.5,-1) {$3$};
+\draw(1)--(2);\draw(1)--(3);
+\etz
+\end{center}
+\end{frame}
+
+\begin{frame}{Tree construction (next layer)}
+\begin{itemize}
+\item 
+
+We now move down to the second layer, and split along the next dimension for nodes in this layer. 
+
+\item
+We then go through each of the nodes and split the corresponding data, forming a layer beneath. 
+\item 
+If  \texttt{leftdata} is empty, then the corresponding child node is not formed, and similarly if \texttt{rightdata} is empty.
+\begin{center}
+\btz[dgraph]
+\node(1) at (0,0) {$1$};
+\node(2) at (-1.5,-1) {$2$};
+\node(3) at (1.5,-1) {$3$};
+\node(4) at (-2.25,-2) {$4$};
+\node(5) at (-0.75,-2) {$5$};
+\node(6) at (0.75,-2) {$6$};
+\draw(1)--(2);\draw(1)--(3);
+\draw(2)--(4); \draw(2)--(5); \draw(3)--(6);
+\etz
+\end{center}
+\item 
+
+In this way, the top layer split the data along axis 1, and then the nodes 2 and 3 in the second layer split the data along dimension 2. 
+\item 
+The nodes in the third layer don't require any more splitting since they contain single datapoints. 
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Final KD Tree}
+
+\begin{center}
+\btz[dgraph,scale=1.5]
+\node(1) at (0,0) {$1: (7,2)$};
+\node(2) at (-1.5,-1) {$2: (5,4)$};
+\node(3) at (1.5,-1) {$3: (9,6)$};
+\node(4) at (-2.25,-2) {$4: (2,3)$};
+\node(5) at (-0.75,-2) {$5: (4,7)$};
+\node(6) at (0.75,-2) {$6: (8,1)$};
+\draw(1)--(2);\draw(1)--(3);
+\draw(2)--(4); \draw(2)--(5); \draw(3)--(6);
+\etz
+\end{center}
+\end{frame}
+
+\begin{frame}{Visualisation}
+
+\begin{center}
+\includegraphics[width=0.65\tw]{kdtreewiki.pdf}
+\end{center}
+The KD tree partitions the space into hyperrectangles.
+\end{frame}
+
+\begin{frame}{Nearest Neighbour search}
+
+\begin{itemize}
+\item
+For a query point $\query$ we first find the leaf node of the tree by traversing the tree from the root, and seeing if the corresponding components of $\query$ is `to the left' or `to the right' of the current tree node. 
+
+\item 
+For the above tree, for the query $\query=(9,2)$, we would first consider the value 9 (since the first layer splits along dimension 1). 
+\item 
+Since 9 is `to the right' of 7 (the first dimension of node 1), we go now to node 3. 
+\item
+In this case, there is a unique child of node 3, so we continue to the leaf, node 6.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Nearest Neighbour search}
+
+\begin{itemize}
+\item 
+
+Node 6 now represents our first guess for the nearest neighbour. 
+
+\item 
+This has distance $(9-8)^2+(2-1)^2=2\equiv \delta^2$ from the query. We set this to our current best guess of the nearest neighbour and corresponding distance. 
+
+\item 
+We then go up the tree, to the parent, node 3.
+
+\item   We check if this is a better neighbour. It has distance $(9-9)^2+(2-6)^2=16$, so this is worse. 
+
+\item 
+Since there are no other children to consider, we move up another level, this time to node 1. This has distance 
+$(9-7)^2+(2-2)^2=4$, which is also worse than our current best. 
+
+\item 
+We now need to consider if there are any nodes in the other branch of the tree containing nodes 2,4,5, that could be better than our current best. 
+
+\item 
+We know that for all nodes 2,4,5 they have first dimensions with value less than 7. 
+
+\item 
+We can then check if the corresponding datapoints are necessarily further than our current best guess by checking if $(v-q_1)^2> \delta^2$, namely if $(7-9)^2>2$. Since this is true, it must be that all the points in nodes 2,4,5 are further away from the query than our current best guess. 
+
+\item 
+At this point the algorithm terminates, having examined only 3 datapoints in which to find the nearest neighbour, rather than all 6.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Curse of Dimensionality}
+
+\begin{itemize}
+\item 
+
+Whilst KD-trees and Orchard's approach can work well when the data is reasonably uniformly distributed over the space, their efficacy can reduce dramatically when the space is not well covered by the data. 
+
+\item 
+
+If we split each of the $D$ dimensions into 2 parts, for example in 2 dimensions:
+
+\btz[scale=0.5]
+\draw(0,0)--(1,0);
+\draw(1,0)--(1,1);
+\draw(1,1)--(0,1);
+\draw(0,1)--(0,0);
+\draw(0,0.5)--(1,0.5);
+\draw(0.5,0)--(0.5,1);
+\etz
+
+we will have $2^D$ partitions of the data. 
+
+\item 
+For data to be uniformly distributed, we need a datapoint to occupy each of these partitions. 
+
+\item 
+This means that we need at least $2^D$ datapoints in order to begin to see reasonable coverage of the space. 
+
+\item 
+Without this exponentially large number of datapoints, most of these partitions will be empty, with the effectively small number of datapoints very sparsely scattered throughout the space. 
+
+\item 
+In this case there is little speed up that can be expected based on either triangle or KD tree methods. 
+\end{itemize}
+\end{frame}
+
+\begin{frame}{High dimensional geometry}
+\begin{itemize}
+\item
+It is also instructive to understand that in high dimensions, two datapoints will typically be far apart. 
+\item 
+Consider the volume of a hypershere of radius $r$ in $D$ dimensions, $V=\frac{\pi^{D/2}r^D}{(D/2)!}$
+\item 
+\btz[scale=1]
+\draw(0,0)--(1,0);
+\draw(1,0)--(1,1);
+\draw(1,1)--(0,1);
+\draw(0,1)--(0,0);
+\draw[fill=gray] (0.5,0.5) circle (0.5);
+\etz 
+The fraction of volume that a unit hypersphere occupies of a unit hypercube is $\frac{\pi^{D/2}}{2^D(D/2)!}$
+
+\item 
+This value drops exponentially quickly with the dimension of the space $D$, meaning that nearly all points lie in the `corners' of the hypercube.
+\item 
+ Hence two randomly chosen points will typically be in different corners and far apart -- nearest neighbours are likely to be a long distance away. 
+\item  
+ The triangle and KD tree approaches are effective in cases where data is locally concentrated, a situation highly unlikely to occur in high dimensional data.
+\end{itemize}
+\end{frame}
+
+\end{document}
+

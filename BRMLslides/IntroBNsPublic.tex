@@ -1,0 +1,679 @@
+\documentclass[10pt,fleqn]{beamer}
+
+\input{inputs.tex}
+\title{Introduction to Belief Networks\titlefootnote}
+
+\begin{document}
+
+\frame{\titlepage}
+
+\begin{frame}{Belief Networks (Bayesian Networks)}
+A belief network is a directed acyclic graph in which each node has associated the conditional probability of the node given its parents.\newl\newl
+
+
+The joint distribution is obtained by taking the product of the conditional probabilities:
+\[
+p(A,B,C,D,E)=p(A)p(B)p(C|A,B)p(D|C)p(E|B,C)
+\]
+\hskip-0.1cm
+\begin{center}
+\scalebox{0.9}{
+\begin{tikzpicture}[dgraph]
+\node[font=\Large] at (2.5,-0.9) {$p(E|B,C)$};
+\node[cont] (x1) at (0,2.1) {$A$};
+\node[cont] (x2) at (2,2.1) {$B$};
+\node[cont] (x3) at (1,1) {$C$};
+\node[cont] (x4) at (-0.2,0.1) {$D$};
+\node[cont] (x5) at (2.5,-0.1) {$E$};
+\draw(x1) -- (x3);
+\draw(x2) -- (x5);
+\draw(x2) -- (x3);
+\draw(x3) -- (x4); \draw(x3) -- (x5);
+\end{tikzpicture}}
+\end{center}
+\end{frame}
+
+\begin{frame}{Example -- Part I}
+Sally's burglar \textbf{A}larm is sounding. Has she been \textbf{B}urgled, or was the alarm triggered by an \textbf{E}arthquake? She turns the car \textbf{R}adio on for news of earthquakes.
+
+\head{Choosing an ordering}
+Without loss of generality, we can write
+\begin{align*}
+p(A,R,E,B)&=p(A|R,E,B)p(R,E,B)\\[1pt]
+&=p(A|R,E,B)p(R|E,B)p(E,B)\\[1pt]
+&=p(A|R,E,B)p(R|E,B)p(E|B)p(B)
+\end{align*}
+\head{Assumptions:}
+\begin{itemize}
+\item The alarm is not directly influenced by any report on the radio, $p(A|R,E,B)=p(A|E,B)$
+\item The radio broadcast is not directly influenced by the burglar variable, $p(R|E,B)=p(R|E)$
+\item Burglaries don't directly `cause' earthquakes, $p(E|B)=p(E)$
+\end{itemize}
+Therefore
+\begin{align*}
+p(A,R,E,B)=p(A|E,B)p(R|E)p(E)p(B)
+\end{align*}
+\end{frame}
+
+\begin{frame}{Example -- Part II: Specifying the Tables}
+\vskip-0.5cm
+\begin{center}
+\scalebox{0.92}{\begin{tikzpicture}[dgraph]
+\node[cont] (B) at (0,1) {$B$};
+\node[cont] (A) at (1,0) {$A$};
+\node[cont] (E) at (2,1) {$E$};
+\node[cont] (R) at (3,0) {$R$};
+\draw(B) -- (A);\draw(E) -- (A);\draw(E) -- (R);
+\end{tikzpicture}}
+\end{center}
+\vskip0.3cm
+\bmp{0.5\tw}
+\hskip2.3cm $p(A|B,E)$
+\begin{center}
+\begin{tabular}{|c|c|c|}
+\hline Alarm = 1 & Burglar  & Earthquake \\ \hline 0.9999 & 1 & 1
+\\ \hline 0.99 & 1 & 0 \\ \hline 0.99 & 0 & 1 \\ \hline 0.0001 & 0
+& 0 \\ \hline
+\end{tabular}
+\end{center}
+\emp
+\bmp{0.5\tw}
+\hskip2.4cm $p(R|E)$
+\begin{center}
+\begin{tabular}{|c|c|c|}
+\hline Radio = 1 &  Earthquake  \\ \hline 1 & 1 \\ \hline 0 & 0 \\
+\hline
+\end{tabular}
+\end{center}
+\emp
+\newl
+%
+\vspace{1cm}
+
+The remaining tables are $p(B=1) = 0.01$ and $p(E=1)=0.000001$. The tables and graphical structure fully specify the distribution.
+\end{frame}
+
+\begin{frame}{Example Part III: Inference}
+
+\textbf{Initial Evidence: The alarm is sounding}
+\begin{align*}
+p(B=1|A=1) &= \frac{\sum_{E,R} p(B=1,E,A=1,R)}{\sum_{B,E,R}
+p(B,E,A=1,R)}\\
+&=\frac{\sum_{E,R}p(A=1|B=1,E)p(B=1)p(E)p(R|E)}{\sum_{B,E,R}p(A=1|B,E)p(B)p(E)p(R|E)}\approx
+0.99
+\end{align*}
+\vspace{0.5cm}
+
+\textbf{Additional Evidence: The radio broadcasts an earthquake warning:}\\
+\vspace{0.5cm}
+A similar calculation gives $p(B=1|A=1,R=1) \approx 0.01$.\newl
+
+\vspace{1cm}
+Initially, because the alarm sounds, Sally thinks that she's been burgled. However, this probability drops dramatically when she hears that there has been an earthquake.\newl
+\vspace{0.5cm}
+
+The earthquake `explains away' to an extent the fact that the alarm is ringing.
+
+\end{frame}
+
+\begin{frame}{Uncertain Evidence}
+
+In soft/uncertain evidence the variable is in more than one state, with the strength of our belief about each state being given by probabilities. For example,  if $y$ has the states $\dom{y}=\cb{\sta{red},\sta{blue},\sta{green}}$ the vector $\br{0.6,0.1,0.3}$ could represent the probabilities of the respective states.
+
+\head{hard evidence}
+We are certain that a variable is in a particular state. In this case, all the probability mass is in one of the vector components, $\br{0,0,1}$.
+
+\head{inference}
+Inference with soft-evidence can be achieved using \bayes rule. Writing the soft evidence as $\tilde{y}$, we have
+\[
+p(x|\tilde{y}) = \sum_y p(x|y)p(y|\tilde{y})
+\]
+where $p(\va{y}=\sta{i}|\tilde{\va{y}})$ represents the probability that $y$ is in state $\sta{i}$ under the soft-evidence.
+\end{frame}
+\begin{frame}{Jeffrey's rule}
+
+
+For variables $x$, $y$, and $p_1(x,y)$, how do we form a joint distribution given soft-evidence $\tilde{y}$?\newl
+
+\head{Form the conditional}
+We first define
+\[
+p_1(x|y) = \frac{p_1(x,y)}{\sum_{x} p_1(x,y)}
+\]
+\head{Define the joint}
+The soft evidence $p(y|\tilde{y})$ then defines a new joint distribution
+\[
+p_2(x,y|\tilde{y}) = p_1(x|y)p(y|\tilde{y})
+\]
+One can therefore view soft evidence as defining a new joint distribution. We use a dashed circle to represent a variable in an uncertain state.
+\end{frame}
+\begin{frame}{Uncertain evidence example}
+
+\begin{center}
+\scalebox{0.92}{\begin{tikzpicture}[dgraph]
+\node[cont,dashed] (A) at (1,0) {$A$};
+\node[cont] (B) at (0,1) {$B$};
+\node[cont] (E) at (2,1) {$E$};
+\node[cont] (R) at (3,0) {$R$};
+\draw(B) -- (A);\draw(E) -- (A);\draw(E) -- (R);
+\end{tikzpicture}}
+\end{center}
+
+
+Revisiting the earthquake scenario, we think we hear the burglar alarm sounding, but are not sure, specifically $p(A=\tru)=0.7$. For this binary variable case we represent this soft-evidence for the states $\br{\tru,\fal}$ as $\tilde{A}= \br{0.7,0.3}$. What is the probability of a burglary under this soft-evidence?
+%
+\begin{align*}
+p(B=\tru|\tilde{A}) &= \sum_{A} p(B=\tru|A)p(A|\tilde{A})\\
+ &=   p(B=\tru|A=\tru)\times 0.7 + p(B=\tru|A=\fal)\times 0.3 \approx 0.6930
+\end{align*}
+This value is lower than 0.99, the probability of being burgled when we are sure we heard the alarm. The probabilities  $p(B=\tru|A=\tru)$ and $p(B=\tru|A=\fal)$ are calculated using \bayes rule from the original distribution, as before.
+\end{frame}
+
+
+\begin{frame}{Unreliable evidence (likelihood evidence)}
+
+Under potentially confusing reports, you decide to replace the influence of the radio variable with your own model. You decide that you want the radio evidence to influence the inference 80\% towards being an earthquake and 20\% to not being an earthquake.
+\[
+p(R|E)\rightarrow p(\st{R}|E)=\left\{ \begin{array}{cc}
+                                        0.8 & E=\tru \\
+                                        0.2 & E=\fal
+                                      \end{array}\right.
+\]
+
+\begin{center}
+\scalebox{0.92}{\begin{tikzpicture}[dgraph]
+\node[cont] (A) at (1,0) {$A$};
+\node[cont] (B) at (0,1) {$B$};
+\node[cont] (E) at (2,1) {$E$};
+\node[cont] (R) at (3,0) {$\st{R}$};
+\draw(B) -- (A);\draw(E) -- (A);\draw[dashed](E) -- (R);
+\end{tikzpicture}}
+\end{center}
+This then gives a distribution, with $R$ in an arbitrary fixed state,
+\[
+p(B,E,A,\st{R})=p(A|B,E)p(B)p(E)p(\st{R}|E)
+\]
+This can then be used to form inference.
+\end{frame}
+
+\begin{frame}{Examples of Belief Networks in Machine Learning}
+\head{Prediction (discriminative)} $p(class|input)$
+\head{Prediction (generative)} $p(class|input)\propto p(input|class)p(class)$
+\head{Time-series} Markov chains, Hidden Markov Models.
+\head{Unsupervised learning} $p(data)=\sum_{latent}p(data|latent)p(latent)$.
+\head{And many more} Personally I find the framework very useful for understanding and rationalising the many different approaches in machine learning and related areas.
+\end{frame}
+
+\begin{frame}{Independence $\ci$ in Belief Networks -- Part I}
+\vskip0.1cm
+All belief networks with three nodes and two links:
+\vskip0.1cm
+\begin{figure}
+\scalebox{0.8}{
+\hskip-0.6cm
+\subfigure[]{
+\begin{tikzpicture}[dgraph]
+\node[contred] (x1) at (1,0) {$A$};
+\node[contgreen] (x2) at (3,0) {$B$};
+\node[contyellow] (x3) at (2,-1) {$C$};
+\draw[line width=1.15pt](x3)--(x1);\draw[line width=1.15pt](x3)--(x2);
+\end{tikzpicture}}
+\hskip0.1cm
+\subfigure[]{
+\begin{tikzpicture}[dgraph]
+\node[font=\Large] at (2,1) {$A\ci B \,|\, C$};
+\node[contred] (x1) at (1,0) {$A$};
+\node[contgreen] (x2) at (3,0) {$B$};
+\node[contyellow] (x3) at (2,-1) {$C$};
+\draw[line width=1.15pt](x1)--(x3);\draw[line width=1.15pt](x3)--(x2);
+\end{tikzpicture}}
+\hskip0.1cm
+\subfigure[]{
+\begin{tikzpicture}[dgraph]
+\node[contred] (x1) at (1,0) {$A$};
+\node[contgreen] (x2) at (3,0) {$B$};
+\node[contyellow] (x3) at (2,-1) {$C$};
+\draw[line width=1.15pt](x3)--(x1);\draw[line width=1.15pt](x2)--(x3);
+\end{tikzpicture}}
+\hskip1.2cm
+\vrule
+\hskip1.2cm
+\subfigure[]{
+\begin{tikzpicture}[dgraph]
+\node[font=\Large] at (2,1) {$A \,\cancel{\ci}\, B \,|\, C$};
+\node[contred] (x1) at (1,0) {$A$};
+\node[contgreen] (x2) at (3,0) {$B$};
+\node[contyellow] (x3) at (2,-1) {$C$};
+\draw[line width=1.15pt](x1)--(x3);\draw[line width=1.15pt](x2)--(x3);
+\end{tikzpicture}}}
+\end{figure}%}
+\vskip0.2cm
+\begin{itemize}
+\item In (a), (b) and (c), $A,B$ are conditionally independent given $C$.
+\vskip0.15cm
+\begin{enumerate}
+\item[{\myblack (a)}] $p(A,B|C)=\frac{p(A,B,C)}{p(C)}=\frac{p(A|C)p(B|C)p(C)}{p(C)}=p(A|C)p(B|C)$
+\vskip0.15cm
+\item[{\myblack (b)}] $p(A,B|C)=\frac{p(A)p(C|A)p(B|C)}{p(C)}=\frac{p(A,C)p(B|C)}{p(C)}=p(A|C)p(B|C)$
+\vskip0.15cm
+\item[{\myblack (c)}] $p(A,B|C)=\frac{p(A|C)p(C|B)p(B)}{p(C)}=\frac{p(A|C)p(B,C)}{p(C)}=p(A|C)p(B|C)$
+\end{enumerate}
+\vskip0.3cm
+\item In (d) the variables $A,B$ are conditionally dependent given $C$, $p(A,B|C)\propto p(C|A,B)p(A)p(B)$.
+\vskip0.15cm
+%\begin{enumerate}
+\hskip0.2cm
+%\item[] $p(A,B|C)=\frac{p(A,B,C)}{p(C)}=\frac{p(C|A,B)p(A)p(B)}{p(C)}$ \hskip0.1cm in general \hskip0.1cm $\neq p(A|C)p(B|C)$.
+%\end{enumerate}
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Independence $\ci$ in Belief Networks -- Part II}
+\vskip-0.4cm
+\begin{figure}
+\setcounter{subfigure}{0}
+\scalebox{0.8}{
+\hskip-0.6cm
+\subfigure[]{
+\begin{tikzpicture}[dgraph]
+\node[contred] (x1) at (1,0) {$A$};
+\node[contgreen] (x2) at (3,0) {$B$};
+\node[cont] (x3) at (2,-1) {$C$};
+\draw[line width=1.15pt](x3)--(x1);\draw[line width=1.15pt](x3)--(x2);
+\end{tikzpicture}}
+\hskip0.1cm
+\subfigure[]{
+\begin{tikzpicture}[dgraph]
+\node[font=\Large] at (2,1) {$A \,\cancel{\ci}\, B$};
+\node[contred] (x1) at (1,0) {$A$};
+\node[contgreen] (x2) at (3,0) {$B$};
+\node[cont] (x3) at (2,-1) {$C$};
+\draw[line width=1.15pt](x1)--(x3);\draw[line width=1.15pt](x3)--(x2);
+\end{tikzpicture}}
+\hskip0.1cm
+\subfigure[]{
+\begin{tikzpicture}[dgraph]
+\node[contred] (x1) at (1,0) {$A$};
+\node[contgreen] (x2) at (3,0) {$B$};
+\node[cont] (x3) at (2,-1) {$C$};
+\draw[line width=1.15pt](x3)--(x1);\draw[line width=1.15pt](x2)--(x3);
+\end{tikzpicture}}
+\hskip1.2cm
+\vrule
+\hskip1.2cm
+\subfigure[]{
+\begin{tikzpicture}[dgraph]
+\node[font=\Large] at (2,1) {$A\ci B$};
+\node[contred] (x1) at (1,0) {$A$};
+\node[contgreen] (x2) at (3,0) {$B$};
+\node[cont] (x3) at (2,-1) {$C$};
+\draw[line width=1.15pt](x1)--(x3);\draw[line width=1.15pt](x2)--(x3);
+\end{tikzpicture}}}
+\end{figure}
+\vskip0.9cm
+\begin{itemize}
+\item In (a), (b) and (c), the variables $A,B$ are marginally dependent.
+%\vskip0.1cm
+%$\Rightarrow$ the same independence/dependence relations can be represented by different belief networks.
+\vskip0.6cm
+\item In (d) the variables $A,B$ are marginally independent.
+\vskip0.15cm
+\begin{enumerate}
+\item[] $p(A,B)=\sum_{C}p(A,B,C)=\sum_{C}p(A)p(B)p(C|A,B)=p(A)p(B)$
+\end{enumerate}
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Collider}
+A collider contains two or more incoming arrows along a chosen path.\newl
+
+Summary of two previous slides:
+\vskip1cm
+\begin{minipage}{0.3\textwidth}
+\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (x1) at (1,0) {$A$};
+\node[cont] (x2) at (3,0) {$B$};
+\node[cont] (x3) at (2,-1) {$C$};
+\draw[line width=1.15pt](x1)--(x3);\draw[line width=1.15pt](x2)--(x3);
+\end{tikzpicture}}
+\end{minipage}
+\begin{minipage}{0.6\textwidth}
+If $C$ has more than one incoming link, then $A\ci B$ and $A \,\cancel{\ci}\, B \,|\, C$.
+In this case $C$ is called {\myred collider}.
+\end{minipage}
+\vskip1cm
+\begin{minipage}{0.3\textwidth}
+\scalebox{0.8}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (x1) at (1,0) {$A$};
+\node[cont] (x2) at (3,0) {$B$};
+\node[cont] (x3) at (2,-1) {$C$};
+\draw[line width=1.15pt](x1)--(x3);\draw[line width=1.15pt](x3)--(x2);
+\end{tikzpicture}}
+\end{minipage}
+\begin{minipage}{0.6\textwidth}
+If $C$ has at most one incoming link, then $A\ci B \,|\, C$
+and $A \,\cancel{\ci}\, B$. In this case $C$ is called {\myred non-collider}.
+\end{minipage}
+
+\end{frame}
+
+
+
+\begin{frame}{The `connection'-graph}
+\small{All paths in the connection graph need to be blocked to obtain $\ci$:}
+\vskip-0.15cm
+\scalebox{0.66}{
+\begin{tikzpicture}[dgraph]
+\node[font=\Huge] at (4.4,0) {$\Rightarrow$};
+\node[font=\Large] at (4.4,2.5) {$A\ci D \,|\, B,C$};
+\node[contred] (x1) at (2,2) {$A$};
+\node[contyellow] (x2) at (2,0.5) {$B$};
+\node[contyellow] (x3) at (2,-1) {$C$};
+\node[contgreen] (x4) at (2,-2.5) {$D$};
+\node[contwhite] at (1,0) {$B$};
+\node[contwhite] at (3,0) {$C$};
+\draw[line width=1.15pt](x1)--(x2);\draw[line width=1.15pt](x3)--(x2);\draw[line width=1.15pt](x3)--(x4);
+\end{tikzpicture}
+\hskip-0.35cm
+\begin{tikzpicture}[ugraph]
+\node[contred] (x1) at (2,2) {$A$};
+\node[contyellow] (x2) at (2,0.5) {$B$};
+\node[contyellow] (x3) at (2,-1) {$C$};
+\node[contgreen] (x4) at (2,-2.5) {$D$};
+\node[contwhite] at (1,0) {$B$};
+\node[contwhite] at (3,0) {$C$};
+\draw[line width=1.15pt](x1)--(x2);
+\draw[line width=1.15pt](x2)--(x3);
+\end{tikzpicture}
+\hskip0.75cm
+\vrule
+\hskip0.75cm
+\begin{tikzpicture}[dgraph]
+\node[font=\Huge] at (4.4,0) {$\Rightarrow$};
+{\mywhite \node[font=\Large] at (4.4,2.7) {$A\ci D \,|\, B$};}
+\node[font=\Large] at (4.4,2.5) {$A\ci D$};
+\node[contred] (x1) at (2,2) {$A$};
+\node[cont] (x2) at (2,0.5) {$B$};
+\node[cont] (x3) at (2,-1) {$C$};
+\node[contgreen] (x4) at (2,-2.5) {$D$};
+\node[contwhite] at (1,0) {$B$};
+\node[contwhite] at (3,0) {$C$};
+\draw[line width=1.15pt](x1)--(x2);\draw[line width=1.15pt](x3)--(x2);\draw[line width=1.15pt](x3)--(x4);
+\end{tikzpicture}
+\hskip-0.35cm
+\begin{tikzpicture}[ugraph]
+\node[contred] (x1) at (2,2) {$A$};
+\node[cont] (x2) at (2,0.5) {$B$};
+\node[cont] (x3) at (2,-1) {$C$};
+\node[contgreen] (x4) at (2,-2.5) {$D$};
+\node[contwhite] at (1,0) {$B$};
+\node[contwhite] at (3,0) {$C$};
+\draw[line width=1.15pt](x2)--(x3);
+\draw[line width=1.15pt](x3)--(x4);
+\end{tikzpicture}
+}
+\begin{minipage}{0.47\textwidth}
+\scalebox{0.85}{
+\hskip-0.2cm \small{non-collider in the conditioning set blocks a path}
+}
+\end{minipage}
+\begin{minipage}{0.47\textwidth}
+\scalebox{0.85}{
+\hskip0.5cm \small{collider outside the conditioning set blocks a path}
+}
+\end{minipage}
+\hrule
+\begin{figure}
+\scalebox{0.66}{
+\subfigure{
+\begin{tikzpicture}[dgraph]
+\node[font=\Huge] at (4.4,0) {$\Rightarrow$};
+{\mywhite \node[font=\Large] at (4.4,2.7) {$A \ci D \,|\, B,C$};}
+\node[font=\Large] at (4.4,2.5) {$B \ci C \,|\, A$};
+\node[contyellow] (x1) at (2,2) {$A$};
+\node[contred] (x2) at (1,0) {$B$};
+\node[contgreen] (x3) at (3,0) {$C$};
+\node[cont] (x4) at (2,-2) {$D$};
+\path[line width=1.15pt] (x2) edge node[midway,sloped,above] {} (x1);
+\draw[line width=1.15pt](x1)--(x3);
+\path[line width=1.15pt] (x2) edge node[midway,sloped,above] {} (x4);
+\draw[line width=1.15pt](x3)--(x4);
+\end{tikzpicture}
+\hskip-0.35cm
+\begin{tikzpicture}[dgraph]
+\node[contyellow] (x1) at (2,2) {$A$};
+\node[contred] (x2) at (1,0) {$B$};
+\node[contgreen] (x3) at (3,0) {$C$};
+\node[cont] (x4) at (2,-2) {$D$};
+\end{tikzpicture}
+}
+\hskip0.75cm
+\vrule
+\hskip0.75cm
+\subfigure{
+\begin{tikzpicture}[dgraph]
+\node[font=\Huge] at (4.4,0) {$\Rightarrow$};
+\node[font=\Large] at (4.4,2.5) {$B \,\cancel{\ci}\, C \,|\, A$};
+\node[contyellow] (x1) at (2,2) {$A$};
+\node[contred] (x2) at (1,0) {$B$};
+\node[contgreen] (x3) at (3,0) {$C$};
+\node[cont] (x4) at (2,-2) {$D$};
+\path[line width=1.15pt] (x2) edge node[midway,sloped,above] {} (x1);
+\draw[line width=1.15pt](x3)--(x1);\draw[line width=1.15pt](x2)--(x4);\draw[line width=1.15pt](x3)--(x4);
+\end{tikzpicture}
+\hskip-0.35cm
+\begin{tikzpicture}[ugraph]
+\node[contyellow] (x1) at (2,2) {$A$};
+\node[contred] (x2) at (1,0) {$B$};
+\node[contgreen] (x3) at (3,0) {$C$};
+\node[cont] (x4) at (2,-2) {$D$};
+\path[line width=1.15pt] (x2) edge node[midway,sloped,above] {} (x1);
+\draw[line width=1.15pt](x3)--(x1);
+\end{tikzpicture}
+}}
+\end{figure}
+\begin{minipage}{0.47\textwidth}
+\scalebox{0.9}{
+}
+\end{minipage}
+\small{all paths need to be blocked to obtain $\ci$}
+\end{frame}
+
+\begin{frame}{General Rule for Independence in Belief Networks}
+\vskip-0.2cm
+\hskip0.2cm
+\begin{minipage}{0.95\textwidth}
+Given three sets of nodes ${\cal X}, {\cal Y}, {\cal C}$, if all paths from any element of ${\cal X}$ to any element of ${\cal Y}$ are blocked by ${\cal C}$, then ${\cal X}$ and ${\cal Y}$ are conditionally independent given ${\cal C}$.
+\end{minipage}
+\vskip0.9cm
+\begin{minipage}{1\textwidth}
+{\mygreen A path ${\cal P}$ is blocked by ${\cal C}$ if at least one of the following conditions is satisfied:}
+\vskip0.3cm
+\begin{enumerate}
+\item there is a collider \scalebox{0.4}{\begin{tikzpicture}[dgraph]
+\node[cont2] (x1) at (1,0) {$$};
+\node[cont2] (x2) at (3,0) {$$};
+\node[cont2] (x3) at (2,-1) {$$};
+\draw[line width=1.15pt](x1)--(x3);\draw[line width=1.15pt](x2)--(x3);
+\end{tikzpicture}} in the path ${\cal P}$ such that neither the collider nor any of its descendants is in the conditioning set ${\cal C}$.
+\vskip0.4cm
+\item there is a non-collider in the path ${\cal P}$ that is in the conditioning set ${\cal C}$.
+\end{enumerate}
+\end{minipage}
+\head{d-connected/separated}
+We use the phrase `d-connected' if there is a  path from ${\cal X}$ to ${\cal Y}$ in the `connection' graph -- otherwise the variable sets are `d-separated'. Note that d-separation implies that $\cindep{{\cal X}}{{\cal Y}}{{\cal Z}}$, but d-connection does not necessarily imply conditional dependence.
+
+\end{frame}
+
+
+\begin{frame}{Markov Equivalence}
+\head{skeleton}
+Formed from a graph by removing the arrows
+
+\head{immorality}
+
+An immorality in a DAG is a configuration of three nodes, $A$,$B$,$C$ such that $C$ is a child of both $A$ and $B$, with $A$ and $B$ not directly connected.
+
+\head{Markov equivalence}
+Two graphs represent the same set of independence assumptions if and only if they have the same skeleton and the same set of immoralities.
+\begin{center}
+\scalebox{0.7}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (a) at (0,2) {$a$};
+\node[cont] (b) at (2,2) {$b$};
+\node[cont] (c) at (2,0) {$c$};
+\node[cont] (d) at (0,0) {$d$};
+\node[cont] (e) at (2,-2) {$e$};
+\draw(a) -- (b);
+\draw(b) -- (c);
+\draw(b) -- (d);
+\draw(c) -- (d); \draw(e) -- (d);
+\end{tikzpicture}}
+\hspace{1cm}=?
+\scalebox{0.7}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (a) at (0,2) {$a$};
+\node[cont] (b) at (2,2) {$b$};
+\node[cont] (c) at (2,0) {$c$};
+\node[cont] (d) at (0,0) {$d$};
+\node[cont] (e) at (2,-2) {$e$};
+\draw(b) -- (a);
+\draw(d) -- (b);
+\draw(c) -- (b);
+\draw(c) -- (d); \draw(e) -- (d);
+\end{tikzpicture}}
+\end{center}
+\end{frame}
+
+\begin{frame}{Limitations of expressibility}
+\bmp{0.25\tw}
+\begin{center}
+\scalebox{0.7}{
+\begin{tikzpicture}[dgraph]
+\node[cont](h) at (0,-1) {$h$};
+\node[cont] (t1) at (-1,2) {$t_1$};
+\node[cont] (y1) at (-1,0) {$y_1$};
+\node[cont] (t2) at (1,2) {$t_2$};
+\node[cont] (y2) at (1,0) {$y_2$};
+\draw(t1) -- (y1);\draw(t2) -- (y2); \draw(h)--(y1);\draw(h)--(y2);
+\end{tikzpicture}}
+\end{center}
+\emp
+\bmp{0.75\tw}
+\[
+p(t_1,t_2,y_1,y_2,h) = p(t_1)p(t_2)p(y_1|t_1,h)p(y_2|t_2,h)
+\]
+\[
+\indep{t_1}{t_2,y_2}, \ocm \indep{t_2}{t_1,y_1}
+\]
+\emp
+\vspace{2mm}\hrule
+\vspace{2mm}
+\bmp{0.25\tw}
+\begin{center}
+\scalebox{0.7}{
+\begin{tikzpicture}[dgraph]
+\node[cont] (t1) at (-1,2) {$t_1$};
+\node[cont] (y1) at (-1,0) {$y_1$};
+\node[cont] (t2) at (1,2) {$t_2$};
+\node[cont] (y2) at (1,0) {$y_2$};
+\draw(t1) -- (y1);\draw(t2) -- (y2);  \draw(y1)--(y2); \draw(y2)--(y1);
+\end{tikzpicture}}
+\end{center}
+\emp
+\bmp{0.75\tw}
+\[
+p(t_1,t_2,y_1,y_2) = p(t_1)p(t_2)\sum_h p(y_1|t_1,h)p(y_2|t_2,h)
+\]
+Still holds that:
+\[
+\indep{t_1}{t_2,y_2}, \ocm \indep{t_2}{t_1,y_1}
+\]
+No Belief network on $t_1,t_2,y_1,y_2$ can represent all the conditional independence statements contained in $p(t_1,t_2,y_1,y_2)$. Sometimes we can extend the representation by adding for example a bidirectional link, but this is no longer a Belief Network.
+\emp
+\end{frame}
+
+\begin{frame}{Causality}
+\begin{table}[h]
+\begin{center}
+\begin{tabular}{|c|c|c|c|}
+  \hline
+  Males & Recovered & Not Recovered & Rec. Rate \\\hline
+  Given Drug & 18 & 12 & 60\% \\\hline
+  Not Given Drug & 7 & 3 & 70\% \\
+  \hline
+\end{tabular}\\
+\vspace{2mm}
+\begin{tabular}{|c|c|c|c|}
+  \hline
+  Females & Recovered & Not Recovered & Rec. Rate \\\hline
+  Given Drug & 2 & 8 & 20\% \\\hline
+  Not Given Drug & 9 &21 & 30\% \\
+  \hline
+\end{tabular}\\
+\vspace{5mm}
+\begin{tabular}{|c|c|c|c|}
+  \hline
+   Combined & Recovered & Not Recovered & Rec. Rate \\\hline
+  Given Drug & 20 & 20 & 50\% \\\hline
+  Not Given Drug & 16 &24 & 40\% \\
+  \hline
+\end{tabular}
+\end{center}
+\end{table}
+\head{Simpson's paradox}
+For the males, it's best not to give the drug. For the females, it's also best not to give the drug. However, for the combined data, it's best to give the drug!
+\end{frame}
+
+\begin{frame}{Resolving the paradox}
+We can write the distribution as
+\begin{center}
+\scalebox{0.7}{
+\begin{tikzpicture}[dgraph]
+\node[cont](G) at (0,2) {$G$};
+\node[cont] (D) at (0,0) {$D$};
+\node[cont] (R) at (2,0) {$R$};
+\draw(G) -- (D);\draw(D) -- (R); \draw(G)--(R);
+\end{tikzpicture}}
+\end{center}
+\head{observational calculation}
+\[
+p(G,D,R) = p(R|G,D)p(D|G)p(G)
+\]
+Our observational calculation computed $p(R|G,D)$ and $p(R|D)$ using the above distribution.
+
+\head{Sampling from the distribution}
+The above formula suggests that we would first chose a gender (the term $p(G)$) then decide whether or not to give the drug (the term $p(D|G)$).
+
+\end{frame}
+\begin{frame}{Resolving the paradox}
+\head{interventional calculation}
+We must use a distribution that is consistent with an interventional experiment. In this case, the term $p(D|G)$ should play no role. That is, we need to consider a modified distribution (conditioned on the drug)
+\bmp{0.5\tw}
+\[
+\tilde{p}(G,R|D) = p(R|G,D)p(G)
+\]
+\emp
+\bmp{0.5\tw}
+\scalebox{0.7}{
+\begin{tikzpicture}[dgraph]
+\node[cont](G) at (0,2) {$G$};
+\node[cont] (D) at (0,0) {$\st{D}$};
+\node[cont] (R) at (2,0) {$R$};
+ \draw(D) -- (R); \draw(G)--(R);
+\end{tikzpicture}}
+\emp\\
+\[
+p(R||D)= \sum_G \tilde{p}(G,R|D)= \sum_G p(R|G,D)p(G)
+\]
+This gives the non-paradoxical result:
+\begin{align*}
+p(\text{recovery}|\text{drug}) &= 0.6\times 0.5 + 0.2\times 0.5 = 0.4\\
+p(\text{recovery}|\text{no drug}) &= 0.7\times 0.5 + 0.3\times 0.5 = 0.5
+\end{align*}
+The moral of the story is that you have to make the distribution match the experimental conditions, otherwise apparent paradoxes may arise.
+\end{frame}
+
+\end{document} 
