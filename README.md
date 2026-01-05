@@ -22,6 +22,7 @@ BRML learning materials.
 
   - 文件结构
 
+    ```matla
     brmltoolbox/
     ├── graph/          % 图论：ancestors、triangulate、spantree …
     ├── potentials/     % 势函数：multpots、divpots、sumpot、condpot …
@@ -32,6 +33,9 @@ BRML learning materials.
     ├── demo/           % 教学脚本：demoBurglar、demoHMM、demoKalman …
     ├── examples/       % 课后习题参考答案
     └acketest/          % 单元测试，开发用
+    ```
+    
+    
 
 - BRMLslides：原网页的slides讲义
 
